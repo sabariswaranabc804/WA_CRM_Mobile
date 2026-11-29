@@ -5,7 +5,11 @@ import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
+import 'package:wa_crm_mobile/features/campaigns/presentation/screens/campaigns_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chats_screen.dart';
+import 'package:wa_crm_mobile/features/contacts/presentation/screens/contacts_screen.dart';
+import 'package:wa_crm_mobile/features/settings/presentation/screens/settings_screen.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/screens/templates_screen.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -19,26 +23,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   final List<Widget> _destinations = const [
     ChatsScreen(),
-    _PlaceholderTab(
-      title: 'Contacts',
-      icon: Icons.people_outline_rounded,
-      subtitle: 'Manage CRM customer directory and tags',
-    ),
-    _PlaceholderTab(
-      title: 'Campaigns',
-      icon: Icons.campaign_outlined,
-      subtitle: 'Broadcasts, schedules, and analytics',
-    ),
-    _PlaceholderTab(
-      title: 'Templates',
-      icon: Icons.bookmark_border_rounded,
-      subtitle: 'Pre-approved WhatsApp Cloud API templates',
-    ),
-    _PlaceholderTab(
-      title: 'Settings',
-      icon: Icons.settings_outlined,
-      subtitle: 'Workspace preferences, profile, and integrations',
-    ),
+    ContactsScreen(),
+    CampaignsScreen(),
+    TemplatesScreen(),
+    SettingsScreen(),
   ];
 
   Future<void> _signOut() async {
@@ -145,48 +133,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             label: 'Settings',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final String subtitle;
-
-  const _PlaceholderTab({
-    required this.title,
-    required this.icon,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 56,
-              color: AppColors.accent(context),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -12,10 +12,13 @@ abstract class ChatMessage with _$ChatMessage {
   const factory ChatMessage({
     @JsonKey(fromJson: asInt) required int id,
     @JsonKey(name: 'conversation_id', fromJson: asInt) required int conversationId,
+    @JsonKey(name: 'entry_type') @Default('message') String entryType,
     @Default('inbound') String direction,
     @JsonKey(name: 'sender_type') String? senderType,
     @JsonKey(name: 'content_type') String? contentType,
     String? body,
+    @JsonKey(name: 'author_name') String? authorName,
+    @JsonKey(name: 'created_by_name') String? createdByName,
     @JsonKey(name: 'template_id', fromJson: asIntOrNull) int? templateId,
     @Default('sent') String status,
     @JsonKey(name: 'error_message') String? errorMessage,
@@ -25,10 +28,13 @@ abstract class ChatMessage with _$ChatMessage {
   factory ChatMessage.fromJson(Map<String, dynamic> json) =>
       _$ChatMessageFromJson(json);
 
+  bool get isNote => entryType == 'note';
   bool get isOutbound => direction == 'outbound';
   bool get hasFailed => status == 'failed';
   bool get isDelivered => status == 'delivered' || status == 'read';
   bool get isRead => status == 'read';
+
+  String get displayAuthor => authorName ?? createdByName ?? 'Agent';
 
   String get displayBody {
     if (body != null && body!.isNotEmpty) return body!;

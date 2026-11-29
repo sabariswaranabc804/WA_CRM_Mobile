@@ -11,22 +11,89 @@ class ChatMessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isOutbound = message.isOutbound;
-    final isFailed = message.hasFailed;
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final parsedDate = message.createdAt != null
         ? DateTime.tryParse(message.createdAt!)
         : null;
     final timeStr = bubbleTime(parsedDate);
+
+    // 1. Render Internal Note
+    if (message.isNote) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 6),
+        child: Center(
+          child: Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.88,
+            ),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColors.warning900.withValues(alpha: 0.3)
+                  : AppColors.warning50,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: isDark ? AppColors.warning700 : AppColors.warning300,
+                width: 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.lock_clock_outlined,
+                      size: 14,
+                      color: AppColors.warning,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Internal Note • ${message.displayAuthor}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.warning,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (timeStr.isNotEmpty)
+                      Text(
+                        timeStr,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppColors.subtitle(context),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  message.displayBody,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.35,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 2. Render Chat Message (Inbound / Outbound)
+    final isOutbound = message.isOutbound;
+    final isFailed = message.hasFailed;
 
     final bubbleBg = isOutbound
         ? AppColors.bubbleOut(context)
         : AppColors.bubbleIn(context);
 
     final textColor = isOutbound
-        ? (Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : AppColors.slate900)
+        ? (isDark ? Colors.white : AppColors.slate900)
         : Theme.of(context).colorScheme.onSurface;
 
     return Padding(

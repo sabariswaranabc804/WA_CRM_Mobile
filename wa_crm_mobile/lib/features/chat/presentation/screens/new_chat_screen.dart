@@ -118,9 +118,18 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
           ),
         );
       } else {
-        showAppSnack(
-          context,
-          'No active WhatsApp thread with this contact yet. Send an outreach campaign or trigger a template to begin.',
+        // Automatically start conversation with contact
+        final newConv = await repo.startConversation(
+          StartConversationParams(
+            contactId: contactId,
+            phone: contactPhone,
+          ),
+        );
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => ChatThreadScreen(conversation: newConv),
+          ),
         );
       }
     } catch (e) {

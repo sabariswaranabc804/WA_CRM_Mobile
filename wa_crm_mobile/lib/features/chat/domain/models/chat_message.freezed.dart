@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ChatMessage {
 
-@JsonKey(fromJson: asInt) int get id;@JsonKey(name: 'conversation_id', fromJson: asInt) int get conversationId; String get direction;@JsonKey(name: 'sender_type') String? get senderType;@JsonKey(name: 'content_type') String? get contentType; String? get body;@JsonKey(name: 'template_id', fromJson: asIntOrNull) int? get templateId; String get status;@JsonKey(name: 'error_message') String? get errorMessage;@JsonKey(name: 'created_at') String? get createdAt;
+@JsonKey(fromJson: asInt) int get id;@JsonKey(name: 'conversation_id', fromJson: asInt) int get conversationId;@JsonKey(name: 'entry_type') String get entryType; String get direction;@JsonKey(name: 'sender_type') String? get senderType;@JsonKey(name: 'content_type') String? get contentType; String? get body;@JsonKey(name: 'author_name') String? get authorName;@JsonKey(name: 'created_by_name') String? get createdByName;@JsonKey(name: 'template_id', fromJson: asIntOrNull) int? get templateId; String get status;@JsonKey(name: 'error_message') String? get errorMessage;@JsonKey(name: 'created_at') String? get createdAt;
 /// Create a copy of ChatMessage
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ChatMessageCopyWith<ChatMessage> get copyWith => _$ChatMessageCopyWithImpl<Chat
 @override
 bool operator ==(Object other) {
   final _this = this as ChatMessage;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatMessage&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.senderType, _this.senderType) || other.senderType == _this.senderType)&&(identical(other.contentType, _this.contentType) || other.contentType == _this.contentType)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatMessage&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.entryType, _this.entryType) || other.entryType == _this.entryType)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.senderType, _this.senderType) || other.senderType == _this.senderType)&&(identical(other.contentType, _this.contentType) || other.contentType == _this.contentType)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.authorName, _this.authorName) || other.authorName == _this.authorName)&&(identical(other.createdByName, _this.createdByName) || other.createdByName == _this.createdByName)&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ChatMessage;
-  return Object.hash(runtimeType,_this.id,_this.conversationId,_this.direction,_this.senderType,_this.contentType,_this.body,_this.templateId,_this.status,_this.errorMessage,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.conversationId,_this.entryType,_this.direction,_this.senderType,_this.contentType,_this.body,_this.authorName,_this.createdByName,_this.templateId,_this.status,_this.errorMessage,_this.createdAt);
 }
 
 @override
 String toString() {
   final _this = this as ChatMessage;
-  return 'ChatMessage(id: ${_this.id}, conversationId: ${_this.conversationId}, direction: ${_this.direction}, senderType: ${_this.senderType}, contentType: ${_this.contentType}, body: ${_this.body}, templateId: ${_this.templateId}, status: ${_this.status}, errorMessage: ${_this.errorMessage}, createdAt: ${_this.createdAt})';
+  return 'ChatMessage(id: ${_this.id}, conversationId: ${_this.conversationId}, entryType: ${_this.entryType}, direction: ${_this.direction}, senderType: ${_this.senderType}, contentType: ${_this.contentType}, body: ${_this.body}, authorName: ${_this.authorName}, createdByName: ${_this.createdByName}, templateId: ${_this.templateId}, status: ${_this.status}, errorMessage: ${_this.errorMessage}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $ChatMessageCopyWith<$Res>  {
   factory $ChatMessageCopyWith(ChatMessage value, $Res Function(ChatMessage) _then) = _$ChatMessageCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'conversation_id', fromJson: asInt) int conversationId, String direction,@JsonKey(name: 'sender_type') String? senderType,@JsonKey(name: 'content_type') String? contentType, String? body,@JsonKey(name: 'template_id', fromJson: asIntOrNull) int? templateId, String status,@JsonKey(name: 'error_message') String? errorMessage,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'conversation_id', fromJson: asInt) int conversationId,@JsonKey(name: 'entry_type') String entryType, String direction,@JsonKey(name: 'sender_type') String? senderType,@JsonKey(name: 'content_type') String? contentType, String? body,@JsonKey(name: 'author_name') String? authorName,@JsonKey(name: 'created_by_name') String? createdByName,@JsonKey(name: 'template_id', fromJson: asIntOrNull) int? templateId, String status,@JsonKey(name: 'error_message') String? errorMessage,@JsonKey(name: 'created_at') String? createdAt
 });
 
 
@@ -71,14 +71,17 @@ class _$ChatMessageCopyWithImpl<$Res>
 
 /// Create a copy of ChatMessage
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? conversationId = null,Object? direction = null,Object? senderType = freezed,Object? contentType = freezed,Object? body = freezed,Object? templateId = freezed,Object? status = null,Object? errorMessage = freezed,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? conversationId = null,Object? entryType = null,Object? direction = null,Object? senderType = freezed,Object? contentType = freezed,Object? body = freezed,Object? authorName = freezed,Object? createdByName = freezed,Object? templateId = freezed,Object? status = null,Object? errorMessage = freezed,Object? createdAt = freezed,}) {
   return _then(ChatMessage(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as int,direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
+as int,entryType: null == entryType ? _self.entryType : entryType // ignore: cast_nullable_to_non_nullable
+as String,direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
 as String,senderType: freezed == senderType ? _self.senderType : senderType // ignore: cast_nullable_to_non_nullable
 as String?,contentType: freezed == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
 as String?,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+as String?,authorName: freezed == authorName ? _self.authorName : authorName // ignore: cast_nullable_to_non_nullable
+as String?,createdByName: freezed == createdByName ? _self.createdByName : createdByName // ignore: cast_nullable_to_non_nullable
 as String?,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
 as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
@@ -168,10 +171,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'conversation_id', fromJson: asInt)  int conversationId,  String direction, @JsonKey(name: 'sender_type')  String? senderType, @JsonKey(name: 'content_type')  String? contentType,  String? body, @JsonKey(name: 'template_id', fromJson: asIntOrNull)  int? templateId,  String status, @JsonKey(name: 'error_message')  String? errorMessage, @JsonKey(name: 'created_at')  String? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'conversation_id', fromJson: asInt)  int conversationId, @JsonKey(name: 'entry_type')  String entryType,  String direction, @JsonKey(name: 'sender_type')  String? senderType, @JsonKey(name: 'content_type')  String? contentType,  String? body, @JsonKey(name: 'author_name')  String? authorName, @JsonKey(name: 'created_by_name')  String? createdByName, @JsonKey(name: 'template_id', fromJson: asIntOrNull)  int? templateId,  String status, @JsonKey(name: 'error_message')  String? errorMessage, @JsonKey(name: 'created_at')  String? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ChatMessage() when $default != null:
-return $default(_that.id,_that.conversationId,_that.direction,_that.senderType,_that.contentType,_that.body,_that.templateId,_that.status,_that.errorMessage,_that.createdAt);case _:
+return $default(_that.id,_that.conversationId,_that.entryType,_that.direction,_that.senderType,_that.contentType,_that.body,_that.authorName,_that.createdByName,_that.templateId,_that.status,_that.errorMessage,_that.createdAt);case _:
   return orElse();
 
 }
@@ -189,10 +192,10 @@ return $default(_that.id,_that.conversationId,_that.direction,_that.senderType,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'conversation_id', fromJson: asInt)  int conversationId,  String direction, @JsonKey(name: 'sender_type')  String? senderType, @JsonKey(name: 'content_type')  String? contentType,  String? body, @JsonKey(name: 'template_id', fromJson: asIntOrNull)  int? templateId,  String status, @JsonKey(name: 'error_message')  String? errorMessage, @JsonKey(name: 'created_at')  String? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'conversation_id', fromJson: asInt)  int conversationId, @JsonKey(name: 'entry_type')  String entryType,  String direction, @JsonKey(name: 'sender_type')  String? senderType, @JsonKey(name: 'content_type')  String? contentType,  String? body, @JsonKey(name: 'author_name')  String? authorName, @JsonKey(name: 'created_by_name')  String? createdByName, @JsonKey(name: 'template_id', fromJson: asIntOrNull)  int? templateId,  String status, @JsonKey(name: 'error_message')  String? errorMessage, @JsonKey(name: 'created_at')  String? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _ChatMessage():
-return $default(_that.id,_that.conversationId,_that.direction,_that.senderType,_that.contentType,_that.body,_that.templateId,_that.status,_that.errorMessage,_that.createdAt);case _:
+return $default(_that.id,_that.conversationId,_that.entryType,_that.direction,_that.senderType,_that.contentType,_that.body,_that.authorName,_that.createdByName,_that.templateId,_that.status,_that.errorMessage,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +212,10 @@ return $default(_that.id,_that.conversationId,_that.direction,_that.senderType,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'conversation_id', fromJson: asInt)  int conversationId,  String direction, @JsonKey(name: 'sender_type')  String? senderType, @JsonKey(name: 'content_type')  String? contentType,  String? body, @JsonKey(name: 'template_id', fromJson: asIntOrNull)  int? templateId,  String status, @JsonKey(name: 'error_message')  String? errorMessage, @JsonKey(name: 'created_at')  String? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'conversation_id', fromJson: asInt)  int conversationId, @JsonKey(name: 'entry_type')  String entryType,  String direction, @JsonKey(name: 'sender_type')  String? senderType, @JsonKey(name: 'content_type')  String? contentType,  String? body, @JsonKey(name: 'author_name')  String? authorName, @JsonKey(name: 'created_by_name')  String? createdByName, @JsonKey(name: 'template_id', fromJson: asIntOrNull)  int? templateId,  String status, @JsonKey(name: 'error_message')  String? errorMessage, @JsonKey(name: 'created_at')  String? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ChatMessage() when $default != null:
-return $default(_that.id,_that.conversationId,_that.direction,_that.senderType,_that.contentType,_that.body,_that.templateId,_that.status,_that.errorMessage,_that.createdAt);case _:
+return $default(_that.id,_that.conversationId,_that.entryType,_that.direction,_that.senderType,_that.contentType,_that.body,_that.authorName,_that.createdByName,_that.templateId,_that.status,_that.errorMessage,_that.createdAt);case _:
   return null;
 
 }
@@ -224,15 +227,18 @@ return $default(_that.id,_that.conversationId,_that.direction,_that.senderType,_
 @JsonSerializable()
 
 class _ChatMessage extends ChatMessage {
-  const _ChatMessage({@JsonKey(fromJson: asInt) required this.id, @JsonKey(name: 'conversation_id', fromJson: asInt) required this.conversationId, this.direction = 'inbound', @JsonKey(name: 'sender_type') this.senderType, @JsonKey(name: 'content_type') this.contentType, this.body, @JsonKey(name: 'template_id', fromJson: asIntOrNull) this.templateId, this.status = 'sent', @JsonKey(name: 'error_message') this.errorMessage, @JsonKey(name: 'created_at') this.createdAt}): super._();
+  const _ChatMessage({@JsonKey(fromJson: asInt) required this.id, @JsonKey(name: 'conversation_id', fromJson: asInt) required this.conversationId, @JsonKey(name: 'entry_type') this.entryType = 'message', this.direction = 'inbound', @JsonKey(name: 'sender_type') this.senderType, @JsonKey(name: 'content_type') this.contentType, this.body, @JsonKey(name: 'author_name') this.authorName, @JsonKey(name: 'created_by_name') this.createdByName, @JsonKey(name: 'template_id', fromJson: asIntOrNull) this.templateId, this.status = 'sent', @JsonKey(name: 'error_message') this.errorMessage, @JsonKey(name: 'created_at') this.createdAt}): super._();
   factory _ChatMessage.fromJson(Map<String, dynamic> json) => _$ChatMessageFromJson(json);
 
 @override@JsonKey(fromJson: asInt) final  int id;
 @override@JsonKey(name: 'conversation_id', fromJson: asInt) final  int conversationId;
+@override@JsonKey(name: 'entry_type') final  String entryType;
 @override@JsonKey() final  String direction;
 @override@JsonKey(name: 'sender_type') final  String? senderType;
 @override@JsonKey(name: 'content_type') final  String? contentType;
 @override final  String? body;
+@override@JsonKey(name: 'author_name') final  String? authorName;
+@override@JsonKey(name: 'created_by_name') final  String? createdByName;
 @override@JsonKey(name: 'template_id', fromJson: asIntOrNull) final  int? templateId;
 @override@JsonKey() final  String status;
 @override@JsonKey(name: 'error_message') final  String? errorMessage;
@@ -251,18 +257,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.senderType, senderType) || other.senderType == senderType)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.body, body) || other.body == body)&&(identical(other.templateId, templateId) || other.templateId == templateId)&&(identical(other.status, status) || other.status == status)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.entryType, entryType) || other.entryType == entryType)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.senderType, senderType) || other.senderType == senderType)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.body, body) || other.body == body)&&(identical(other.authorName, authorName) || other.authorName == authorName)&&(identical(other.createdByName, createdByName) || other.createdByName == createdByName)&&(identical(other.templateId, templateId) || other.templateId == templateId)&&(identical(other.status, status) || other.status == status)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,conversationId,direction,senderType,contentType,body,templateId,status,errorMessage,createdAt);
+    return Object.hash(runtimeType,id,conversationId,entryType,direction,senderType,contentType,body,authorName,createdByName,templateId,status,errorMessage,createdAt);
 }
 
 @override
 String toString() {
-    return 'ChatMessage(id: $id, conversationId: $conversationId, direction: $direction, senderType: $senderType, contentType: $contentType, body: $body, templateId: $templateId, status: $status, errorMessage: $errorMessage, createdAt: $createdAt)';
+    return 'ChatMessage(id: $id, conversationId: $conversationId, entryType: $entryType, direction: $direction, senderType: $senderType, contentType: $contentType, body: $body, authorName: $authorName, createdByName: $createdByName, templateId: $templateId, status: $status, errorMessage: $errorMessage, createdAt: $createdAt)';
 }
 
 
@@ -273,7 +279,7 @@ abstract mixin class _$ChatMessageCopyWith<$Res> implements $ChatMessageCopyWith
   factory _$ChatMessageCopyWith(_ChatMessage value, $Res Function(_ChatMessage) _then) = __$ChatMessageCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'conversation_id', fromJson: asInt) int conversationId, String direction,@JsonKey(name: 'sender_type') String? senderType,@JsonKey(name: 'content_type') String? contentType, String? body,@JsonKey(name: 'template_id', fromJson: asIntOrNull) int? templateId, String status,@JsonKey(name: 'error_message') String? errorMessage,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'conversation_id', fromJson: asInt) int conversationId,@JsonKey(name: 'entry_type') String entryType, String direction,@JsonKey(name: 'sender_type') String? senderType,@JsonKey(name: 'content_type') String? contentType, String? body,@JsonKey(name: 'author_name') String? authorName,@JsonKey(name: 'created_by_name') String? createdByName,@JsonKey(name: 'template_id', fromJson: asIntOrNull) int? templateId, String status,@JsonKey(name: 'error_message') String? errorMessage,@JsonKey(name: 'created_at') String? createdAt
 });
 
 
@@ -290,14 +296,17 @@ class __$ChatMessageCopyWithImpl<$Res>
 
 /// Create a copy of ChatMessage
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? conversationId = null,Object? direction = null,Object? senderType = freezed,Object? contentType = freezed,Object? body = freezed,Object? templateId = freezed,Object? status = null,Object? errorMessage = freezed,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? conversationId = null,Object? entryType = null,Object? direction = null,Object? senderType = freezed,Object? contentType = freezed,Object? body = freezed,Object? authorName = freezed,Object? createdByName = freezed,Object? templateId = freezed,Object? status = null,Object? errorMessage = freezed,Object? createdAt = freezed,}) {
   return _then(_ChatMessage(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as int,direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
+as int,entryType: null == entryType ? _self.entryType : entryType // ignore: cast_nullable_to_non_nullable
+as String,direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
 as String,senderType: freezed == senderType ? _self.senderType : senderType // ignore: cast_nullable_to_non_nullable
 as String?,contentType: freezed == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
 as String?,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+as String?,authorName: freezed == authorName ? _self.authorName : authorName // ignore: cast_nullable_to_non_nullable
+as String?,createdByName: freezed == createdByName ? _self.createdByName : createdByName // ignore: cast_nullable_to_non_nullable
 as String?,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
 as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable

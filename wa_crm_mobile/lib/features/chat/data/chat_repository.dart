@@ -35,6 +35,14 @@ class ChatRepository {
       query['status'] = params.status;
     }
 
+    if (params.assignedTo != null && params.assignedTo!.isNotEmpty) {
+      query['assigned_to'] = params.assignedTo;
+    }
+
+    if (params.owningTeamId != null) {
+      query['owning_team_id'] = params.owningTeamId;
+    }
+
     if (params.search != null && params.search!.trim().isNotEmpty) {
       query['search'] = params.search!.trim();
     }
@@ -46,7 +54,6 @@ class ChatRepository {
 
     final Map<String, dynamic> resMap = _toMap(response);
 
-    // If envelope contains data list
     if (resMap.containsKey('data') && resMap['data'] is List) {
       final rawList = resMap['data'] as List;
       final items = <ChatConversation>[];
@@ -80,7 +87,6 @@ class ChatRepository {
       );
     }
 
-    // Direct list fallback
     if (response is List) {
       final items = <ChatConversation>[];
       for (final item in response) {
@@ -117,6 +123,19 @@ class ChatRepository {
     return ChatConversation.fromJson(data);
   }
 
+  /// Fetches unified thread containing messages and internal notes ordered chronologically.
+  Future<MessagesPagedResponse> getThread(int conversationId, {int page = 1, int limit = 50}) async {
+    final response = await apiClient.getApiConnection(
+      url: ApiEndpoints.conversationThread(conversationId),
+      queryParameters: {
+        'page': page,
+        'limit': limit,
+      },
+    );
+
+    return _parseMessagesResponse(response, page);
+  }
+
   Future<MessagesPagedResponse> listMessages(ListMessagesParams params) async {
     final response = await apiClient.getApiConnection(
       url: ApiEndpoints.conversationMessages(params.conversationId),
@@ -126,6 +145,10 @@ class ChatRepository {
       },
     );
 
+    return _parseMessagesResponse(response, params.page);
+  }
+
+  MessagesPagedResponse _parseMessagesResponse(dynamic response, int page) {
     final resMap = _toMap(response);
 
     if (resMap.containsKey('data') && resMap['data'] is List) {
@@ -137,7 +160,7 @@ class ChatRepository {
             items.add(ChatMessage.fromJson(Map<String, dynamic>.from(item)));
           } catch (e, st) {
             developer.log(
-              'Failed to parse message item: $e',
+              'Failed to parse message/thread item: $e',
               error: e,
               stackTrace: st,
               name: 'CHAT_REPO',
@@ -150,7 +173,7 @@ class ChatRepository {
       final pagination = paginationMap is Map
           ? ChatPagination.fromJson(Map<String, dynamic>.from(paginationMap))
           : ChatPagination(
-              page: params.page,
+              page: page,
               totalPages: 1,
               total: items.length,
             );
@@ -179,7 +202,7 @@ class ChatRepository {
       }
       return MessagesPagedResponse(
         data: items,
-        pagination: ChatPagination(page: params.page, totalPages: 1, total: items.length),
+        pagination: ChatPagination(page: page, totalPages: 1, total: items.length),
       );
     }
 
@@ -198,6 +221,60 @@ class ChatRepository {
     await apiClient.postApiConnection(
       url: ApiEndpoints.conversationReply(params.conversationId),
       params: body,
+    );
+  }
+
+  /// Starts a new conversation via POST /conversations/start
+  Future<ChatConversation> startConversation(StartConversationParams params) async {
+    final payload = <String, dynamic>{};
+    if (params.contactId != null) payload['contact_id'] = params.contactId;
+    if (params.phone != null && params.phone!.isNotEmpty) payload['phone'] = params.phone;
+    if (params.channelAccountId != null) payload['channel_account_id'] = params.channelAccountId;
+    if (params.templateId != null) payload['template_id'] = params.templateId;
+    if (params.message != null) payload['message'] = params.message;
+
+    final response = await apiClient.postApiConnection(
+      url: ApiEndpoints.startConversation,
+      params: payload,
+    );
+
+    final resMap = _toMap(response);
+    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+    return ChatConversation.fromJson(data);
+  }
+
+  /// Assigns a conversation to an agent or team
+  Future<void> assignConversation(int conversationId, AssignConversationParams params) async {
+    final payload = <String, dynamic>{};
+    if (params.assignedTo != null) payload['assigned_to'] = params.assignedTo;
+    if (params.owningTeamId != null) payload['owning_team_id'] = params.owningTeamId;
+
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.conversationAssign(conversationId),
+      params: payload,
+    );
+  }
+
+  /// Updates conversation status (open/closed)
+  Future<void> updateStatus(int conversationId, String status) async {
+    await apiClient.patchApiConnection(
+      url: ApiEndpoints.conversationStatus(conversationId),
+      params: {'status': status},
+    );
+  }
+
+  /// Adds an internal yellow note to the thread
+  Future<void> addNote(int conversationId, String body) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.conversationNotes(conversationId),
+      params: {'body': body},
+    );
+  }
+
+  /// Deletes an internal note
+  Future<void> deleteNote(int conversationId, int noteId) async {
+    await apiClient.deleteApiConnection(
+      url: ApiEndpoints.conversationNote(conversationId, noteId),
     );
   }
 
@@ -227,6 +304,20 @@ class ChatRepository {
       return int.tryParse(count.toString()) ?? 0;
     } catch (_) {
       return 0;
+    }
+  }
+
+  /// Fetches bucketed conversation counts (mine, unassigned, all)
+  Future<ConversationCounts> getCounts() async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: ApiEndpoints.conversationCounts,
+      );
+      final resMap = _toMap(response);
+      final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+      return ConversationCounts.fromJson(data);
+    } catch (_) {
+      return const ConversationCounts();
     }
   }
 

@@ -5,9 +5,9 @@ import '../../core/constants/app_spacing.dart';
 
 class AppBadge extends StatelessWidget {
   final String label;
-  final Color color;
+  final Color? color;
 
-  const AppBadge({super.key, required this.label, required this.color});
+  const AppBadge({super.key, required this.label, this.color});
 
   AppBadge.status(String status, {super.key})
       : label = status,
@@ -16,6 +16,7 @@ class AppBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusTheme = AppColors.statusColor(label);
+    final fg = color ?? statusTheme.fg;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -23,14 +24,14 @@ class AppBadge extends StatelessWidget {
         vertical: 3,
       ),
       decoration: BoxDecoration(
-        color: statusTheme.bg,
+        color: color != null ? color!.withValues(alpha: 0.12) : statusTheme.bg,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: statusTheme.border),
+        border: Border.all(color: color != null ? color!.withValues(alpha: 0.4) : statusTheme.border),
       ),
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
-          color: statusTheme.fg,
+          color: fg,
           fontSize: 10.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.4,

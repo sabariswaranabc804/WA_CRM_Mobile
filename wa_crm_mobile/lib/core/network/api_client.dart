@@ -6,6 +6,8 @@ class ApiClient {
 
   ApiClient(this._dio);
 
+  Dio get dio => _dio;
+
   Future<dynamic> getApiConnection({
     required String url,
     Map<String, dynamic>? queryParameters,
@@ -35,6 +37,28 @@ class ApiClient {
   }) async {
     try {
       final response = await _dio.post(
+        url,
+        data: params,
+        options: Options(
+          extra: {
+            'requiresAuth': requiresAuth,
+          },
+        ),
+      );
+
+      return response.data;
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<dynamic> patchApiConnection({
+    required String url,
+    required dynamic params,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final response = await _dio.patch(
         url,
         data: params,
         options: Options(

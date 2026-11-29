@@ -11,11 +11,13 @@ abstract class ChatControllerState with _$ChatControllerState {
     @Default(false) bool isLoadingMore,
     String? errorMessage,
     @Default('all') String selectedStatus,
+    @Default('all') String selectedTab, // 'all', 'mine', 'unassigned'
     @Default('') String searchQuery,
     @Default(1) int currentPage,
     @Default(1) int totalPages,
     @Default(0) int totalCount,
     @Default(0) int unreadCount,
+    @Default(ConversationCounts()) ConversationCounts counts,
   }) = _ChatControllerState;
 
   factory ChatControllerState.initial() => const ChatControllerState();
