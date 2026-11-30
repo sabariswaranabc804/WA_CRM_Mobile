@@ -11,7 +11,12 @@ import 'package:wa_crm_mobile/features/home/presentation/screens/home_shell.dart
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final bool sessionExpired;
+
+  const LoginScreen({
+    super.key,
+    this.sessionExpired = false,
+  });
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -28,6 +33,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     _loadSavedLoginHints();
+    if (widget.sessionExpired) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showAppSnack(
+          context,
+          'Your session has expired. Please sign in again.',
+          isError: true,
+        );
+      });
+    }
   }
 
   Future<void> _loadSavedLoginHints() async {

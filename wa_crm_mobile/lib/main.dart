@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/constants/app_navigator.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/theme/app_theme.dart';
 import 'package:wa_crm_mobile/features/splash_screen.dart';
@@ -15,6 +16,7 @@ class WaCrmApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       title: AppBrand.name,
       debugShowCheckedModeBanner: false,
       theme: buildLightTheme(),

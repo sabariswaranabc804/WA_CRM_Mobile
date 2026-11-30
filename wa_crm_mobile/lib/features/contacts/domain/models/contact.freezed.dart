@@ -292,7 +292,7 @@ as String?,
 /// @nodoc
 mixin _$Contact {
 
-@JsonKey(fromJson: asInt) int get id;@JsonKey(name: 'first_name') String? get firstName;@JsonKey(name: 'last_name') String? get lastName; String? get name; String get phone; String? get email; String get status;@JsonKey(name: 'opted_out', fromJson: asBool) bool get optedOut;@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? get channelAccountId; List<ContactTag> get tags;@JsonKey(name: 'custom_fields') Map<String, dynamic> get customFields;@JsonKey(name: 'field_access') FieldAccessInfo? get fieldAccess;@JsonKey(name: 'created_at') String? get createdAt;
+@JsonKey(fromJson: asInt) int get id;@JsonKey(name: 'first_name') String? get firstName;@JsonKey(name: 'last_name') String? get lastName; String? get name; String get phone; String? get email; String get status;@JsonKey(name: 'opted_out', fromJson: asBool) bool get optedOut;@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? get channelAccountId; List<ContactTag> get tags;@JsonKey(name: 'custom_fields') Map<String, dynamic> get customFields;@JsonKey(name: 'created_at') String? get createdAt;
 /// Create a copy of Contact
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,20 +306,20 @@ $ContactCopyWith<Contact> get copyWith => _$ContactCopyWithImpl<Contact>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Contact;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Contact&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.optedOut, _this.optedOut) || other.optedOut == _this.optedOut)&&(identical(other.channelAccountId, _this.channelAccountId) || other.channelAccountId == _this.channelAccountId)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&const DeepCollectionEquality().equals(other.customFields, _this.customFields)&&(identical(other.fieldAccess, _this.fieldAccess) || other.fieldAccess == _this.fieldAccess)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Contact&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.optedOut, _this.optedOut) || other.optedOut == _this.optedOut)&&(identical(other.channelAccountId, _this.channelAccountId) || other.channelAccountId == _this.channelAccountId)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&const DeepCollectionEquality().equals(other.customFields, _this.customFields)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Contact;
-  return Object.hash(runtimeType,_this.id,_this.firstName,_this.lastName,_this.name,_this.phone,_this.email,_this.status,_this.optedOut,_this.channelAccountId,const DeepCollectionEquality().hash(_this.tags),const DeepCollectionEquality().hash(_this.customFields),_this.fieldAccess,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.firstName,_this.lastName,_this.name,_this.phone,_this.email,_this.status,_this.optedOut,_this.channelAccountId,const DeepCollectionEquality().hash(_this.tags),const DeepCollectionEquality().hash(_this.customFields),_this.createdAt);
 }
 
 @override
 String toString() {
   final _this = this as Contact;
-  return 'Contact(id: ${_this.id}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, name: ${_this.name}, phone: ${_this.phone}, email: ${_this.email}, status: ${_this.status}, optedOut: ${_this.optedOut}, channelAccountId: ${_this.channelAccountId}, tags: ${_this.tags}, customFields: ${_this.customFields}, fieldAccess: ${_this.fieldAccess}, createdAt: ${_this.createdAt})';
+  return 'Contact(id: ${_this.id}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, name: ${_this.name}, phone: ${_this.phone}, email: ${_this.email}, status: ${_this.status}, optedOut: ${_this.optedOut}, channelAccountId: ${_this.channelAccountId}, tags: ${_this.tags}, customFields: ${_this.customFields}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -330,11 +330,11 @@ abstract mixin class $ContactCopyWith<$Res>  {
   factory $ContactCopyWith(Contact value, $Res Function(Contact) _then) = _$ContactCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email, String status,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOut,@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? channelAccountId, List<ContactTag> tags,@JsonKey(name: 'custom_fields') Map<String, dynamic> customFields,@JsonKey(name: 'field_access') FieldAccessInfo? fieldAccess,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email, String status,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOut,@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? channelAccountId, List<ContactTag> tags,@JsonKey(name: 'custom_fields') Map<String, dynamic> customFields,@JsonKey(name: 'created_at') String? createdAt
 });
 
 
-$FieldAccessInfoCopyWith<$Res>? get fieldAccess;
+
 
 }
 /// @nodoc
@@ -347,7 +347,7 @@ class _$ContactCopyWithImpl<$Res>
 
 /// Create a copy of Contact
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? status = null,Object? optedOut = null,Object? channelAccountId = freezed,Object? tags = null,Object? customFields = null,Object? fieldAccess = freezed,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? status = null,Object? optedOut = null,Object? channelAccountId = freezed,Object? tags = null,Object? customFields = null,Object? createdAt = freezed,}) {
   return _then(Contact(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,firstName: freezed == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
@@ -360,24 +360,11 @@ as String,optedOut: null == optedOut ? _self.optedOut : optedOut // ignore: cast
 as bool,channelAccountId: freezed == channelAccountId ? _self.channelAccountId : channelAccountId // ignore: cast_nullable_to_non_nullable
 as int?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
 as List<ContactTag>,customFields: null == customFields ? _self.customFields : customFields // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>,fieldAccess: freezed == fieldAccess ? _self.fieldAccess : fieldAccess // ignore: cast_nullable_to_non_nullable
-as FieldAccessInfo?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
-/// Create a copy of Contact
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$FieldAccessInfoCopyWith<$Res>? get fieldAccess {
-    if (_self.fieldAccess == null) {
-    return null;
-  }
 
-  return $FieldAccessInfoCopyWith<$Res>(_self.fieldAccess!, (value) {
-    return _then(_self.copyWith(fieldAccess: value));
-  });
-}
 }
 
 
@@ -459,10 +446,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'field_access')  FieldAccessInfo? fieldAccess, @JsonKey(name: 'created_at')  String? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'created_at')  String? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Contact() when $default != null:
-return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.fieldAccess,_that.createdAt);case _:
+return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.createdAt);case _:
   return orElse();
 
 }
@@ -480,10 +467,10 @@ return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'field_access')  FieldAccessInfo? fieldAccess, @JsonKey(name: 'created_at')  String? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'created_at')  String? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _Contact():
-return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.fieldAccess,_that.createdAt);case _:
+return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -500,10 +487,10 @@ return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'field_access')  FieldAccessInfo? fieldAccess, @JsonKey(name: 'created_at')  String? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'created_at')  String? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Contact() when $default != null:
-return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.fieldAccess,_that.createdAt);case _:
+return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.createdAt);case _:
   return null;
 
 }
@@ -515,7 +502,7 @@ return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_
 @JsonSerializable()
 
 class _Contact extends Contact {
-  const _Contact({@JsonKey(fromJson: asInt) required this.id, @JsonKey(name: 'first_name') this.firstName, @JsonKey(name: 'last_name') this.lastName, this.name, required this.phone, this.email, this.status = 'active', @JsonKey(name: 'opted_out', fromJson: asBool) this.optedOut = false, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) this.channelAccountId,  List<ContactTag> tags = const [], @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields = const {}, @JsonKey(name: 'field_access') this.fieldAccess, @JsonKey(name: 'created_at') this.createdAt}): _tags = tags,_customFields = customFields,super._();
+  const _Contact({@JsonKey(fromJson: asInt) required this.id, @JsonKey(name: 'first_name') this.firstName, @JsonKey(name: 'last_name') this.lastName, this.name, required this.phone, this.email, this.status = 'active', @JsonKey(name: 'opted_out', fromJson: asBool) this.optedOut = false, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) this.channelAccountId,  List<ContactTag> tags = const [], @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields = const {}, @JsonKey(name: 'created_at') this.createdAt}): _tags = tags,_customFields = customFields,super._();
   factory _Contact.fromJson(Map<String, dynamic> json) => _$ContactFromJson(json);
 
 @override@JsonKey(fromJson: asInt) final  int id;
@@ -541,7 +528,6 @@ class _Contact extends Contact {
   return EqualUnmodifiableMapView(_customFields);
 }
 
-@override@JsonKey(name: 'field_access') final  FieldAccessInfo? fieldAccess;
 @override@JsonKey(name: 'created_at') final  String? createdAt;
 
 /// Create a copy of Contact
@@ -557,18 +543,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Contact&&(identical(other.id, id) || other.id == id)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.name, name) || other.name == name)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.status, status) || other.status == status)&&(identical(other.optedOut, optedOut) || other.optedOut == optedOut)&&(identical(other.channelAccountId, channelAccountId) || other.channelAccountId == channelAccountId)&&const DeepCollectionEquality().equals(other.tags, _tags)&&const DeepCollectionEquality().equals(other.customFields, _customFields)&&(identical(other.fieldAccess, fieldAccess) || other.fieldAccess == fieldAccess)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Contact&&(identical(other.id, id) || other.id == id)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.name, name) || other.name == name)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.status, status) || other.status == status)&&(identical(other.optedOut, optedOut) || other.optedOut == optedOut)&&(identical(other.channelAccountId, channelAccountId) || other.channelAccountId == channelAccountId)&&const DeepCollectionEquality().equals(other.tags, _tags)&&const DeepCollectionEquality().equals(other.customFields, _customFields)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,firstName,lastName,name,phone,email,status,optedOut,channelAccountId,const DeepCollectionEquality().hash(_tags),const DeepCollectionEquality().hash(_customFields),fieldAccess,createdAt);
+    return Object.hash(runtimeType,id,firstName,lastName,name,phone,email,status,optedOut,channelAccountId,const DeepCollectionEquality().hash(_tags),const DeepCollectionEquality().hash(_customFields),createdAt);
 }
 
 @override
 String toString() {
-    return 'Contact(id: $id, firstName: $firstName, lastName: $lastName, name: $name, phone: $phone, email: $email, status: $status, optedOut: $optedOut, channelAccountId: $channelAccountId, tags: $tags, customFields: $customFields, fieldAccess: $fieldAccess, createdAt: $createdAt)';
+    return 'Contact(id: $id, firstName: $firstName, lastName: $lastName, name: $name, phone: $phone, email: $email, status: $status, optedOut: $optedOut, channelAccountId: $channelAccountId, tags: $tags, customFields: $customFields, createdAt: $createdAt)';
 }
 
 
@@ -579,11 +565,11 @@ abstract mixin class _$ContactCopyWith<$Res> implements $ContactCopyWith<$Res> {
   factory _$ContactCopyWith(_Contact value, $Res Function(_Contact) _then) = __$ContactCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email, String status,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOut,@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? channelAccountId, List<ContactTag> tags,@JsonKey(name: 'custom_fields') Map<String, dynamic> customFields,@JsonKey(name: 'field_access') FieldAccessInfo? fieldAccess,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email, String status,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOut,@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? channelAccountId, List<ContactTag> tags,@JsonKey(name: 'custom_fields') Map<String, dynamic> customFields,@JsonKey(name: 'created_at') String? createdAt
 });
 
 
-@override $FieldAccessInfoCopyWith<$Res>? get fieldAccess;
+
 
 }
 /// @nodoc
@@ -596,7 +582,7 @@ class __$ContactCopyWithImpl<$Res>
 
 /// Create a copy of Contact
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? status = null,Object? optedOut = null,Object? channelAccountId = freezed,Object? tags = null,Object? customFields = null,Object? fieldAccess = freezed,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? status = null,Object? optedOut = null,Object? channelAccountId = freezed,Object? tags = null,Object? customFields = null,Object? createdAt = freezed,}) {
   return _then(_Contact(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,firstName: freezed == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
@@ -609,25 +595,12 @@ as String,optedOut: null == optedOut ? _self.optedOut : optedOut // ignore: cast
 as bool,channelAccountId: freezed == channelAccountId ? _self.channelAccountId : channelAccountId // ignore: cast_nullable_to_non_nullable
 as int?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
 as List<ContactTag>,customFields: null == customFields ? _self._customFields : customFields // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>,fieldAccess: freezed == fieldAccess ? _self.fieldAccess : fieldAccess // ignore: cast_nullable_to_non_nullable
-as FieldAccessInfo?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
 
-/// Create a copy of Contact
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$FieldAccessInfoCopyWith<$Res>? get fieldAccess {
-    if (_self.fieldAccess == null) {
-    return null;
-  }
 
-  return $FieldAccessInfoCopyWith<$Res>(_self.fieldAccess!, (value) {
-    return _then(_self.copyWith(fieldAccess: value));
-  });
-}
 }
 
 

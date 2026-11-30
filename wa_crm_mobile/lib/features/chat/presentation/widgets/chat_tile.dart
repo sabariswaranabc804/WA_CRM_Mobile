@@ -6,7 +6,7 @@ import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class ChatTile extends StatelessWidget {
-  final ChatConversation conversation;
+  final ChatConversationDataItem conversation;
   final VoidCallback onTap;
 
   const ChatTile({
@@ -23,21 +23,36 @@ class ChatTile extends StatelessWidget {
     final timeStr = chatListTimestamp(parsedDate);
 
     final hasUnread = conversation.unreadCount > 0;
-    final isClosed = conversation.isClosed;
+    final isClosed = conversation.status.toLowerCase() == 'closed';
+    final contactDisplayName = conversation.contactName?.trim().isNotEmpty == true
+        ? conversation.contactName!
+        : (conversation.contactPhone?.trim().isNotEmpty == true
+            ? conversation.contactPhone!
+            : 'Unknown');
+
+    final messageSnippet = conversation.lastMessageBody?.trim().isNotEmpty == true
+        ? conversation.lastMessageBody!.replaceAll('\n', ' ')
+        : (conversation.lastMessageContentType == 'template'
+            ? 'Template message'
+            : 'No messages yet');
+
+    final avatarSeed = int.tryParse(conversation.contactId) ??
+        conversation.contactName?.hashCode ??
+        conversation.id.hashCode;
 
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: 10,
+          vertical: 11,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             AppAvatar(
-              name: conversation.title,
-              id: conversation.id,
+              name: contactDisplayName,
+              id: avatarSeed,
               radius: 25,
             ),
             const SizedBox(width: AppSpacing.md),
@@ -50,7 +65,7 @@ class ChatTile extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          conversation.title,
+                          contactDisplayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -78,12 +93,12 @@ class ChatTile extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          conversation.preview,
+                          messageSnippet,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

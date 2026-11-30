@@ -106,8 +106,7 @@ class AuthInterceptor extends Interceptor {
 
   // 4. Call Refresh API
   Future<String> _performRefresh() async {
-    final refreshToken =
-        await tokenStorage.getRefreshToken();
+    final refreshToken = await tokenStorage.getRefreshToken();
 
     if (refreshToken == null || refreshToken.isEmpty) {
       await _expireSession();
@@ -122,16 +121,26 @@ class AuthInterceptor extends Interceptor {
         },
       );
 
-      final data = response.data as Map<String, dynamic>;
+      final dynamic raw = response.data;
+      final Map<String, dynamic> data = raw is Map<String, dynamic>
+          ? raw
+          : (raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{});
 
-      // Change these keys according to your backend response.
-      final newAccessToken = data['accessToken'] as String;
+      // Defensive unwrapping: support both wrapped { "data": { ... } } and flat { ... }
+      final Map<dynamic, dynamic> payload =
+          (data['data'] is Map) ? data['data'] as Map : data;
 
-      final newRefreshToken =
-          data['refreshToken'] as String? ?? refreshToken;
+      final newAccessToken = payload['accessToken']?.toString() ??
+          payload['access_token']?.toString() ??
+          payload['token']?.toString() ??
+          '';
+
+      final newRefreshToken = payload['refreshToken']?.toString() ??
+          payload['refresh_token']?.toString() ??
+          refreshToken;
 
       if (newAccessToken.isEmpty) {
-        throw const FormatException('Empty access token');
+        throw const FormatException('Empty access token returned by refresh endpoint');
       }
 
       // Save both tokens, including rotated refresh token.
@@ -142,14 +151,16 @@ class AuthInterceptor extends Interceptor {
 
       return newAccessToken;
     } on DioException catch (e) {
-      // Logout only when refresh token is rejected.
-      if (e.response?.statusCode == 401 ||
-          e.response?.statusCode == 403) {
+      // Logout only when refresh token is permanently rejected (400, 401, 403).
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 400 || statusCode == 401 || statusCode == 403) {
         await _expireSession();
       }
-
       rethrow;
     } on FormatException {
+      await _expireSession();
+      rethrow;
+    } catch (_) {
       rethrow;
     }
   }

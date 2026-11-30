@@ -3,7 +3,7 @@ import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart
 
 void main() {
   group('ChatConversation JSON parsing', () {
-    test('correctly parses user API payload with string IDs and string/bool fields', () {
+    test('correctly parses user API payload item with string IDs and string/bool fields', () {
       final jsonPayload = {
         'id': '27',
         'tenant_id': '5',
@@ -24,36 +24,50 @@ void main() {
         'last_message_direction': 'outbound',
       };
 
-      final conversation = ChatConversation.fromJson(jsonPayload);
+      final item = ChatConversationDataItem.fromJson(jsonPayload);
 
-      expect(conversation.id, equals(27));
-      expect(conversation.contactId, equals(126));
-      expect(conversation.assignedTo, isNull);
-      expect(conversation.channel, equals('whatsapp'));
-      expect(conversation.status, equals('open'));
-      expect(conversation.withinSessionWindow, isFalse);
-      expect(conversation.title, equals('nithya'));
-      expect(conversation.preview, contains('Template message'));
+      expect(item.id, equals('27'));
+      expect(item.contactId, equals('126'));
+      expect(item.assignedTo, isNull);
+      expect(item.channel, equals('whatsapp'));
+      expect(item.status, equals('open'));
+      expect(item.withinSessionWindow, isFalse);
+      expect(item.contactName, equals('nithya'));
+      expect(item.lastMessageBody, equals('Hello nithya 👋'));
     });
 
-    test('handles numeric IDs and integer within_session_window gracefully', () {
-      final jsonPayload = {
-        'id': 105,
-        'contact_id': 200,
-        'assigned_to': '42',
-        'unread_count': '5',
-        'within_session_window': 1,
-        'contact_phone': '919876543210',
+    test('correctly parses full conversation response envelope with list of items', () {
+      final envelope = {
+        'success': true,
+        'data': [
+          {
+            'id': '105',
+            'tenant_id': '1',
+            'channel_account_id': '2',
+            'contact_id': '200',
+            'channel': 'whatsapp',
+            'status': 'open',
+            'assigned_to': '42',
+            'unread_count': 5,
+            'within_session_window': true,
+            'contact_phone': '919876543210',
+            'contact_name': 'Aarav Patel',
+            'last_message_body': 'Hi, is the festive bundle still available?',
+          }
+        ],
       };
 
-      final conversation = ChatConversation.fromJson(jsonPayload);
+      final conversation = ChatConversation.fromJson(envelope);
 
-      expect(conversation.id, equals(105));
-      expect(conversation.contactId, equals(200));
-      expect(conversation.assignedTo, equals(42));
-      expect(conversation.unreadCount, equals(5));
-      expect(conversation.withinSessionWindow, isTrue);
-      expect(conversation.title, equals('919876543210'));
+      expect(conversation.success, isTrue);
+      expect(conversation.data.length, equals(1));
+      final first = conversation.data.first;
+      expect(first.id, equals('105'));
+      expect(first.contactId, equals('200'));
+      expect(first.assignedTo, equals('42'));
+      expect(first.unreadCount, equals(5));
+      expect(first.withinSessionWindow, isTrue);
+      expect(first.contactName, equals('Aarav Patel'));
     });
   });
 }

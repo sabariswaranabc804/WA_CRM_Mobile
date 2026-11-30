@@ -5,7 +5,6 @@ import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/utils/debouncer.dart';
 import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/screens/contact_detail_screen.dart';
@@ -56,34 +55,25 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     try {
       final chatRepo = ref.read(chatRepositoryProvider);
       final convs = await chatRepo.listConversations(
-        ListConversationsParams(search: contact.phone, limit: 10),
+        params:{"channel":"whatsapp"} ,
       );
 
-      final match = convs.data.where((c) => c.contactId == contact.id);
+      final match = convs.data.where((c) => c.contactId == contact.id.toString());
 
       if (!mounted) return;
       if (match.isNotEmpty) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: match.first),
-          ),
-        );
+        showAppSnack(context, 'Conversation already open');
       } else {
-        final newConv = await chatRepo.startConversation(
-          StartConversationParams(
-            contactId: contact.id,
-            phone: contact.phone,
-          ),
+        await chatRepo.startConversation(
+          StartConversationParams(contactId: contact.id, phone: contact.phone),
         );
         if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: newConv),
-          ),
-        );
+        showAppSnack(context, 'Chat started successfully');
       }
     } catch (e) {
-      if (mounted) showAppSnack(context, 'Unable to start chat: $e', isError: true);
+      if (mounted) {
+        showAppSnack(context, 'Unable to start chat: $e', isError: true);
+      }
     }
   }
 
@@ -113,13 +103,18 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface(context),
       appBar: AppBar(
-        title: const Text('Contacts', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text(
+          'Contacts',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh',
             onPressed: () {
-              ref.read(contactsControllerProvider.notifier).loadContacts(refresh: true);
+              ref
+                  .read(contactsControllerProvider.notifier)
+                  .loadContacts(refresh: true);
             },
           ),
         ],
@@ -133,7 +128,10 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
         children: [
           // Search Bar
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
             child: Container(
               height: 44,
               decoration: BoxDecoration(
@@ -145,7 +143,10 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
                   hintText: 'Search by name, phone, or email...',
-                  hintStyle: TextStyle(fontSize: 14, color: AppColors.subtitle(context)),
+                  hintStyle: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.subtitle(context),
+                  ),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -170,7 +171,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                       label: const Text('All'),
                       selected: state.selectedTagId == null,
                       onSelected: (_) {
-                        ref.read(contactsControllerProvider.notifier).selectTag(null);
+                        ref
+                            .read(contactsControllerProvider.notifier)
+                            .selectTag(null);
                       },
                     ),
                   ),
@@ -181,7 +184,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                         label: Text(t.name),
                         selected: state.selectedTagId == t.id,
                         onSelected: (_) {
-                          ref.read(contactsControllerProvider.notifier).selectTag(t.id);
+                          ref
+                              .read(contactsControllerProvider.notifier)
+                              .selectTag(t.id);
                         },
                       ),
                     ),
@@ -199,7 +204,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               items: state.contacts,
               error: state.errorMessage,
               onRetry: () {
-                ref.read(contactsControllerProvider.notifier).loadContacts(refresh: true);
+                ref
+                    .read(contactsControllerProvider.notifier)
+                    .loadContacts(refresh: true);
               },
               emptyState: AppEmptyState(
                 icon: Icons.people_outline_rounded,
@@ -214,7 +221,8 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => ContactDetailScreen(contactId: contact.id),
+                        builder: (_) =>
+                            ContactDetailScreen(contactId: contact.id),
                       ),
                     );
                   },

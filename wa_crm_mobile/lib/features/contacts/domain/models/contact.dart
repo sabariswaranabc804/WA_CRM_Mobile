@@ -1,6 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wa_crm_mobile/core/utils/json_utils.dart';
-import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_pagination.dart';
 
 part 'contact.freezed.dart';
@@ -34,7 +33,7 @@ abstract class Contact with _$Contact {
     @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? channelAccountId,
     @Default([]) List<ContactTag> tags,
     @JsonKey(name: 'custom_fields') @Default({}) Map<String, dynamic> customFields,
-    @JsonKey(name: 'field_access') FieldAccessInfo? fieldAccess,
+    // @JsonKey(name: 'field_access') FieldAccessInfo? fieldAccess,
     @JsonKey(name: 'created_at') String? createdAt,
   }) = _Contact;
 

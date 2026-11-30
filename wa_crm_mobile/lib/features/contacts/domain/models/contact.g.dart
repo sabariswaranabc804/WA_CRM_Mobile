@@ -35,9 +35,6 @@ _Contact _$ContactFromJson(Map<String, dynamic> json) => _Contact(
           .toList() ??
       const [],
   customFields: json['custom_fields'] as Map<String, dynamic>? ?? const {},
-  fieldAccess: json['field_access'] == null
-      ? null
-      : FieldAccessInfo.fromJson(json['field_access'] as Map<String, dynamic>),
   createdAt: json['created_at'] as String?,
 );
 
@@ -53,7 +50,6 @@ Map<String, dynamic> _$ContactToJson(_Contact instance) => <String, dynamic>{
   'channel_account_id': instance.channelAccountId,
   'tags': instance.tags,
   'custom_fields': instance.customFields,
-  'field_access': instance.fieldAccess,
   'created_at': instance.createdAt,
 };
 

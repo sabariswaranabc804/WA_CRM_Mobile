@@ -263,7 +263,7 @@ class AppColors {
   /// Changing [primary] base color automatically updates all contact avatars.
   static ({Color bg, Color fg}) avatarColors(BuildContext context, int id) {
     final isDark = _isDark(context);
-    final variant = id.abs() % 3;
+    final variant = id.hashCode % 3;
 
     switch (variant) {
       case 0:

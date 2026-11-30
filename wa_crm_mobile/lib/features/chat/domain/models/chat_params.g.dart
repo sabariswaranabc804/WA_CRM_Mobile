@@ -6,30 +6,6 @@ part of 'chat_params.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_ListConversationsParams _$ListConversationsParamsFromJson(
-  Map<String, dynamic> json,
-) => _ListConversationsParams(
-  status: json['status'] as String? ?? 'all',
-  channel: json['channel'] as String? ?? 'whatsapp',
-  assignedTo: json['assigned_to'] as String?,
-  owningTeamId: (json['owning_team_id'] as num?)?.toInt(),
-  search: json['search'] as String?,
-  page: (json['page'] as num?)?.toInt() ?? 1,
-  limit: (json['limit'] as num?)?.toInt() ?? 30,
-);
-
-Map<String, dynamic> _$ListConversationsParamsToJson(
-  _ListConversationsParams instance,
-) => <String, dynamic>{
-  'status': instance.status,
-  'channel': instance.channel,
-  'assigned_to': instance.assignedTo,
-  'owning_team_id': instance.owningTeamId,
-  'search': instance.search,
-  'page': instance.page,
-  'limit': instance.limit,
-};
-
 _ListMessagesParams _$ListMessagesParamsFromJson(Map<String, dynamic> json) =>
     _ListMessagesParams(
       conversationId: (json['conversationId'] as num).toInt(),

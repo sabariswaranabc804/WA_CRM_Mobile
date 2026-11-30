@@ -4,7 +4,6 @@ import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
@@ -91,31 +90,23 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     try {
       final chatRepo = ref.read(chatRepositoryProvider);
       final convs = await chatRepo.listConversations(
-        ListConversationsParams(search: _contact!.phone, limit: 10),
+     params: {"channel":"whatsapp"},
       );
 
-      final match = convs.data.where((c) => c.contactId == _contact!.id);
+      final match = convs.data.where((c) => c.contactId == _contact!.id.toString());
 
       if (!mounted) return;
       if (match.isNotEmpty) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: match.first),
-          ),
-        );
+        showAppSnack(context, 'Conversation already open');
       } else {
-        final newConv = await chatRepo.startConversation(
+        await chatRepo.startConversation(
           StartConversationParams(
             contactId: _contact!.id,
             phone: _contact!.phone,
           ),
         );
         if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: newConv),
-          ),
-        );
+        showAppSnack(context, 'Chat started successfully');
       }
     } catch (e) {
       if (mounted) showAppSnack(context, 'Could not start chat: $e', isError: true);

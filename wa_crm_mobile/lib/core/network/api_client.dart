@@ -10,7 +10,7 @@ class ApiClient {
 
   Future<dynamic> getApiConnection({
     required String url,
-    Map<String, dynamic>? queryParameters,
+   dynamic queryParameters,
     bool requiresAuth = true,
   }) async {
     try {

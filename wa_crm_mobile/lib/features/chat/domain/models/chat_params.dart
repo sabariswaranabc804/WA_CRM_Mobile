@@ -3,21 +3,21 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'chat_params.freezed.dart';
 part 'chat_params.g.dart';
 
-@freezed
-abstract class ListConversationsParams with _$ListConversationsParams {
-  const factory ListConversationsParams({
-    @Default('all') String status,
-    @Default('whatsapp') String channel,
-    @JsonKey(name: 'assigned_to') String? assignedTo,
-    @JsonKey(name: 'owning_team_id') int? owningTeamId,
-    String? search,
-    @Default(1) int page,
-    @Default(30) int limit,
-  }) = _ListConversationsParams;
+// @freezed
+// abstract class ListConversationsParams with _$ListConversationsParams {
+//   const factory ListConversationsParams({
+//     @Default('all') String status,
+//     @Default('whatsapp') String channel,
+//     @JsonKey(name: 'assigned_to') String? assignedTo,
+//     @JsonKey(name: 'owning_team_id') int? owningTeamId,
+//     String? search,
+//     @Default(1) int page,
+//     @Default(30) int limit,
+//   }) = _ListConversationsParams;
 
-  factory ListConversationsParams.fromJson(Map<String, dynamic> json) =>
-      _$ListConversationsParamsFromJson(json);
-}
+//   factory ListConversationsParams.fromJson(Map<String, dynamic> json) =>
+//       _$ListConversationsParamsFromJson(json);
+// }
 
 @freezed
 abstract class ListMessagesParams with _$ListMessagesParams {

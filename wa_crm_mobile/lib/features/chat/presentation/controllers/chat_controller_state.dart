@@ -6,7 +6,7 @@ part 'chat_controller_state.freezed.dart';
 @freezed
 abstract class ChatControllerState with _$ChatControllerState {
   const factory ChatControllerState({
-    @Default([]) List<ChatConversation> conversations,
+    @Default([]) List<ChatConversationDataItem> conversations,
     @Default(true) bool isLoading,
     @Default(false) bool isLoadingMore,
     String? errorMessage,
@@ -17,7 +17,7 @@ abstract class ChatControllerState with _$ChatControllerState {
     @Default(1) int totalPages,
     @Default(0) int totalCount,
     @Default(0) int unreadCount,
-    @Default(ConversationCounts()) ConversationCounts counts,
+    // @Default(ConversationCounts()) ConversationCounts counts,
   }) = _ChatControllerState;
 
   factory ChatControllerState.initial() => const ChatControllerState();
