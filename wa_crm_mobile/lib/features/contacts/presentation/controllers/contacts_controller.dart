@@ -1,4 +1,4 @@
-import 'dart:developer' as developer;
+import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
@@ -9,17 +9,25 @@ part 'contacts_controller.g.dart';
 
 @riverpod
 class ContactsController extends _$ContactsController {
-  @override
-  ContactsControllerState build() {
-    loadContacts();
-    loadTags();
-    return ContactsControllerState.initial();
-  }
+  Timer? _searchDebounce;
+  int _requestId = 0;
+
+  static const int _pageSize = 20;
 
   ContactsRepository get _repository => ref.read(contactsRepositoryProvider);
 
-  void clearError() {
-    state = state.copyWith(errorMessage: null);
+  @override
+  ContactsControllerState build() {
+    ref.onDispose(() {
+      _searchDebounce?.cancel();
+    });
+
+    Future.microtask(() {
+      loadContacts(refresh: true);
+      loadTags();
+    });
+
+    return ContactsControllerState.initial();
   }
 
   Future<void> loadTags() async {
@@ -30,101 +38,119 @@ class ContactsController extends _$ContactsController {
   }
 
   Future<void> loadContacts({bool refresh = false}) async {
-    final page = refresh ? 1 : state.currentPage;
+    if (state.isLoading && !refresh && state.contacts.isNotEmpty) return;
 
-    if (refresh) {
-      state = state.copyWith(isLoading: true, errorMessage: null);
-    }
+    final requestId = ++_requestId;
+
+    state = state.copyWith(
+      isLoading: true,
+      isLoadingMore: false,
+      errorMessage: null,
+    );
 
     try {
       final response = await _repository.listContacts(
         ListContactsParams(
           search: state.searchQuery.isEmpty ? null : state.searchQuery,
-          tagId: state.selectedTagId,
-          page: page,
-          limit: 30,
+          tag: state.selectedTagName,
+          limit: _pageSize,
+          offset: 0,
         ),
       );
 
+      if (requestId != _requestId) return;
+
       state = state.copyWith(
-        contacts: response.data,
-        currentPage: response.pagination?.page ?? 1,
-        totalPages: response.pagination?.totalPages ?? 1,
-        totalCount: response.pagination?.total ?? response.data.length,
+        contacts: response.contacts,
+        totalCount: response.total > 0
+            ? response.total
+            : response.contacts.length,
         isLoading: false,
         isLoadingMore: false,
         errorMessage: null,
       );
-    } on ApiException catch (e) {
+    } catch (e) {
+      if (requestId != _requestId) return;
+      final msg = e is ApiException
+          ? e.message
+          : 'Unable to load contacts. Please pull down to refresh.';
       state = state.copyWith(
         isLoading: false,
         isLoadingMore: false,
-        errorMessage: e.message,
-      );
-    } catch (e, st) {
-      developer.log('Load contacts error: $e', error: e, stackTrace: st, name: 'CONTACTS_CONTROLLER');
-      state = state.copyWith(
-        isLoading: false,
-        isLoadingMore: false,
-        errorMessage: 'Unable to load contacts. Please pull down to refresh.',
+        errorMessage: msg,
       );
     }
   }
 
   Future<void> loadMore() async {
-    if (state.isLoadingMore || state.isLoading || state.currentPage >= state.totalPages) {
+    if (state.isLoading || state.isLoadingMore || !state.hasMore) {
       return;
     }
 
+    final requestId = _requestId;
     state = state.copyWith(isLoadingMore: true);
 
     try {
-      final nextPage = state.currentPage + 1;
       final response = await _repository.listContacts(
         ListContactsParams(
           search: state.searchQuery.isEmpty ? null : state.searchQuery,
-          tagId: state.selectedTagId,
-          page: nextPage,
-          limit: 30,
+          tag: state.selectedTagName,
+          limit: _pageSize,
+          offset: state.contacts.length,
         ),
       );
 
+      if (requestId != _requestId) return;
+
       final existingIds = state.contacts.map((c) => c.id).toSet();
-      final newItems = response.data.where((c) => !existingIds.contains(c.id)).toList();
+      final newItems = response.contacts
+          .where((c) => !existingIds.contains(c.id))
+          .toList();
 
       state = state.copyWith(
         contacts: [...state.contacts, ...newItems],
-        currentPage: response.pagination?.page ?? nextPage,
-        totalPages: response.pagination?.totalPages ?? state.totalPages,
+        totalCount: response.total > 0 ? response.total : state.totalCount,
         isLoadingMore: false,
       );
     } catch (_) {
+      if (requestId != _requestId) return;
       state = state.copyWith(isLoadingMore: false);
     }
   }
 
-  void selectTag(int? tagId) {
-    if (state.selectedTagId == tagId) return;
-    state = state.copyWith(selectedTagId: tagId, currentPage: 1);
+  void selectTag(String? tagName) {
+    if (state.selectedTagName == tagName) return;
+    state = state.copyWith(selectedTagName: tagName);
     loadContacts(refresh: true);
   }
 
   void search(String query) {
-    if (state.searchQuery == query) return;
-    state = state.copyWith(searchQuery: query, currentPage: 1);
-    loadContacts(refresh: true);
+    final trimmed = query.trim();
+    if (state.searchQuery == trimmed) return;
+
+    state = state.copyWith(searchQuery: trimmed);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      loadContacts(refresh: true);
+    });
   }
 
-  Future<bool> deleteContact(int id) async {
+  Future<bool> deleteContact(String id) async {
     try {
       await _repository.deleteContact(id);
       state = state.copyWith(
         contacts: state.contacts.where((c) => c.id != id).toList(),
+        totalCount: (state.totalCount - 1).clamp(0, 9999999),
       );
       return true;
     } catch (e) {
-      state = state.copyWith(errorMessage: 'Failed to delete contact: $e');
+      final msg = e is ApiException ? e.message : 'Failed to delete contact';
+      state = state.copyWith(errorMessage: msg);
       return false;
     }
+  }
+
+  void clearError() {
+    state = state.copyWith(errorMessage: null);
   }
 }

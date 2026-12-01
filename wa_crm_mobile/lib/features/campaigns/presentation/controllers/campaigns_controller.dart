@@ -1,4 +1,4 @@
-import 'dart:developer' as developer;
+import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/campaigns/data/campaigns_repository.dart';
@@ -9,126 +9,123 @@ part 'campaigns_controller.g.dart';
 
 @riverpod
 class CampaignsController extends _$CampaignsController {
+  static const int _pageSize = 30;
+  int _requestId = 0;
+
   @override
   CampaignsControllerState build() {
-    loadCampaigns();
-    return CampaignsControllerState.initial();
-  }
-
-  CampaignsRepository get _repository => ref.read(campaignsRepositoryProvider);
-
-  void clearError() {
-    state = state.copyWith(errorMessage: null);
+    Future.microtask(() => loadCampaigns());
+    return const CampaignsControllerState(isLoading: true);
   }
 
   Future<void> loadCampaigns({bool refresh = false}) async {
-    final page = refresh ? 1 : state.currentPage;
-
-    if (refresh) {
+    final reqId = ++_requestId;
+    if (!refresh) {
       state = state.copyWith(isLoading: true, errorMessage: null);
     }
 
     try {
-      final response = await _repository.listCampaigns(
+      final repo = ref.read(campaignsRepositoryProvider);
+      final items = await repo.listCampaigns(
         ListCampaignsParams(
           status: state.selectedStatus == 'all' ? null : state.selectedStatus,
-          page: page,
-          limit: 20,
+          limit: _pageSize,
+          offset: 0,
         ),
       );
+      if (!ref.mounted || reqId != _requestId) return;
 
       state = state.copyWith(
-        campaigns: response.data,
-        currentPage: response.pagination?.page ?? 1,
-        totalPages: response.pagination?.totalPages ?? 1,
-        totalCount: response.pagination?.total ?? response.data.length,
+        campaigns: items,
         isLoading: false,
-        isLoadingMore: false,
-        errorMessage: null,
+        offset: items.length,
+        hasMore: items.length >= _pageSize,
       );
-    } on ApiException catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        isLoadingMore: false,
-        errorMessage: e.message,
-      );
-    } catch (e, st) {
-      developer.log('Load campaigns error: $e', error: e, stackTrace: st, name: 'CAMPAIGNS_CONTROLLER');
-      state = state.copyWith(
-        isLoading: false,
-        isLoadingMore: false,
-        errorMessage: 'Unable to load campaigns. Please pull down to refresh.',
-      );
+    } catch (e) {
+      if (!ref.mounted || reqId != _requestId) return;
+      final msg = e is ApiException ? e.message : 'Failed to load campaigns';
+      state = state.copyWith(isLoading: false, errorMessage: msg);
     }
   }
 
   Future<void> loadMore() async {
-    if (state.isLoadingMore || state.isLoading || state.currentPage >= state.totalPages) {
-      return;
-    }
+    if (state.isLoading || state.isLoadingMore || !state.hasMore) return;
 
+    final reqId = _requestId;
     state = state.copyWith(isLoadingMore: true);
 
     try {
-      final nextPage = state.currentPage + 1;
-      final response = await _repository.listCampaigns(
+      final repo = ref.read(campaignsRepositoryProvider);
+      final items = await repo.listCampaigns(
         ListCampaignsParams(
           status: state.selectedStatus == 'all' ? null : state.selectedStatus,
-          page: nextPage,
-          limit: 20,
+          limit: _pageSize,
+          offset: state.offset,
         ),
       );
-
-      final existingIds = state.campaigns.map((c) => c.id).toSet();
-      final newItems = response.data.where((c) => !existingIds.contains(c.id)).toList();
+      if (!ref.mounted || reqId != _requestId) return;
 
       state = state.copyWith(
-        campaigns: [...state.campaigns, ...newItems],
-        currentPage: response.pagination?.page ?? nextPage,
-        totalPages: response.pagination?.totalPages ?? state.totalPages,
+        campaigns: [...state.campaigns, ...items],
         isLoadingMore: false,
+        offset: state.offset + items.length,
+        hasMore: items.length >= _pageSize,
       );
     } catch (_) {
+      if (!ref.mounted || reqId != _requestId) return;
       state = state.copyWith(isLoadingMore: false);
     }
   }
 
-  void changeStatus(String status) {
+  void selectStatus(String status) {
     if (state.selectedStatus == status) return;
-    state = state.copyWith(selectedStatus: status, currentPage: 1);
-    loadCampaigns(refresh: true);
+    state = state.copyWith(selectedStatus: status);
+    loadCampaigns();
   }
 
-  Future<bool> launchCampaign(int id) async {
+  void search(String query) {
+    state = state.copyWith(searchQuery: query);
+  }
+
+  Future<String?> launchCampaign(int id) async {
     try {
-      await _repository.launchCampaign(id);
-      loadCampaigns(refresh: true);
-      return true;
+      await ref.read(campaignsRepositoryProvider).launchCampaign(id);
+      await loadCampaigns(refresh: true);
+      return null;
     } catch (e) {
-      state = state.copyWith(errorMessage: 'Failed to launch campaign: $e');
-      return false;
+      return e is ApiException ? e.message : 'Failed to launch campaign';
     }
   }
 
-  Future<bool> pauseCampaign(int id) async {
+  Future<String?> pauseCampaign(int id) async {
     try {
-      await _repository.pauseCampaign(id);
-      loadCampaigns(refresh: true);
-      return true;
+      await ref.read(campaignsRepositoryProvider).pauseCampaign(id);
+      await loadCampaigns(refresh: true);
+      return null;
     } catch (e) {
-      state = state.copyWith(errorMessage: 'Failed to pause campaign: $e');
-      return false;
+      return e is ApiException ? e.message : 'Failed to pause campaign';
     }
   }
 
-  Future<bool> cancelCampaign(int id) async {
+  Future<String?> cancelCampaign(int id) async {
     try {
-      await _repository.cancelCampaign(id);
-      loadCampaigns(refresh: true);
-      return true;
+      await ref.read(campaignsRepositoryProvider).cancelCampaign(id);
+      await loadCampaigns(refresh: true);
+      return null;
     } catch (e) {
-      state = state.copyWith(errorMessage: 'Failed to cancel campaign: $e');
-      return false;
+      return e is ApiException ? e.message : 'Failed to cancel campaign';
+    }
+  }
+
+  Future<String?> deleteCampaign(int id) async {
+    try {
+      await ref.read(campaignsRepositoryProvider).deleteCampaign(id);
+      state = state.copyWith(
+        campaigns: state.campaigns.where((c) => c.id != id).toList(),
+      );
+      return null;
+    } catch (e) {
+      return e is ApiException ? e.message : 'Failed to delete campaign';
     }
   }
 }

@@ -61,7 +61,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _currentIndex == 0
+      appBar: (_currentIndex <= 3)
           ? null
           : AppBar(
               title: Text(AppBrand.name),

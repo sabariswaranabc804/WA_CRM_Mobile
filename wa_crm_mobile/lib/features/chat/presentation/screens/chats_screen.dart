@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +5,7 @@ import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller_state.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_tile.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
@@ -70,13 +69,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       if (next.errorMessage != null &&
           next.errorMessage != previous?.errorMessage &&
           next.errorMessage!.isNotEmpty) {
-        log("conversations response: ${next.errorMessage}");
-
-        showAppSnack(
-          context,
-          next.errorMessage!,
-          isError: true,
-        );
+        showAppSnack(context, next.errorMessage!, isError: true);
 
         controller.clearError();
       }
@@ -90,6 +83,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         backgroundColor: AppColors.surface(context),
         elevation: 0,
         scrolledUnderElevation: 0,
+
         title: Text(
           'BulkChat',
           style: TextStyle(
@@ -100,30 +94,30 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Payments',
-            icon: Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isDark ? AppColors.gray400 : AppColors.slate700,
-                  width: 1.5,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '₹',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? AppColors.neutral200 : AppColors.slate900,
-                ),
-              ),
-            ),
-            onPressed: () {},
-          ),
+          // IconButton(
+          //   tooltip: 'Payments',
+          //   icon: Container(
+          //     width: 26,
+          //     height: 26,
+          //     decoration: BoxDecoration(
+          //       shape: BoxShape.circle,
+          //       border: Border.all(
+          //         color: isDark ? AppColors.gray400 : AppColors.slate700,
+          //         width: 1.5,
+          //       ),
+          //     ),
+          //     alignment: Alignment.center,
+          //     child: Text(
+          //       '₹',
+          //       style: TextStyle(
+          //         fontSize: 14,
+          //         fontWeight: FontWeight.w700,
+          //         color: isDark ? AppColors.neutral200 : AppColors.slate900,
+          //       ),
+          //     ),
+          //   ),
+          //   onPressed: () {},
+          // ),
           IconButton(
             tooltip: 'Camera',
             icon: Icon(
@@ -142,18 +136,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                 value: 'refresh',
                 child: Text('Refresh chats'),
               ),
-              const PopupMenuItem(
-                value: 'new_broadcast',
-                child: Text('New broadcast'),
-              ),
-              const PopupMenuItem(
-                value: 'starred',
-                child: Text('Starred messages'),
-              ),
-              const PopupMenuItem(
-                value: 'settings',
-                child: Text('Settings'),
-              ),
+              // const PopupMenuItem(
+              //   value: 'new_broadcast',
+              //   child: Text('New broadcast'),
+              // ),
+              // const PopupMenuItem(
+              //   value: 'starred',
+              //   child: Text('Starred messages'),
+              // ),
+              const PopupMenuItem(value: 'settings', child: Text('Settings')),
             ],
             onSelected: (value) {
               if (value == 'refresh') {
@@ -174,9 +165,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             ),
             child: Container(
               height: 44,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.gray800 : AppColors.slate100,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -199,7 +188,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                         color: isDark ? Colors.white : AppColors.slate900,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Ask Meta AI or Search',
+                        hintText: 'Search',
                         hintStyle: TextStyle(
                           fontSize: 14.5,
                           color: AppColors.subtitle(context),
@@ -243,9 +232,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           const SizedBox(height: AppSpacing.xs),
 
           // Conversations List
-          Expanded(
-            child: _buildBody(context, chatState),
-          ),
+          Expanded(child: _buildBody(context, chatState)),
         ],
       ),
       floatingActionButton: Column(
@@ -258,10 +245,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             onPressed: () {
               controller.loadConversations(refresh: true);
             },
-            child: Icon(
-              Icons.sync_rounded,
-              color: accent,
-            ),
+            child: Icon(Icons.sync_rounded, color: accent),
           ),
           const SizedBox(height: AppSpacing.md),
           FloatingActionButton(
@@ -273,20 +257,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             onPressed: () {
               // Action for starting new chat
             },
-            child: const Icon(
-              Icons.add_comment_rounded,
-              color: Colors.white,
-            ),
+            child: const Icon(Icons.add_comment_rounded, color: Colors.white),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    ChatControllerState chatState,
-  ) {
+  Widget _buildBody(BuildContext context, ChatControllerState chatState) {
     // Initial loading
     if (chatState.isLoading && chatState.conversations.isEmpty) {
       return const Center(child: AppLoader());
@@ -355,21 +333,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           return ChatTile(
             conversation: conversation,
             onTap: () {
-              // Action on selecting conversation
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ChatThreadScreen(conversation: conversation),
+                ),
+              );
             },
           );
         },
       ),
     );
   }
-}
-
-class FilterOption {
-  final String name;
-  final String value;
-
-  const FilterOption({
-    required this.name,
-    required this.value,
-  });
 }

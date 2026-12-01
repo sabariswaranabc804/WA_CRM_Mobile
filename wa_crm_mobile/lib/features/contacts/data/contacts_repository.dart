@@ -4,7 +4,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/network/api_client.dart';
 import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
-import 'package:wa_crm_mobile/features/chat/domain/models/chat_pagination.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact_params.dart';
 
@@ -23,18 +22,13 @@ class ContactsRepository {
 
   Future<ContactsPagedResponse> listContacts(ListContactsParams params) async {
     final query = <String, dynamic>{
-      'page': params.page,
       'limit': params.limit,
+      'offset': params.offset,
+      if (params.search != null && params.search!.trim().isNotEmpty)
+        'search': params.search!.trim(),
+      if (params.tag != null && params.tag!.trim().isNotEmpty)
+        'tag': params.tag!.trim(),
     };
-    if (params.search != null && params.search!.trim().isNotEmpty) {
-      query['search'] = params.search!.trim();
-    }
-    if (params.status != null && params.status!.isNotEmpty) {
-      query['status'] = params.status;
-    }
-    if (params.tagId != null) {
-      query['tag_id'] = params.tagId;
-    }
 
     final response = await apiClient.getApiConnection(
       url: ApiEndpoints.contacts,
@@ -42,78 +36,89 @@ class ContactsRepository {
     );
 
     final resMap = _toMap(response);
+    final data = resMap['data'];
 
-    if (resMap.containsKey('data') && resMap['data'] is List) {
-      final rawList = resMap['data'] as List;
-      final items = <Contact>[];
-      for (final item in rawList) {
-        if (item is Map) {
-          try {
-            items.add(Contact.fromJson(Map<String, dynamic>.from(item)));
-          } catch (e, st) {
-            developer.log('Failed to parse contact: $e', error: e, stackTrace: st, name: 'CONTACTS_REPO');
-          }
-        }
+    // Live API format: { success: true, data: { contacts: [...], total: 41, limit: 15, offset: 0 } }
+    if (data is Map) {
+      final dataMap = _toMap(data);
+      if (dataMap['contacts'] is List) {
+        return ContactsPagedResponse.fromJson(dataMap);
       }
+    }
 
-      final paginationMap = resMap['pagination'];
-      final pagination = paginationMap is Map
-          ? ChatPagination.fromJson(Map<String, dynamic>.from(paginationMap))
-          : ChatPagination(page: params.page, totalPages: 1, total: items.length);
-
-      return ContactsPagedResponse(data: items, pagination: pagination);
+    // Legacy / direct list fallback
+    if (data is List) {
+      final items = _parseContactsList(data);
+      return ContactsPagedResponse(
+        contacts: items,
+        total: items.length,
+        limit: params.limit,
+        offset: params.offset,
+      );
     }
 
     if (response is List) {
-      final items = <Contact>[];
-      for (final item in response) {
-        if (item is Map) {
-          try {
-            items.add(Contact.fromJson(Map<String, dynamic>.from(item)));
-          } catch (e, st) {
-            developer.log('Failed to parse contact: $e', error: e, stackTrace: st, name: 'CONTACTS_REPO');
-          }
-        }
-      }
+      final items = _parseContactsList(response);
       return ContactsPagedResponse(
-        data: items,
-        pagination: ChatPagination(page: params.page, totalPages: 1, total: items.length),
+        contacts: items,
+        total: items.length,
+        limit: params.limit,
+        offset: params.offset,
       );
     }
 
     return const ContactsPagedResponse();
   }
 
-  Future<Contact> getContact(int id) async {
+  List<Contact> _parseContactsList(List<dynamic> rawList) {
+    final items = <Contact>[];
+    for (final item in rawList) {
+      if (item is Map) {
+        try {
+          items.add(Contact.fromJson(_toMap(item)));
+        } catch (e, st) {
+          developer.log(
+            'Failed to parse contact: $e',
+            error: e,
+            stackTrace: st,
+            name: 'CONTACTS_REPO',
+          );
+        }
+      }
+    }
+    return items;
+  }
+
+  Future<Contact> getContact(String id) async {
     final response = await apiClient.getApiConnection(
       url: ApiEndpoints.contact(id),
     );
     final resMap = _toMap(response);
-    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+    final data = resMap['data'] is Map ? _toMap(resMap['data']) : resMap;
     return Contact.fromJson(data);
   }
 
   Future<Contact> createContact(CreateContactParams params) async {
     final response = await apiClient.postApiConnection(
       url: ApiEndpoints.contacts,
-      params: params.toJson(),
+      params: params.toPayload(),
     );
     final resMap = _toMap(response);
-    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+    final data = resMap['data'] is Map ? _toMap(resMap['data']) : resMap;
     return Contact.fromJson(data);
   }
 
-  Future<Contact> updateContact(int id, UpdateContactParams params) async {
+  Future<Contact> updateContact(String id, UpdateContactParams params) async {
     final response = await apiClient.patchApiConnection(
       url: ApiEndpoints.contact(id),
       params: params.toSafePayload(),
     );
     final resMap = _toMap(response);
-    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+    final data = resMap['data'] is Map ? _toMap(resMap['data']) : resMap;
     return Contact.fromJson(data);
   }
 
-  Future<void> deleteContact(int id) async {
+  Future<void> deleteContact(String id) async {
     await apiClient.deleteApiConnection(
       url: ApiEndpoints.contact(id),
     );
@@ -127,14 +132,14 @@ class ContactsRepository {
       final resMap = _toMap(response);
       final list = resMap['data'] is List
           ? resMap['data'] as List
-          : (response is List ? response : []);
+          : (response is List ? response : const []);
 
       return list
           .whereType<Map>()
-          .map((m) => ContactTag.fromJson(Map<String, dynamic>.from(m)))
+          .map((m) => ContactTag.fromJson(_toMap(m)))
           .toList();
     } catch (_) {
-      return [];
+      return const [];
     }
   }
 

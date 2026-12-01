@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ContactTag {
 
-@JsonKey(fromJson: asInt) int get id; String get name; String? get color;
+@JsonKey(fromJson: _stringFromJson) String get id; String get name; String? get color;
 /// Create a copy of ContactTag
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54,7 +54,7 @@ abstract mixin class $ContactTagCopyWith<$Res>  {
   factory $ContactTagCopyWith(ContactTag value, $Res Function(ContactTag) _then) = _$ContactTagCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id, String name, String? color
+@JsonKey(fromJson: _stringFromJson) String id, String name, String? color
 });
 
 
@@ -74,7 +74,7 @@ class _$ContactTagCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? color = freezed,}) {
   return _then(ContactTag(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -161,7 +161,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id,  String name,  String? color)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _stringFromJson)  String id,  String name,  String? color)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ContactTag() when $default != null:
 return $default(_that.id,_that.name,_that.color);case _:
@@ -182,7 +182,7 @@ return $default(_that.id,_that.name,_that.color);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id,  String name,  String? color)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _stringFromJson)  String id,  String name,  String? color)  $default,) {final _that = this;
 switch (_that) {
 case _ContactTag():
 return $default(_that.id,_that.name,_that.color);case _:
@@ -202,7 +202,7 @@ return $default(_that.id,_that.name,_that.color);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id,  String name,  String? color)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: _stringFromJson)  String id,  String name,  String? color)?  $default,) {final _that = this;
 switch (_that) {
 case _ContactTag() when $default != null:
 return $default(_that.id,_that.name,_that.color);case _:
@@ -217,10 +217,10 @@ return $default(_that.id,_that.name,_that.color);case _:
 @JsonSerializable()
 
 class _ContactTag implements ContactTag {
-  const _ContactTag({@JsonKey(fromJson: asInt) required this.id, required this.name, this.color});
+  const _ContactTag({@JsonKey(fromJson: _stringFromJson) required this.id, required this.name, this.color});
   factory _ContactTag.fromJson(Map<String, dynamic> json) => _$ContactTagFromJson(json);
 
-@override@JsonKey(fromJson: asInt) final  int id;
+@override@JsonKey(fromJson: _stringFromJson) final  String id;
 @override final  String name;
 @override final  String? color;
 
@@ -259,7 +259,7 @@ abstract mixin class _$ContactTagCopyWith<$Res> implements $ContactTagCopyWith<$
   factory _$ContactTagCopyWith(_ContactTag value, $Res Function(_ContactTag) _then) = __$ContactTagCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id, String name, String? color
+@JsonKey(fromJson: _stringFromJson) String id, String name, String? color
 });
 
 
@@ -279,7 +279,7 @@ class __$ContactTagCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? color = freezed,}) {
   return _then(_ContactTag(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -290,9 +290,288 @@ as String?,
 
 
 /// @nodoc
+mixin _$ContactFieldAccess {
+
+ String get reveal; bool get revealed; String get phone; String get email;
+/// Create a copy of ContactFieldAccess
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ContactFieldAccessCopyWith<ContactFieldAccess> get copyWith => _$ContactFieldAccessCopyWithImpl<ContactFieldAccess>(this as ContactFieldAccess, _$identity);
+
+  /// Serializes this ContactFieldAccess to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ContactFieldAccess;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContactFieldAccess&&(identical(other.reveal, _this.reveal) || other.reveal == _this.reveal)&&(identical(other.revealed, _this.revealed) || other.revealed == _this.revealed)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ContactFieldAccess;
+  return Object.hash(runtimeType,_this.reveal,_this.revealed,_this.phone,_this.email);
+}
+
+@override
+String toString() {
+  final _this = this as ContactFieldAccess;
+  return 'ContactFieldAccess(reveal: ${_this.reveal}, revealed: ${_this.revealed}, phone: ${_this.phone}, email: ${_this.email})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ContactFieldAccessCopyWith<$Res>  {
+  factory $ContactFieldAccessCopyWith(ContactFieldAccess value, $Res Function(ContactFieldAccess) _then) = _$ContactFieldAccessCopyWithImpl;
+@useResult
+$Res call({
+ String reveal, bool revealed, String phone, String email
+});
+
+
+
+
+}
+/// @nodoc
+class _$ContactFieldAccessCopyWithImpl<$Res>
+    implements $ContactFieldAccessCopyWith<$Res> {
+  _$ContactFieldAccessCopyWithImpl(this._self, this._then);
+
+  final ContactFieldAccess _self;
+  final $Res Function(ContactFieldAccess) _then;
+
+/// Create a copy of ContactFieldAccess
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? reveal = null,Object? revealed = null,Object? phone = null,Object? email = null,}) {
+  return _then(ContactFieldAccess(
+reveal: null == reveal ? _self.reveal : reveal // ignore: cast_nullable_to_non_nullable
+as String,revealed: null == revealed ? _self.revealed : revealed // ignore: cast_nullable_to_non_nullable
+as bool,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ContactFieldAccess].
+extension ContactFieldAccessPatterns on ContactFieldAccess {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ContactFieldAccess value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ContactFieldAccess() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ContactFieldAccess value)  $default,){
+final _that = this;
+switch (_that) {
+case _ContactFieldAccess():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ContactFieldAccess value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ContactFieldAccess() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String reveal,  bool revealed,  String phone,  String email)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ContactFieldAccess() when $default != null:
+return $default(_that.reveal,_that.revealed,_that.phone,_that.email);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String reveal,  bool revealed,  String phone,  String email)  $default,) {final _that = this;
+switch (_that) {
+case _ContactFieldAccess():
+return $default(_that.reveal,_that.revealed,_that.phone,_that.email);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String reveal,  bool revealed,  String phone,  String email)?  $default,) {final _that = this;
+switch (_that) {
+case _ContactFieldAccess() when $default != null:
+return $default(_that.reveal,_that.revealed,_that.phone,_that.email);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ContactFieldAccess implements ContactFieldAccess {
+  const _ContactFieldAccess({this.reveal = 'none', this.revealed = false, this.phone = 'full', this.email = 'full'});
+  factory _ContactFieldAccess.fromJson(Map<String, dynamic> json) => _$ContactFieldAccessFromJson(json);
+
+@override@JsonKey() final  String reveal;
+@override@JsonKey() final  bool revealed;
+@override@JsonKey() final  String phone;
+@override@JsonKey() final  String email;
+
+/// Create a copy of ContactFieldAccess
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ContactFieldAccessCopyWith<_ContactFieldAccess> get copyWith => __$ContactFieldAccessCopyWithImpl<_ContactFieldAccess>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ContactFieldAccessToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContactFieldAccess&&(identical(other.reveal, reveal) || other.reveal == reveal)&&(identical(other.revealed, revealed) || other.revealed == revealed)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,reveal,revealed,phone,email);
+}
+
+@override
+String toString() {
+    return 'ContactFieldAccess(reveal: $reveal, revealed: $revealed, phone: $phone, email: $email)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ContactFieldAccessCopyWith<$Res> implements $ContactFieldAccessCopyWith<$Res> {
+  factory _$ContactFieldAccessCopyWith(_ContactFieldAccess value, $Res Function(_ContactFieldAccess) _then) = __$ContactFieldAccessCopyWithImpl;
+@override @useResult
+$Res call({
+ String reveal, bool revealed, String phone, String email
+});
+
+
+
+
+}
+/// @nodoc
+class __$ContactFieldAccessCopyWithImpl<$Res>
+    implements _$ContactFieldAccessCopyWith<$Res> {
+  __$ContactFieldAccessCopyWithImpl(this._self, this._then);
+
+  final _ContactFieldAccess _self;
+  final $Res Function(_ContactFieldAccess) _then;
+
+/// Create a copy of ContactFieldAccess
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? reveal = null,Object? revealed = null,Object? phone = null,Object? email = null,}) {
+  return _then(_ContactFieldAccess(
+reveal: null == reveal ? _self.reveal : reveal // ignore: cast_nullable_to_non_nullable
+as String,revealed: null == revealed ? _self.revealed : revealed // ignore: cast_nullable_to_non_nullable
+as bool,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$Contact {
 
-@JsonKey(fromJson: asInt) int get id;@JsonKey(name: 'first_name') String? get firstName;@JsonKey(name: 'last_name') String? get lastName; String? get name; String get phone; String? get email; String get status;@JsonKey(name: 'opted_out', fromJson: asBool) bool get optedOut;@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? get channelAccountId; List<ContactTag> get tags;@JsonKey(name: 'custom_fields') Map<String, dynamic> get customFields;@JsonKey(name: 'created_at') String? get createdAt;
+@JsonKey(fromJson: _stringFromJson) String get id;@JsonKey(name: 'tenant_id', fromJson: _stringFromJson) String get tenantId;@JsonKey(name: 'full_name') String? get fullName;@JsonKey(name: 'first_name') String? get firstName;@JsonKey(name: 'last_name') String? get lastName; String? get name; String get phone; String? get email;@JsonKey(name: 'instagram_handle') String? get instagramHandle;@JsonKey(name: 'opted_out_whatsapp', fromJson: asBool) bool get optedOutWhatsapp;@JsonKey(name: 'opted_out', fromJson: asBool) bool get optedOutLegacy;@JsonKey(name: 'is_active', fromJson: asBool) bool get isActive;@JsonKey(fromJson: _tagsFromJson) List<String> get tags;@JsonKey(fromJson: _mapFromJson) Map<String, dynamic> get attributes;@JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson) ContactFieldAccess? get fieldAccess;@JsonKey(name: 'created_at') String? get createdAt;@JsonKey(name: 'updated_at') String? get updatedAt;
 /// Create a copy of Contact
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,20 +585,20 @@ $ContactCopyWith<Contact> get copyWith => _$ContactCopyWithImpl<Contact>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Contact;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Contact&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.optedOut, _this.optedOut) || other.optedOut == _this.optedOut)&&(identical(other.channelAccountId, _this.channelAccountId) || other.channelAccountId == _this.channelAccountId)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&const DeepCollectionEquality().equals(other.customFields, _this.customFields)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Contact&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.tenantId, _this.tenantId) || other.tenantId == _this.tenantId)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.instagramHandle, _this.instagramHandle) || other.instagramHandle == _this.instagramHandle)&&(identical(other.optedOutWhatsapp, _this.optedOutWhatsapp) || other.optedOutWhatsapp == _this.optedOutWhatsapp)&&(identical(other.optedOutLegacy, _this.optedOutLegacy) || other.optedOutLegacy == _this.optedOutLegacy)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&const DeepCollectionEquality().equals(other.attributes, _this.attributes)&&(identical(other.fieldAccess, _this.fieldAccess) || other.fieldAccess == _this.fieldAccess)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Contact;
-  return Object.hash(runtimeType,_this.id,_this.firstName,_this.lastName,_this.name,_this.phone,_this.email,_this.status,_this.optedOut,_this.channelAccountId,const DeepCollectionEquality().hash(_this.tags),const DeepCollectionEquality().hash(_this.customFields),_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.tenantId,_this.fullName,_this.firstName,_this.lastName,_this.name,_this.phone,_this.email,_this.instagramHandle,_this.optedOutWhatsapp,_this.optedOutLegacy,_this.isActive,const DeepCollectionEquality().hash(_this.tags),const DeepCollectionEquality().hash(_this.attributes),_this.fieldAccess,_this.createdAt,_this.updatedAt);
 }
 
 @override
 String toString() {
   final _this = this as Contact;
-  return 'Contact(id: ${_this.id}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, name: ${_this.name}, phone: ${_this.phone}, email: ${_this.email}, status: ${_this.status}, optedOut: ${_this.optedOut}, channelAccountId: ${_this.channelAccountId}, tags: ${_this.tags}, customFields: ${_this.customFields}, createdAt: ${_this.createdAt})';
+  return 'Contact(id: ${_this.id}, tenantId: ${_this.tenantId}, fullName: ${_this.fullName}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, name: ${_this.name}, phone: ${_this.phone}, email: ${_this.email}, instagramHandle: ${_this.instagramHandle}, optedOutWhatsapp: ${_this.optedOutWhatsapp}, optedOutLegacy: ${_this.optedOutLegacy}, isActive: ${_this.isActive}, tags: ${_this.tags}, attributes: ${_this.attributes}, fieldAccess: ${_this.fieldAccess}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -330,11 +609,11 @@ abstract mixin class $ContactCopyWith<$Res>  {
   factory $ContactCopyWith(Contact value, $Res Function(Contact) _then) = _$ContactCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email, String status,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOut,@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? channelAccountId, List<ContactTag> tags,@JsonKey(name: 'custom_fields') Map<String, dynamic> customFields,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: _stringFromJson) String id,@JsonKey(name: 'tenant_id', fromJson: _stringFromJson) String tenantId,@JsonKey(name: 'full_name') String? fullName,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email,@JsonKey(name: 'instagram_handle') String? instagramHandle,@JsonKey(name: 'opted_out_whatsapp', fromJson: asBool) bool optedOutWhatsapp,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOutLegacy,@JsonKey(name: 'is_active', fromJson: asBool) bool isActive,@JsonKey(fromJson: _tagsFromJson) List<String> tags,@JsonKey(fromJson: _mapFromJson) Map<String, dynamic> attributes,@JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson) ContactFieldAccess? fieldAccess,@JsonKey(name: 'created_at') String? createdAt,@JsonKey(name: 'updated_at') String? updatedAt
 });
 
 
-
+$ContactFieldAccessCopyWith<$Res>? get fieldAccess;
 
 }
 /// @nodoc
@@ -347,24 +626,41 @@ class _$ContactCopyWithImpl<$Res>
 
 /// Create a copy of Contact
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? status = null,Object? optedOut = null,Object? channelAccountId = freezed,Object? tags = null,Object? customFields = null,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? tenantId = null,Object? fullName = freezed,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? instagramHandle = freezed,Object? optedOutWhatsapp = null,Object? optedOutLegacy = null,Object? isActive = null,Object? tags = null,Object? attributes = null,Object? fieldAccess = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(Contact(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,firstName: freezed == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
+as String,tenantId: null == tenantId ? _self.tenantId : tenantId // ignore: cast_nullable_to_non_nullable
+as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,firstName: freezed == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
 as String?,lastName: freezed == lastName ? _self.lastName : lastName // ignore: cast_nullable_to_non_nullable
 as String?,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String?,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,optedOut: null == optedOut ? _self.optedOut : optedOut // ignore: cast_nullable_to_non_nullable
-as bool,channelAccountId: freezed == channelAccountId ? _self.channelAccountId : channelAccountId // ignore: cast_nullable_to_non_nullable
-as int?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
-as List<ContactTag>,customFields: null == customFields ? _self.customFields : customFields // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,instagramHandle: freezed == instagramHandle ? _self.instagramHandle : instagramHandle // ignore: cast_nullable_to_non_nullable
+as String?,optedOutWhatsapp: null == optedOutWhatsapp ? _self.optedOutWhatsapp : optedOutWhatsapp // ignore: cast_nullable_to_non_nullable
+as bool,optedOutLegacy: null == optedOutLegacy ? _self.optedOutLegacy : optedOutLegacy // ignore: cast_nullable_to_non_nullable
+as bool,isActive: null == isActive ? _self.isActive : isActive // ignore: cast_nullable_to_non_nullable
+as bool,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,attributes: null == attributes ? _self.attributes : attributes // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,fieldAccess: freezed == fieldAccess ? _self.fieldAccess : fieldAccess // ignore: cast_nullable_to_non_nullable
+as ContactFieldAccess?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
+/// Create a copy of Contact
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ContactFieldAccessCopyWith<$Res>? get fieldAccess {
+    if (_self.fieldAccess == null) {
+    return null;
+  }
 
+  return $ContactFieldAccessCopyWith<$Res>(_self.fieldAccess!, (value) {
+    return _then(_self.copyWith(fieldAccess: value));
+  });
+}
 }
 
 
@@ -446,10 +742,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'created_at')  String? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _stringFromJson)  String id, @JsonKey(name: 'tenant_id', fromJson: _stringFromJson)  String tenantId, @JsonKey(name: 'full_name')  String? fullName, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email, @JsonKey(name: 'instagram_handle')  String? instagramHandle, @JsonKey(name: 'opted_out_whatsapp', fromJson: asBool)  bool optedOutWhatsapp, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOutLegacy, @JsonKey(name: 'is_active', fromJson: asBool)  bool isActive, @JsonKey(fromJson: _tagsFromJson)  List<String> tags, @JsonKey(fromJson: _mapFromJson)  Map<String, dynamic> attributes, @JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson)  ContactFieldAccess? fieldAccess, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'updated_at')  String? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Contact() when $default != null:
-return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.createdAt);case _:
+return $default(_that.id,_that.tenantId,_that.fullName,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.instagramHandle,_that.optedOutWhatsapp,_that.optedOutLegacy,_that.isActive,_that.tags,_that.attributes,_that.fieldAccess,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -467,10 +763,10 @@ return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'created_at')  String? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _stringFromJson)  String id, @JsonKey(name: 'tenant_id', fromJson: _stringFromJson)  String tenantId, @JsonKey(name: 'full_name')  String? fullName, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email, @JsonKey(name: 'instagram_handle')  String? instagramHandle, @JsonKey(name: 'opted_out_whatsapp', fromJson: asBool)  bool optedOutWhatsapp, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOutLegacy, @JsonKey(name: 'is_active', fromJson: asBool)  bool isActive, @JsonKey(fromJson: _tagsFromJson)  List<String> tags, @JsonKey(fromJson: _mapFromJson)  Map<String, dynamic> attributes, @JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson)  ContactFieldAccess? fieldAccess, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'updated_at')  String? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Contact():
-return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.createdAt);case _:
+return $default(_that.id,_that.tenantId,_that.fullName,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.instagramHandle,_that.optedOutWhatsapp,_that.optedOutLegacy,_that.isActive,_that.tags,_that.attributes,_that.fieldAccess,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -487,10 +783,10 @@ return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email,  String status, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOut, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull)  int? channelAccountId,  List<ContactTag> tags, @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields, @JsonKey(name: 'created_at')  String? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: _stringFromJson)  String id, @JsonKey(name: 'tenant_id', fromJson: _stringFromJson)  String tenantId, @JsonKey(name: 'full_name')  String? fullName, @JsonKey(name: 'first_name')  String? firstName, @JsonKey(name: 'last_name')  String? lastName,  String? name,  String phone,  String? email, @JsonKey(name: 'instagram_handle')  String? instagramHandle, @JsonKey(name: 'opted_out_whatsapp', fromJson: asBool)  bool optedOutWhatsapp, @JsonKey(name: 'opted_out', fromJson: asBool)  bool optedOutLegacy, @JsonKey(name: 'is_active', fromJson: asBool)  bool isActive, @JsonKey(fromJson: _tagsFromJson)  List<String> tags, @JsonKey(fromJson: _mapFromJson)  Map<String, dynamic> attributes, @JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson)  ContactFieldAccess? fieldAccess, @JsonKey(name: 'created_at')  String? createdAt, @JsonKey(name: 'updated_at')  String? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Contact() when $default != null:
-return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.status,_that.optedOut,_that.channelAccountId,_that.tags,_that.customFields,_that.createdAt);case _:
+return $default(_that.id,_that.tenantId,_that.fullName,_that.firstName,_that.lastName,_that.name,_that.phone,_that.email,_that.instagramHandle,_that.optedOutWhatsapp,_that.optedOutLegacy,_that.isActive,_that.tags,_that.attributes,_that.fieldAccess,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -502,33 +798,38 @@ return $default(_that.id,_that.firstName,_that.lastName,_that.name,_that.phone,_
 @JsonSerializable()
 
 class _Contact extends Contact {
-  const _Contact({@JsonKey(fromJson: asInt) required this.id, @JsonKey(name: 'first_name') this.firstName, @JsonKey(name: 'last_name') this.lastName, this.name, required this.phone, this.email, this.status = 'active', @JsonKey(name: 'opted_out', fromJson: asBool) this.optedOut = false, @JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) this.channelAccountId,  List<ContactTag> tags = const [], @JsonKey(name: 'custom_fields')  Map<String, dynamic> customFields = const {}, @JsonKey(name: 'created_at') this.createdAt}): _tags = tags,_customFields = customFields,super._();
+  const _Contact({@JsonKey(fromJson: _stringFromJson) required this.id, @JsonKey(name: 'tenant_id', fromJson: _stringFromJson) this.tenantId = '', @JsonKey(name: 'full_name') this.fullName, @JsonKey(name: 'first_name') this.firstName, @JsonKey(name: 'last_name') this.lastName, this.name, this.phone = '', this.email, @JsonKey(name: 'instagram_handle') this.instagramHandle, @JsonKey(name: 'opted_out_whatsapp', fromJson: asBool) this.optedOutWhatsapp = false, @JsonKey(name: 'opted_out', fromJson: asBool) this.optedOutLegacy = false, @JsonKey(name: 'is_active', fromJson: asBool) this.isActive = true, @JsonKey(fromJson: _tagsFromJson)  List<String> tags = const [], @JsonKey(fromJson: _mapFromJson)  Map<String, dynamic> attributes = const {}, @JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson) this.fieldAccess, @JsonKey(name: 'created_at') this.createdAt, @JsonKey(name: 'updated_at') this.updatedAt}): _tags = tags,_attributes = attributes,super._();
   factory _Contact.fromJson(Map<String, dynamic> json) => _$ContactFromJson(json);
 
-@override@JsonKey(fromJson: asInt) final  int id;
+@override@JsonKey(fromJson: _stringFromJson) final  String id;
+@override@JsonKey(name: 'tenant_id', fromJson: _stringFromJson) final  String tenantId;
+@override@JsonKey(name: 'full_name') final  String? fullName;
 @override@JsonKey(name: 'first_name') final  String? firstName;
 @override@JsonKey(name: 'last_name') final  String? lastName;
 @override final  String? name;
-@override final  String phone;
+@override@JsonKey() final  String phone;
 @override final  String? email;
-@override@JsonKey() final  String status;
-@override@JsonKey(name: 'opted_out', fromJson: asBool) final  bool optedOut;
-@override@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) final  int? channelAccountId;
- final  List<ContactTag> _tags;
-@override@JsonKey() List<ContactTag> get tags {
+@override@JsonKey(name: 'instagram_handle') final  String? instagramHandle;
+@override@JsonKey(name: 'opted_out_whatsapp', fromJson: asBool) final  bool optedOutWhatsapp;
+@override@JsonKey(name: 'opted_out', fromJson: asBool) final  bool optedOutLegacy;
+@override@JsonKey(name: 'is_active', fromJson: asBool) final  bool isActive;
+ final  List<String> _tags;
+@override@JsonKey(fromJson: _tagsFromJson) List<String> get tags {
   if (_tags is EqualUnmodifiableListView) return _tags;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_tags);
 }
 
- final  Map<String, dynamic> _customFields;
-@override@JsonKey(name: 'custom_fields') Map<String, dynamic> get customFields {
-  if (_customFields is EqualUnmodifiableMapView) return _customFields;
+ final  Map<String, dynamic> _attributes;
+@override@JsonKey(fromJson: _mapFromJson) Map<String, dynamic> get attributes {
+  if (_attributes is EqualUnmodifiableMapView) return _attributes;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableMapView(_customFields);
+  return EqualUnmodifiableMapView(_attributes);
 }
 
+@override@JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson) final  ContactFieldAccess? fieldAccess;
 @override@JsonKey(name: 'created_at') final  String? createdAt;
+@override@JsonKey(name: 'updated_at') final  String? updatedAt;
 
 /// Create a copy of Contact
 /// with the given fields replaced by the non-null parameter values.
@@ -543,18 +844,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Contact&&(identical(other.id, id) || other.id == id)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.name, name) || other.name == name)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.status, status) || other.status == status)&&(identical(other.optedOut, optedOut) || other.optedOut == optedOut)&&(identical(other.channelAccountId, channelAccountId) || other.channelAccountId == channelAccountId)&&const DeepCollectionEquality().equals(other.tags, _tags)&&const DeepCollectionEquality().equals(other.customFields, _customFields)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Contact&&(identical(other.id, id) || other.id == id)&&(identical(other.tenantId, tenantId) || other.tenantId == tenantId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.name, name) || other.name == name)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.instagramHandle, instagramHandle) || other.instagramHandle == instagramHandle)&&(identical(other.optedOutWhatsapp, optedOutWhatsapp) || other.optedOutWhatsapp == optedOutWhatsapp)&&(identical(other.optedOutLegacy, optedOutLegacy) || other.optedOutLegacy == optedOutLegacy)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&const DeepCollectionEquality().equals(other.tags, _tags)&&const DeepCollectionEquality().equals(other.attributes, _attributes)&&(identical(other.fieldAccess, fieldAccess) || other.fieldAccess == fieldAccess)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,firstName,lastName,name,phone,email,status,optedOut,channelAccountId,const DeepCollectionEquality().hash(_tags),const DeepCollectionEquality().hash(_customFields),createdAt);
+    return Object.hash(runtimeType,id,tenantId,fullName,firstName,lastName,name,phone,email,instagramHandle,optedOutWhatsapp,optedOutLegacy,isActive,const DeepCollectionEquality().hash(_tags),const DeepCollectionEquality().hash(_attributes),fieldAccess,createdAt,updatedAt);
 }
 
 @override
 String toString() {
-    return 'Contact(id: $id, firstName: $firstName, lastName: $lastName, name: $name, phone: $phone, email: $email, status: $status, optedOut: $optedOut, channelAccountId: $channelAccountId, tags: $tags, customFields: $customFields, createdAt: $createdAt)';
+    return 'Contact(id: $id, tenantId: $tenantId, fullName: $fullName, firstName: $firstName, lastName: $lastName, name: $name, phone: $phone, email: $email, instagramHandle: $instagramHandle, optedOutWhatsapp: $optedOutWhatsapp, optedOutLegacy: $optedOutLegacy, isActive: $isActive, tags: $tags, attributes: $attributes, fieldAccess: $fieldAccess, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -565,11 +866,11 @@ abstract mixin class _$ContactCopyWith<$Res> implements $ContactCopyWith<$Res> {
   factory _$ContactCopyWith(_Contact value, $Res Function(_Contact) _then) = __$ContactCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email, String status,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOut,@JsonKey(name: 'channel_account_id', fromJson: asIntOrNull) int? channelAccountId, List<ContactTag> tags,@JsonKey(name: 'custom_fields') Map<String, dynamic> customFields,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: _stringFromJson) String id,@JsonKey(name: 'tenant_id', fromJson: _stringFromJson) String tenantId,@JsonKey(name: 'full_name') String? fullName,@JsonKey(name: 'first_name') String? firstName,@JsonKey(name: 'last_name') String? lastName, String? name, String phone, String? email,@JsonKey(name: 'instagram_handle') String? instagramHandle,@JsonKey(name: 'opted_out_whatsapp', fromJson: asBool) bool optedOutWhatsapp,@JsonKey(name: 'opted_out', fromJson: asBool) bool optedOutLegacy,@JsonKey(name: 'is_active', fromJson: asBool) bool isActive,@JsonKey(fromJson: _tagsFromJson) List<String> tags,@JsonKey(fromJson: _mapFromJson) Map<String, dynamic> attributes,@JsonKey(name: 'field_access', fromJson: _fieldAccessFromJson) ContactFieldAccess? fieldAccess,@JsonKey(name: 'created_at') String? createdAt,@JsonKey(name: 'updated_at') String? updatedAt
 });
 
 
-
+@override $ContactFieldAccessCopyWith<$Res>? get fieldAccess;
 
 }
 /// @nodoc
@@ -582,32 +883,49 @@ class __$ContactCopyWithImpl<$Res>
 
 /// Create a copy of Contact
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? status = null,Object? optedOut = null,Object? channelAccountId = freezed,Object? tags = null,Object? customFields = null,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? tenantId = null,Object? fullName = freezed,Object? firstName = freezed,Object? lastName = freezed,Object? name = freezed,Object? phone = null,Object? email = freezed,Object? instagramHandle = freezed,Object? optedOutWhatsapp = null,Object? optedOutLegacy = null,Object? isActive = null,Object? tags = null,Object? attributes = null,Object? fieldAccess = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(_Contact(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,firstName: freezed == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
+as String,tenantId: null == tenantId ? _self.tenantId : tenantId // ignore: cast_nullable_to_non_nullable
+as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,firstName: freezed == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
 as String?,lastName: freezed == lastName ? _self.lastName : lastName // ignore: cast_nullable_to_non_nullable
 as String?,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String?,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,optedOut: null == optedOut ? _self.optedOut : optedOut // ignore: cast_nullable_to_non_nullable
-as bool,channelAccountId: freezed == channelAccountId ? _self.channelAccountId : channelAccountId // ignore: cast_nullable_to_non_nullable
-as int?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
-as List<ContactTag>,customFields: null == customFields ? _self._customFields : customFields // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,instagramHandle: freezed == instagramHandle ? _self.instagramHandle : instagramHandle // ignore: cast_nullable_to_non_nullable
+as String?,optedOutWhatsapp: null == optedOutWhatsapp ? _self.optedOutWhatsapp : optedOutWhatsapp // ignore: cast_nullable_to_non_nullable
+as bool,optedOutLegacy: null == optedOutLegacy ? _self.optedOutLegacy : optedOutLegacy // ignore: cast_nullable_to_non_nullable
+as bool,isActive: null == isActive ? _self.isActive : isActive // ignore: cast_nullable_to_non_nullable
+as bool,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,attributes: null == attributes ? _self._attributes : attributes // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,fieldAccess: freezed == fieldAccess ? _self.fieldAccess : fieldAccess // ignore: cast_nullable_to_non_nullable
+as ContactFieldAccess?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
 
+/// Create a copy of Contact
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ContactFieldAccessCopyWith<$Res>? get fieldAccess {
+    if (_self.fieldAccess == null) {
+    return null;
+  }
 
+  return $ContactFieldAccessCopyWith<$Res>(_self.fieldAccess!, (value) {
+    return _then(_self.copyWith(fieldAccess: value));
+  });
+}
 }
 
 
 /// @nodoc
 mixin _$ContactsPagedResponse {
 
- List<Contact> get data; ChatPagination? get pagination;
+ List<Contact> get contacts; int get total; int get limit; int get offset;
 /// Create a copy of ContactsPagedResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -621,20 +939,20 @@ $ContactsPagedResponseCopyWith<ContactsPagedResponse> get copyWith => _$Contacts
 @override
 bool operator ==(Object other) {
   final _this = this as ContactsPagedResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContactsPagedResponse&&const DeepCollectionEquality().equals(other.data, _this.data)&&(identical(other.pagination, _this.pagination) || other.pagination == _this.pagination));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContactsPagedResponse&&const DeepCollectionEquality().equals(other.contacts, _this.contacts)&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.limit, _this.limit) || other.limit == _this.limit)&&(identical(other.offset, _this.offset) || other.offset == _this.offset));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ContactsPagedResponse;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.data),_this.pagination);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.contacts),_this.total,_this.limit,_this.offset);
 }
 
 @override
 String toString() {
   final _this = this as ContactsPagedResponse;
-  return 'ContactsPagedResponse(data: ${_this.data}, pagination: ${_this.pagination})';
+  return 'ContactsPagedResponse(contacts: ${_this.contacts}, total: ${_this.total}, limit: ${_this.limit}, offset: ${_this.offset})';
 }
 
 
@@ -645,11 +963,11 @@ abstract mixin class $ContactsPagedResponseCopyWith<$Res>  {
   factory $ContactsPagedResponseCopyWith(ContactsPagedResponse value, $Res Function(ContactsPagedResponse) _then) = _$ContactsPagedResponseCopyWithImpl;
 @useResult
 $Res call({
- List<Contact> data, ChatPagination? pagination
+ List<Contact> contacts, int total, int limit, int offset
 });
 
 
-$ChatPaginationCopyWith<$Res>? get pagination;
+
 
 }
 /// @nodoc
@@ -662,26 +980,16 @@ class _$ContactsPagedResponseCopyWithImpl<$Res>
 
 /// Create a copy of ContactsPagedResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? data = null,Object? pagination = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? contacts = null,Object? total = null,Object? limit = null,Object? offset = null,}) {
   return _then(ContactsPagedResponse(
-data: null == data ? _self.data : data // ignore: cast_nullable_to_non_nullable
-as List<Contact>,pagination: freezed == pagination ? _self.pagination : pagination // ignore: cast_nullable_to_non_nullable
-as ChatPagination?,
+contacts: null == contacts ? _self.contacts : contacts // ignore: cast_nullable_to_non_nullable
+as List<Contact>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int,limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
+as int,offset: null == offset ? _self.offset : offset // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
-/// Create a copy of ContactsPagedResponse
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ChatPaginationCopyWith<$Res>? get pagination {
-    if (_self.pagination == null) {
-    return null;
-  }
 
-  return $ChatPaginationCopyWith<$Res>(_self.pagination!, (value) {
-    return _then(_self.copyWith(pagination: value));
-  });
-}
 }
 
 
@@ -763,10 +1071,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Contact> data,  ChatPagination? pagination)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Contact> contacts,  int total,  int limit,  int offset)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ContactsPagedResponse() when $default != null:
-return $default(_that.data,_that.pagination);case _:
+return $default(_that.contacts,_that.total,_that.limit,_that.offset);case _:
   return orElse();
 
 }
@@ -784,10 +1092,10 @@ return $default(_that.data,_that.pagination);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Contact> data,  ChatPagination? pagination)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Contact> contacts,  int total,  int limit,  int offset)  $default,) {final _that = this;
 switch (_that) {
 case _ContactsPagedResponse():
-return $default(_that.data,_that.pagination);case _:
+return $default(_that.contacts,_that.total,_that.limit,_that.offset);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -804,10 +1112,10 @@ return $default(_that.data,_that.pagination);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Contact> data,  ChatPagination? pagination)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Contact> contacts,  int total,  int limit,  int offset)?  $default,) {final _that = this;
 switch (_that) {
 case _ContactsPagedResponse() when $default != null:
-return $default(_that.data,_that.pagination);case _:
+return $default(_that.contacts,_that.total,_that.limit,_that.offset);case _:
   return null;
 
 }
@@ -819,17 +1127,19 @@ return $default(_that.data,_that.pagination);case _:
 @JsonSerializable()
 
 class _ContactsPagedResponse implements ContactsPagedResponse {
-  const _ContactsPagedResponse({ List<Contact> data = const [], this.pagination}): _data = data;
+  const _ContactsPagedResponse({ List<Contact> contacts = const [], this.total = 0, this.limit = 15, this.offset = 0}): _contacts = contacts;
   factory _ContactsPagedResponse.fromJson(Map<String, dynamic> json) => _$ContactsPagedResponseFromJson(json);
 
- final  List<Contact> _data;
-@override@JsonKey() List<Contact> get data {
-  if (_data is EqualUnmodifiableListView) return _data;
+ final  List<Contact> _contacts;
+@override@JsonKey() List<Contact> get contacts {
+  if (_contacts is EqualUnmodifiableListView) return _contacts;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_data);
+  return EqualUnmodifiableListView(_contacts);
 }
 
-@override final  ChatPagination? pagination;
+@override@JsonKey() final  int total;
+@override@JsonKey() final  int limit;
+@override@JsonKey() final  int offset;
 
 /// Create a copy of ContactsPagedResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -844,18 +1154,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContactsPagedResponse&&const DeepCollectionEquality().equals(other.data, _data)&&(identical(other.pagination, pagination) || other.pagination == pagination));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContactsPagedResponse&&const DeepCollectionEquality().equals(other.contacts, _contacts)&&(identical(other.total, total) || other.total == total)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.offset, offset) || other.offset == offset));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_data),pagination);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_contacts),total,limit,offset);
 }
 
 @override
 String toString() {
-    return 'ContactsPagedResponse(data: $data, pagination: $pagination)';
+    return 'ContactsPagedResponse(contacts: $contacts, total: $total, limit: $limit, offset: $offset)';
 }
 
 
@@ -866,11 +1176,11 @@ abstract mixin class _$ContactsPagedResponseCopyWith<$Res> implements $ContactsP
   factory _$ContactsPagedResponseCopyWith(_ContactsPagedResponse value, $Res Function(_ContactsPagedResponse) _then) = __$ContactsPagedResponseCopyWithImpl;
 @override @useResult
 $Res call({
- List<Contact> data, ChatPagination? pagination
+ List<Contact> contacts, int total, int limit, int offset
 });
 
 
-@override $ChatPaginationCopyWith<$Res>? get pagination;
+
 
 }
 /// @nodoc
@@ -883,27 +1193,17 @@ class __$ContactsPagedResponseCopyWithImpl<$Res>
 
 /// Create a copy of ContactsPagedResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? data = null,Object? pagination = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? contacts = null,Object? total = null,Object? limit = null,Object? offset = null,}) {
   return _then(_ContactsPagedResponse(
-data: null == data ? _self._data : data // ignore: cast_nullable_to_non_nullable
-as List<Contact>,pagination: freezed == pagination ? _self.pagination : pagination // ignore: cast_nullable_to_non_nullable
-as ChatPagination?,
+contacts: null == contacts ? _self._contacts : contacts // ignore: cast_nullable_to_non_nullable
+as List<Contact>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int,limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
+as int,offset: null == offset ? _self.offset : offset // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
-/// Create a copy of ContactsPagedResponse
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ChatPaginationCopyWith<$Res>? get pagination {
-    if (_self.pagination == null) {
-    return null;
-  }
 
-  return $ChatPaginationCopyWith<$Res>(_self.pagination!, (value) {
-    return _then(_self.copyWith(pagination: value));
-  });
-}
 }
 
 // dart format on

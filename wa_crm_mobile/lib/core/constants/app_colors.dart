@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 /// Bulk Chat centralized color system.
@@ -13,8 +12,8 @@ class AppColors {
   // Change only these values to update each category's palette.
   // ============================================================
 
-  static const Color primary = Color(0xFF25D366);
-  static const Color secondary = Color(0xFF10B981);
+  static const Color primary = Color(0xFF1dab61);
+  static const Color secondary = Color(0xFF1dab61);
 
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
@@ -250,12 +249,11 @@ class AppColors {
   static Color noteText(BuildContext context) =>
       _isDark(context) ? noteTextDark : noteTextLight;
 
-  static LinearGradient primaryGradient(BuildContext context) =>
-      LinearGradient(
-        colors: _isDark(context)
-            ? [primary500, primary600]
-            : [primary600, primary700],
-      );
+  static LinearGradient primaryGradient(BuildContext context) => LinearGradient(
+    colors: _isDark(context)
+        ? [primary500, primary600]
+        : [primary600, primary700],
+  );
 
   /// Returns dynamic (bg, fg) color pair for contact avatars.
   /// Generates the 3 aesthetic mockup variations (primary-tinted, solid primary,
@@ -272,10 +270,7 @@ class AppColors {
           fg: isDark ? primary300 : primary700,
         );
       case 1:
-        return (
-          bg: isDark ? primary500 : primary,
-          fg: Colors.white,
-        );
+        return (bg: isDark ? primary500 : primary, fg: Colors.white);
       case 2:
       default:
         return (
@@ -290,9 +285,7 @@ class AppColors {
   // Returns background, foreground and border.
   // ============================================================
 
-  static ({Color bg, Color fg, Color border}) statusColor(
-    String status,
-  ) {
+  static ({Color bg, Color fg, Color border}) statusColor(String status) {
     switch (status.toLowerCase()) {
       case 'open':
       case 'active':
@@ -300,54 +293,30 @@ class AppColors {
       case 'completed':
       case 'delivered':
       case 'read':
-        return (
-          bg: success50,
-          fg: success700,
-          border: success200,
-        );
+        return (bg: success50, fg: success700, border: success200);
 
       case 'pending':
       case 'scheduled':
       case 'sending':
       case 'queued':
       case 'sent':
-        return (
-          bg: warning50,
-          fg: warning700,
-          border: warning200,
-        );
+        return (bg: warning50, fg: warning700, border: warning200);
 
       case 'resolved':
-        return (
-          bg: info50,
-          fg: info700,
-          border: info200,
-        );
+        return (bg: info50, fg: info700, border: info200);
 
       case 'closed':
       case 'paused':
       case 'cancelled':
       case 'draft':
-        return (
-          bg: neutral100,
-          fg: neutral700,
-          border: neutral200,
-        );
+        return (bg: neutral100, fg: neutral700, border: neutral200);
 
       case 'failed':
       case 'rejected':
-        return (
-          bg: danger50,
-          fg: danger700,
-          border: danger200,
-        );
+        return (bg: danger50, fg: danger700, border: danger200);
 
       default:
-        return (
-          bg: neutral100,
-          fg: neutral700,
-          border: neutral200,
-        );
+        return (bg: neutral100, fg: neutral700, border: neutral200);
     }
   }
 }
@@ -375,5 +344,4 @@ const List<Color> _avatarColors = [
   Color(0xFFF59E0B),
 ];
 
-Color avatarColorFor(int id) =>
-    _avatarColors[id.abs() % _avatarColors.length];
+Color avatarColorFor(int id) => _avatarColors[id.abs() % _avatarColors.length];

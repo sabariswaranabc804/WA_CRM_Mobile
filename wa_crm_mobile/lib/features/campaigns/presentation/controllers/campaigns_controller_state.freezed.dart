@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CampaignsControllerState {
 
- List<Campaign> get campaigns; bool get isLoading; bool get isLoadingMore; String? get errorMessage; String get selectedStatus; int get currentPage; int get totalPages; int get totalCount;
+ List<Campaign> get campaigns; bool get isLoading; bool get isLoadingMore; String? get errorMessage; String get selectedStatus; String get searchQuery; int get offset; bool get hasMore;
 /// Create a copy of CampaignsControllerState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $CampaignsControllerStateCopyWith<CampaignsControllerState> get copyWith => _$Ca
 @override
 bool operator ==(Object other) {
   final _this = this as CampaignsControllerState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CampaignsControllerState&&const DeepCollectionEquality().equals(other.campaigns, _this.campaigns)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.isLoadingMore, _this.isLoadingMore) || other.isLoadingMore == _this.isLoadingMore)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.selectedStatus, _this.selectedStatus) || other.selectedStatus == _this.selectedStatus)&&(identical(other.currentPage, _this.currentPage) || other.currentPage == _this.currentPage)&&(identical(other.totalPages, _this.totalPages) || other.totalPages == _this.totalPages)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CampaignsControllerState&&const DeepCollectionEquality().equals(other.campaigns, _this.campaigns)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.isLoadingMore, _this.isLoadingMore) || other.isLoadingMore == _this.isLoadingMore)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.selectedStatus, _this.selectedStatus) || other.selectedStatus == _this.selectedStatus)&&(identical(other.searchQuery, _this.searchQuery) || other.searchQuery == _this.searchQuery)&&(identical(other.offset, _this.offset) || other.offset == _this.offset)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CampaignsControllerState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.campaigns),_this.isLoading,_this.isLoadingMore,_this.errorMessage,_this.selectedStatus,_this.currentPage,_this.totalPages,_this.totalCount);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.campaigns),_this.isLoading,_this.isLoadingMore,_this.errorMessage,_this.selectedStatus,_this.searchQuery,_this.offset,_this.hasMore);
 }
 
 @override
 String toString() {
   final _this = this as CampaignsControllerState;
-  return 'CampaignsControllerState(campaigns: ${_this.campaigns}, isLoading: ${_this.isLoading}, isLoadingMore: ${_this.isLoadingMore}, errorMessage: ${_this.errorMessage}, selectedStatus: ${_this.selectedStatus}, currentPage: ${_this.currentPage}, totalPages: ${_this.totalPages}, totalCount: ${_this.totalCount})';
+  return 'CampaignsControllerState(campaigns: ${_this.campaigns}, isLoading: ${_this.isLoading}, isLoadingMore: ${_this.isLoadingMore}, errorMessage: ${_this.errorMessage}, selectedStatus: ${_this.selectedStatus}, searchQuery: ${_this.searchQuery}, offset: ${_this.offset}, hasMore: ${_this.hasMore})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CampaignsControllerStateCopyWith<$Res>  {
   factory $CampaignsControllerStateCopyWith(CampaignsControllerState value, $Res Function(CampaignsControllerState) _then) = _$CampaignsControllerStateCopyWithImpl;
 @useResult
 $Res call({
- List<Campaign> campaigns, bool isLoading, bool isLoadingMore, String? errorMessage, String selectedStatus, int currentPage, int totalPages, int totalCount
+ List<Campaign> campaigns, bool isLoading, bool isLoadingMore, String? errorMessage, String selectedStatus, String searchQuery, int offset, bool hasMore
 });
 
 
@@ -68,17 +68,17 @@ class _$CampaignsControllerStateCopyWithImpl<$Res>
 
 /// Create a copy of CampaignsControllerState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? campaigns = null,Object? isLoading = null,Object? isLoadingMore = null,Object? errorMessage = freezed,Object? selectedStatus = null,Object? currentPage = null,Object? totalPages = null,Object? totalCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? campaigns = null,Object? isLoading = null,Object? isLoadingMore = null,Object? errorMessage = freezed,Object? selectedStatus = null,Object? searchQuery = null,Object? offset = null,Object? hasMore = null,}) {
   return _then(CampaignsControllerState(
 campaigns: null == campaigns ? _self.campaigns : campaigns // ignore: cast_nullable_to_non_nullable
 as List<Campaign>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,selectedStatus: null == selectedStatus ? _self.selectedStatus : selectedStatus // ignore: cast_nullable_to_non_nullable
-as String,currentPage: null == currentPage ? _self.currentPage : currentPage // ignore: cast_nullable_to_non_nullable
-as int,totalPages: null == totalPages ? _self.totalPages : totalPages // ignore: cast_nullable_to_non_nullable
-as int,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
-as int,
+as String,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
+as String,offset: null == offset ? _self.offset : offset // ignore: cast_nullable_to_non_nullable
+as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -163,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Campaign> campaigns,  bool isLoading,  bool isLoadingMore,  String? errorMessage,  String selectedStatus,  int currentPage,  int totalPages,  int totalCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Campaign> campaigns,  bool isLoading,  bool isLoadingMore,  String? errorMessage,  String selectedStatus,  String searchQuery,  int offset,  bool hasMore)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CampaignsControllerState() when $default != null:
-return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorMessage,_that.selectedStatus,_that.currentPage,_that.totalPages,_that.totalCount);case _:
+return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorMessage,_that.selectedStatus,_that.searchQuery,_that.offset,_that.hasMore);case _:
   return orElse();
 
 }
@@ -184,10 +184,10 @@ return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorM
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Campaign> campaigns,  bool isLoading,  bool isLoadingMore,  String? errorMessage,  String selectedStatus,  int currentPage,  int totalPages,  int totalCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Campaign> campaigns,  bool isLoading,  bool isLoadingMore,  String? errorMessage,  String selectedStatus,  String searchQuery,  int offset,  bool hasMore)  $default,) {final _that = this;
 switch (_that) {
 case _CampaignsControllerState():
-return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorMessage,_that.selectedStatus,_that.currentPage,_that.totalPages,_that.totalCount);case _:
+return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorMessage,_that.selectedStatus,_that.searchQuery,_that.offset,_that.hasMore);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +204,10 @@ return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorM
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Campaign> campaigns,  bool isLoading,  bool isLoadingMore,  String? errorMessage,  String selectedStatus,  int currentPage,  int totalPages,  int totalCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Campaign> campaigns,  bool isLoading,  bool isLoadingMore,  String? errorMessage,  String selectedStatus,  String searchQuery,  int offset,  bool hasMore)?  $default,) {final _that = this;
 switch (_that) {
 case _CampaignsControllerState() when $default != null:
-return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorMessage,_that.selectedStatus,_that.currentPage,_that.totalPages,_that.totalCount);case _:
+return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorMessage,_that.selectedStatus,_that.searchQuery,_that.offset,_that.hasMore);case _:
   return null;
 
 }
@@ -218,8 +218,8 @@ return $default(_that.campaigns,_that.isLoading,_that.isLoadingMore,_that.errorM
 /// @nodoc
 
 
-class _CampaignsControllerState implements CampaignsControllerState {
-  const _CampaignsControllerState({ List<Campaign> campaigns = const [], this.isLoading = true, this.isLoadingMore = false, this.errorMessage, this.selectedStatus = 'all', this.currentPage = 1, this.totalPages = 1, this.totalCount = 0}): _campaigns = campaigns;
+class _CampaignsControllerState extends CampaignsControllerState {
+  const _CampaignsControllerState({ List<Campaign> campaigns = const [], this.isLoading = false, this.isLoadingMore = false, this.errorMessage, this.selectedStatus = 'all', this.searchQuery = '', this.offset = 0, this.hasMore = true}): _campaigns = campaigns,super._();
   
 
  final  List<Campaign> _campaigns;
@@ -233,9 +233,9 @@ class _CampaignsControllerState implements CampaignsControllerState {
 @override@JsonKey() final  bool isLoadingMore;
 @override final  String? errorMessage;
 @override@JsonKey() final  String selectedStatus;
-@override@JsonKey() final  int currentPage;
-@override@JsonKey() final  int totalPages;
-@override@JsonKey() final  int totalCount;
+@override@JsonKey() final  String searchQuery;
+@override@JsonKey() final  int offset;
+@override@JsonKey() final  bool hasMore;
 
 /// Create a copy of CampaignsControllerState
 /// with the given fields replaced by the non-null parameter values.
@@ -247,18 +247,18 @@ _$CampaignsControllerStateCopyWith<_CampaignsControllerState> get copyWith => __
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CampaignsControllerState&&const DeepCollectionEquality().equals(other.campaigns, _campaigns)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.selectedStatus, selectedStatus) || other.selectedStatus == selectedStatus)&&(identical(other.currentPage, currentPage) || other.currentPage == currentPage)&&(identical(other.totalPages, totalPages) || other.totalPages == totalPages)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CampaignsControllerState&&const DeepCollectionEquality().equals(other.campaigns, _campaigns)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.selectedStatus, selectedStatus) || other.selectedStatus == selectedStatus)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.offset, offset) || other.offset == offset)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_campaigns),isLoading,isLoadingMore,errorMessage,selectedStatus,currentPage,totalPages,totalCount);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_campaigns),isLoading,isLoadingMore,errorMessage,selectedStatus,searchQuery,offset,hasMore);
 }
 
 @override
 String toString() {
-    return 'CampaignsControllerState(campaigns: $campaigns, isLoading: $isLoading, isLoadingMore: $isLoadingMore, errorMessage: $errorMessage, selectedStatus: $selectedStatus, currentPage: $currentPage, totalPages: $totalPages, totalCount: $totalCount)';
+    return 'CampaignsControllerState(campaigns: $campaigns, isLoading: $isLoading, isLoadingMore: $isLoadingMore, errorMessage: $errorMessage, selectedStatus: $selectedStatus, searchQuery: $searchQuery, offset: $offset, hasMore: $hasMore)';
 }
 
 
@@ -269,7 +269,7 @@ abstract mixin class _$CampaignsControllerStateCopyWith<$Res> implements $Campai
   factory _$CampaignsControllerStateCopyWith(_CampaignsControllerState value, $Res Function(_CampaignsControllerState) _then) = __$CampaignsControllerStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<Campaign> campaigns, bool isLoading, bool isLoadingMore, String? errorMessage, String selectedStatus, int currentPage, int totalPages, int totalCount
+ List<Campaign> campaigns, bool isLoading, bool isLoadingMore, String? errorMessage, String selectedStatus, String searchQuery, int offset, bool hasMore
 });
 
 
@@ -286,17 +286,17 @@ class __$CampaignsControllerStateCopyWithImpl<$Res>
 
 /// Create a copy of CampaignsControllerState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? campaigns = null,Object? isLoading = null,Object? isLoadingMore = null,Object? errorMessage = freezed,Object? selectedStatus = null,Object? currentPage = null,Object? totalPages = null,Object? totalCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? campaigns = null,Object? isLoading = null,Object? isLoadingMore = null,Object? errorMessage = freezed,Object? selectedStatus = null,Object? searchQuery = null,Object? offset = null,Object? hasMore = null,}) {
   return _then(_CampaignsControllerState(
 campaigns: null == campaigns ? _self._campaigns : campaigns // ignore: cast_nullable_to_non_nullable
 as List<Campaign>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,selectedStatus: null == selectedStatus ? _self.selectedStatus : selectedStatus // ignore: cast_nullable_to_non_nullable
-as String,currentPage: null == currentPage ? _self.currentPage : currentPage // ignore: cast_nullable_to_non_nullable
-as int,totalPages: null == totalPages ? _self.totalPages : totalPages // ignore: cast_nullable_to_non_nullable
-as int,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
-as int,
+as String,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
+as String,offset: null == offset ? _self.offset : offset // ignore: cast_nullable_to_non_nullable
+as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

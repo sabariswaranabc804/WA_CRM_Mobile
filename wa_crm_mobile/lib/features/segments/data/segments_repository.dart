@@ -27,27 +27,32 @@ class SegmentsRepository {
     final resMap = _toMap(response);
     final rawList = resMap['data'] is List
         ? resMap['data'] as List
-        : (response is List ? response : []);
+        : (response is List ? response : const []);
 
     final items = <ContactList>[];
     for (final item in rawList) {
       if (item is Map) {
         try {
-          items.add(ContactList.fromJson(Map<String, dynamic>.from(item)));
+          items.add(ContactList.fromJson(_toMap(item)));
         } catch (e, st) {
-          developer.log('Failed to parse segment list: $e', error: e, stackTrace: st, name: 'SEGMENTS_REPO');
+          developer.log(
+            'Failed to parse segment list: $e',
+            error: e,
+            stackTrace: st,
+            name: 'SEGMENTS_REPO',
+          );
         }
       }
     }
     return items;
   }
 
-  Future<ContactList> getSegment(int id) async {
+  Future<ContactList> getSegment(Object id) async {
     final response = await apiClient.getApiConnection(
       url: ApiEndpoints.contactList(id),
     );
     final resMap = _toMap(response);
-    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+    final data = resMap['data'] is Map ? _toMap(resMap['data']) : resMap;
     return ContactList.fromJson(data);
   }
 
@@ -55,16 +60,17 @@ class SegmentsRepository {
     required String name,
     required String type,
     String? description,
-    List<int>? contactIds,
+    List<dynamic>? contactIds,
     Map<String, dynamic>? filterRules,
   }) async {
     final payload = <String, dynamic>{
       'name': name,
       'type': type,
+      if (description != null && description.isNotEmpty)
+        'description': description,
+      'contact_ids': ?contactIds,
+      'filter_rules': ?filterRules,
     };
-    if (description != null) payload['description'] = description;
-    if (contactIds != null) payload['contact_ids'] = contactIds;
-    if (filterRules != null) payload['filter_rules'] = filterRules;
 
     final response = await apiClient.postApiConnection(
       url: ApiEndpoints.contactLists,
@@ -72,22 +78,22 @@ class SegmentsRepository {
     );
 
     final resMap = _toMap(response);
-    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+    final data = resMap['data'] is Map ? _toMap(resMap['data']) : resMap;
     return ContactList.fromJson(data);
   }
 
-  Future<void> deleteSegment(int id) async {
+  Future<void> deleteSegment(Object id) async {
     await apiClient.deleteApiConnection(
       url: ApiEndpoints.contactList(id),
     );
   }
 
-  Future<SegmentPreview> previewSegment(int id) async {
+  Future<SegmentPreview> previewSegment(Object id) async {
     final response = await apiClient.getApiConnection(
       url: ApiEndpoints.contactListPreview(id),
     );
     final resMap = _toMap(response);
-    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
+    final data = resMap['data'] is Map ? _toMap(resMap['data']) : resMap;
     return SegmentPreview.fromJson(data);
   }
 

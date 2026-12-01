@@ -20,33 +20,34 @@ class ApiEndpoints {
   static const String conversationCounts = '/conversations/counts';
   static const String unreadCount = '/conversations/unread-count';
   static const String startConversation = '/conversations/start';
-  static String conversation(int id) => '/conversations/$id';
-  static String conversationThread(int id) => '/conversations/$id/thread';
-  static String conversationMessages(int id) => '/conversations/$id/messages';
-  static String conversationReply(int id) => '/conversations/$id/reply';
-  static String conversationNotes(int id) => '/conversations/$id/notes';
-  static String conversationNote(int id, int noteId) =>
+  static String conversation(Object id) => '/conversations/$id';
+  static String conversationThread(Object id) => '/conversations/$id/thread';
+  static String conversationMessages(Object id) => '/conversations/$id/messages';
+  static String conversationReply(Object id) => '/conversations/$id/reply';
+  static String conversationNotes(Object id) => '/conversations/$id/notes';
+  static String conversationNote(Object id, Object noteId) =>
       '/conversations/$id/notes/$noteId';
-  static String conversationAssign(int id) => '/conversations/$id/assign';
-  static String conversationStatus(int id) => '/conversations/$id/status';
-  static String conversationClose(int id) => '/conversations/$id/close';
-  static String conversationRead(int id) => '/conversations/$id/read';
-  static String conversationTags(int id) => '/conversations/$id/tags';
-  static String conversationTag(int id, int tagId) =>
+  static String conversationAssign(Object id) => '/conversations/$id/assign';
+  static String conversationStatus(Object id) => '/conversations/$id/status';
+  static String conversationClose(Object id) => '/conversations/$id/close';
+  static String conversationRead(Object id) => '/conversations/$id/read';
+  static String conversationTags(Object id) => '/conversations/$id/tags';
+  static String conversationTag(Object id, Object tagId) =>
       '/conversations/$id/tags/$tagId';
-  static String conversationContact(int id) => '/conversations/$id/contact';
-  static String messageMedia(int messageId) =>
+  static String conversationContact(Object id) => '/conversations/$id/contact';
+  static const String inboxTags = '/inbox/tags';
+  static String messageMedia(Object messageId) =>
       '/conversations/messages/$messageId/media';
-  static String messageMediaInfo(int messageId) =>
+  static String messageMediaInfo(Object messageId) =>
       '/conversations/messages/$messageId/media/info';
 
   // Contacts & Segments
   static const String contacts = '/contacts';
   static const String contactTags = '/contacts/tags';
   static const String contactLists = '/contacts/lists';
-  static String contact(int id) => '/contacts/$id';
-  static String contactList(int id) => '/contacts/lists/$id';
-  static String contactListPreview(int id) => '/contacts/lists/$id/preview';
+  static String contact(Object id) => '/contacts/$id';
+  static String contactList(Object id) => '/contacts/lists/$id';
+  static String contactListPreview(Object id) => '/contacts/lists/$id/preview';
 
   // Campaigns
   static const String campaigns = '/campaigns';
@@ -60,10 +61,12 @@ class ApiEndpoints {
   // Templates
   static const String templates = '/templates';
   static const String syncTemplates = '/templates/sync';
+  static const String templateHeaderMedia = '/templates/header-media';
   static String template(int id) => '/templates/$id';
   static String templateSubmit(int id) => '/templates/$id/submit';
   static String templateStatus(int id) => '/templates/$id/status';
   static String templateDuplicate(int id) => '/templates/$id/duplicate';
+  static const String whatsappFlows = '/whatsapp-flows';
 
   // Teams, Channels, Notifications
   static const String channelAccounts = '/channel-accounts';

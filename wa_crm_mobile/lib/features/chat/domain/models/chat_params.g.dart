@@ -6,25 +6,15 @@ part of 'chat_params.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_ListMessagesParams _$ListMessagesParamsFromJson(Map<String, dynamic> json) =>
-    _ListMessagesParams(
-      conversationId: (json['conversationId'] as num).toInt(),
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      limit: (json['limit'] as num?)?.toInt() ?? 50,
-    );
-
-Map<String, dynamic> _$ListMessagesParamsToJson(_ListMessagesParams instance) =>
-    <String, dynamic>{
-      'conversationId': instance.conversationId,
-      'page': instance.page,
-      'limit': instance.limit,
-    };
-
 _SendReplyParams _$SendReplyParamsFromJson(Map<String, dynamic> json) =>
     _SendReplyParams(
-      conversationId: (json['conversationId'] as num).toInt(),
+      conversationId: json['conversationId'] as String,
       body: json['body'] as String?,
-      templateId: (json['template_id'] as num?)?.toInt(),
+      templateId: json['template_id'] as String?,
+      templateBodyValues: (json['template_body_values'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
+      templateParams: json['template_params'] as Map<String, dynamic>?,
       contentType: json['content_type'] as String? ?? 'text',
     );
 
@@ -33,6 +23,8 @@ Map<String, dynamic> _$SendReplyParamsToJson(_SendReplyParams instance) =>
       'conversationId': instance.conversationId,
       'body': instance.body,
       'template_id': instance.templateId,
+      'template_body_values': instance.templateBodyValues,
+      'template_params': instance.templateParams,
       'content_type': instance.contentType,
     };
 
@@ -59,8 +51,9 @@ Map<String, dynamic> _$StartConversationParamsToJson(
 _AssignConversationParams _$AssignConversationParamsFromJson(
   Map<String, dynamic> json,
 ) => _AssignConversationParams(
-  assignedTo: (json['assigned_to'] as num?)?.toInt(),
-  owningTeamId: (json['owning_team_id'] as num?)?.toInt(),
+  assignedTo: json['assigned_to'] as String?,
+  owningTeamId: json['owning_team_id'] as String?,
+  expectedAssigneeId: json['expected_assignee_id'] as String?,
 );
 
 Map<String, dynamic> _$AssignConversationParamsToJson(
@@ -68,6 +61,7 @@ Map<String, dynamic> _$AssignConversationParamsToJson(
 ) => <String, dynamic>{
   'assigned_to': instance.assignedTo,
   'owning_team_id': instance.owningTeamId,
+  'expected_assignee_id': instance.expectedAssigneeId,
 };
 
 _AddNoteParams _$AddNoteParamsFromJson(Map<String, dynamic> json) =>

@@ -16,6 +16,7 @@ class WaCrmApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      
       navigatorKey: appNavigatorKey,
       title: AppBrand.name,
       debugShowCheckedModeBanner: false,

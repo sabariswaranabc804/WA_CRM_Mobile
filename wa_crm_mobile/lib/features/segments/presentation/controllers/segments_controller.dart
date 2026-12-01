@@ -29,7 +29,7 @@ class SegmentsState {
 class SegmentsNotifier extends Notifier<SegmentsState> {
   @override
   SegmentsState build() {
-    loadSegments();
+    Future.microtask(() => loadSegments());
     return const SegmentsState();
   }
 

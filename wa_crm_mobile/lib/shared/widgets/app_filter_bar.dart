@@ -1,9 +1,18 @@
 
 import 'package:flutter/material.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/screens/chats_screen.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_spacing.dart';
+
+class FilterOption {
+  final String name;
+  final String value;
+
+  const FilterOption({
+    required this.name,
+    required this.value,
+  });
+}
 
 class AppFilterBar extends StatelessWidget {
   final List<FilterOption> options;

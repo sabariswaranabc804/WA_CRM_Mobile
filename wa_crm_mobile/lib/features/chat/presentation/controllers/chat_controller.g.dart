@@ -41,7 +41,7 @@ final class ChatControllerProvider
   }
 }
 
-String _$chatControllerHash() => r'7323fb35228560f07a00f44a206bc010a181b157';
+String _$chatControllerHash() => r'212f3854a4f3e8ea43a894a443801b6fd4435308';
 
 abstract class _$ChatController extends $Notifier<ChatControllerState> {
   ChatControllerState build();

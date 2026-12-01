@@ -36,7 +36,12 @@ abstract class ContactList with _$ContactList {
     required String name,
     @Default('static') String type,
     String? description,
-    @JsonKey(name: 'recipient_count', fromJson: asInt) @Default(0) int recipientCount,
+    @JsonKey(name: 'member_count', fromJson: asInt)
+    @Default(0)
+    int memberCount,
+    @JsonKey(name: 'recipient_count', fromJson: asInt)
+    @Default(0)
+    int legacyRecipientCount,
     @JsonKey(name: 'filter_rules') FilterRules? filterRules,
     @JsonKey(name: 'created_at') String? createdAt,
   }) = _ContactList;
@@ -45,15 +50,30 @@ abstract class ContactList with _$ContactList {
       _$ContactListFromJson(json);
 
   bool get isDynamic => type == 'dynamic';
+  int get recipientCount => memberCount > 0 ? memberCount : legacyRecipientCount;
 }
 
 @freezed
 abstract class SegmentPreview with _$SegmentPreview {
+  const SegmentPreview._();
+
   const factory SegmentPreview({
-    @JsonKey(fromJson: asInt) @Default(0) int count,
-    @Default([]) List<Map<String, dynamic>> recipients,
+    @JsonKey(name: 'totalMatched', fromJson: asInt)
+    @Default(0)
+    int totalMatched,
+    @JsonKey(name: 'count', fromJson: asInt)
+    @Default(0)
+    int legacyCount,
+    @Default([]) List<Map<String, dynamic>> contacts,
+    @JsonKey(name: 'recipients')
+    @Default([])
+    List<Map<String, dynamic>> legacyRecipients,
   }) = _SegmentPreview;
 
   factory SegmentPreview.fromJson(Map<String, dynamic> json) =>
       _$SegmentPreviewFromJson(json);
+
+  int get count => totalMatched > 0 ? totalMatched : legacyCount;
+  List<Map<String, dynamic>> get recipients =>
+      contacts.isNotEmpty ? contacts : legacyRecipients;
 }

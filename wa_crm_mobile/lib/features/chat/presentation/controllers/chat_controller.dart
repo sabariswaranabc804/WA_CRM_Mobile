@@ -27,6 +27,18 @@ class ChatController extends _$ChatController {
     return ChatControllerState.initial();
   }
 
+  Map<String, dynamic> _buildQueryParams({int? page}) {
+    return <String, dynamic>{
+      "channel": "whatsapp",
+      "page": ?page,
+      if (state.selectedTab == 'unread')
+        "status": "open"
+      else if (state.selectedTab != 'all')
+        "assignment": state.selectedTab,
+      if (state.searchQuery.isNotEmpty) "search": state.searchQuery,
+    };
+  }
+
   // -----------------------------------------
   // FIRST PAGE / REFRESH
   // -----------------------------------------
@@ -43,17 +55,10 @@ class ChatController extends _$ChatController {
       currentPage: refresh ? 1 : state.currentPage,
     );
 
-    final params = <String, dynamic>{
-      "channel": "whatsapp",
-      if (state.selectedTab == 'unread')
-        "status": "open"
-      else if (state.selectedTab != 'all')
-        "assignment": state.selectedTab,
-      if (state.searchQuery.isNotEmpty) "search": state.searchQuery,
-    };
-
     try {
-      final response = await _repository.listConversations(params: params);
+      final response = await _repository.listConversations(
+        params: _buildQueryParams(),
+      );
       final unreadCount = await _repository.getUnreadCount();
 
       // Ignore outdated requests.
@@ -98,18 +103,10 @@ class ChatController extends _$ChatController {
 
     state = state.copyWith(isLoadingMore: true, errorMessage: null);
 
-    final params = <String, dynamic>{
-      "channel": "whatsapp",
-      "page": nextPage,
-      if (state.selectedTab == 'unread')
-        "status": "open"
-      else if (state.selectedTab != 'all')
-        "assignment": state.selectedTab,
-      if (state.searchQuery.isNotEmpty) "search": state.searchQuery,
-    };
-
     try {
-      final response = await _repository.listConversations(params: params);
+      final response = await _repository.listConversations(
+        params: _buildQueryParams(page: nextPage),
+      );
 
       if (requestId != _requestId) return;
 
@@ -143,18 +140,6 @@ class ChatController extends _$ChatController {
     if (state.selectedTab == tab) return;
 
     state = state.copyWith(selectedTab: tab, currentPage: 1);
-
-    loadConversations(refresh: true);
-  }
-
-  // -----------------------------------------
-  // STATUS FILTER
-  // -----------------------------------------
-
-  void changeStatus(String status) {
-    if (state.selectedStatus == status) return;
-
-    state = state.copyWith(selectedStatus: status, currentPage: 1);
 
     loadConversations(refresh: true);
   }

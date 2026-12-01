@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
+import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/utils/formatters.dart';
 import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
@@ -11,17 +14,19 @@ import 'package:wa_crm_mobile/features/contacts/presentation/widgets/contact_for
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class ContactDetailScreen extends ConsumerStatefulWidget {
-  final int contactId;
+  final String contactId;
 
   const ContactDetailScreen({super.key, required this.contactId});
 
   @override
-  ConsumerState<ContactDetailScreen> createState() => _ContactDetailScreenState();
+  ConsumerState<ContactDetailScreen> createState() =>
+      _ContactDetailScreenState();
 }
 
 class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
   Contact? _contact;
   bool _loading = true;
+  bool _openingChat = false;
   String? _error;
 
   @override
@@ -46,8 +51,9 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      final msg = e is ApiException ? e.message : e.toString();
       setState(() {
-        _error = 'Failed to load contact details: $e';
+        _error = 'Failed to load contact details: $msg';
         _loading = false;
       });
     }
@@ -58,7 +64,9 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Contact'),
-        content: Text('Are you sure you want to delete ${_contact?.displayName}? This action cannot be undone.'),
+        content: Text(
+          'Are you sure you want to delete ${_contact?.displayName}? This action cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -86,34 +94,58 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
   }
 
   Future<void> _startChat() async {
-    if (_contact == null) return;
+    if (_contact == null || _openingChat) return;
+    setState(() => _openingChat = true);
+
     try {
       final chatRepo = ref.read(chatRepositoryProvider);
       final convs = await chatRepo.listConversations(
-     params: {"channel":"whatsapp"},
+        params: {'channel': 'whatsapp', 'contact_id': _contact!.id},
       );
 
-      final match = convs.data.where((c) => c.contactId == _contact!.id.toString());
+      final match =
+          convs.data.where((c) => c.contactId == _contact!.id).toList();
 
       if (!mounted) return;
       if (match.isNotEmpty) {
-        showAppSnack(context, 'Conversation already open');
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChatThreadScreen(conversation: match.first),
+          ),
+        );
       } else {
-        await chatRepo.startConversation(
+        final started = await chatRepo.startConversation(
           StartConversationParams(
-            contactId: _contact!.id,
+            contactId: int.tryParse(_contact!.id),
             phone: _contact!.phone,
           ),
         );
         if (!mounted) return;
-        showAppSnack(context, 'Chat started successfully');
+        final convId = started['conversation_id']?.toString() ??
+            started['data']?['conversation_id']?.toString();
+        if (convId != null && convId.isNotEmpty) {
+          final conv = await chatRepo.getConversation(convId);
+          if (!mounted) return;
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ChatThreadScreen(conversation: conv),
+            ),
+          );
+        } else {
+          showAppSnack(context, 'Chat started successfully');
+        }
       }
     } catch (e) {
-      if (mounted) showAppSnack(context, 'Could not start chat: $e', isError: true);
+      if (mounted) {
+        final msg = e is ApiException ? e.message : e.toString();
+        showAppSnack(context, 'Could not open chat: $msg', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _openingChat = false);
     }
   }
 
-  void _editContact() async {
+  Future<void> _editContact() async {
     if (_contact == null) return;
     final updated = await showModalBottomSheet<bool>(
       context: context,
@@ -139,21 +171,20 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     if (_error != null || _contact == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_error ?? 'Contact not found'),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _loadContact, child: const Text('Retry')),
-            ],
-          ),
+        body: AppErrorState(
+          message: _error ?? 'Contact not found',
+          onRetry: _loadContact,
         ),
       );
     }
 
     final c = _contact!;
+    final accent = AppColors.accent(context);
     final subtitleColor = AppColors.subtitle(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final avatarSeed = int.tryParse(c.id) ?? c.displayName.hashCode;
+    final createdDt =
+        c.createdAt != null ? DateTime.tryParse(c.createdAt!)?.toLocal() : null;
 
     return Scaffold(
       backgroundColor: AppColors.surface(context),
@@ -176,40 +207,53 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           children: [
-            // Header card
             Center(
               child: Column(
                 children: [
-                  AppAvatar(name: c.displayName, id: c.id, radius: 42),
+                  AppAvatar(name: c.displayName, id: avatarSeed, radius: 42),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     c.displayName,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  Text(c.phone, style: TextStyle(fontSize: 15, color: subtitleColor)),
-                  if (c.optedOut) ...[
-                    const SizedBox(height: 8),
-                    const AppBadge(
-                      label: 'Customer Opted Out of Marketing',
-                      color: AppColors.danger,
-                    ),
-                  ],
+                  Text(
+                    c.isPhoneHidden
+                        ? 'Phone restricted'
+                        : (c.phone.isNotEmpty ? c.phone : 'No phone'),
+                    style: TextStyle(fontSize: 15, color: subtitleColor),
+                  ),
+                  const SizedBox(height: 8),
+                  AppBadge(
+                    label: c.optedOut ? 'Opted Out' : 'WhatsApp Active',
+                    color: c.optedOut ? AppColors.danger : accent,
+                  ),
                 ],
               ),
             ),
-
             const SizedBox(height: AppSpacing.xl),
-
-            // Message action button
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _startChat,
-                icon: const Icon(Icons.chat_bubble_outline_rounded),
-                label: const Text('Send WhatsApp Message'),
+                onPressed: _openingChat ? null : _startChat,
+                icon: _openingChat
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.chat_bubble_outline_rounded),
+                label: Text(
+                  _openingChat ? 'Opening chat...' : 'Open WhatsApp Chat',
+                ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary500,
+                  backgroundColor: accent,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -217,10 +261,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                 ),
               ),
             ),
-
             const SizedBox(height: AppSpacing.xl),
-
-            // Details card
             AppCard(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
@@ -231,30 +272,60 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                   const Divider(height: 24),
-                  _infoRow('Status', c.status.toUpperCase()),
-                  _infoRow('Phone', c.phone),
-                  if (c.email != null && c.email!.isNotEmpty)
-                    _infoRow('Email', c.email!),
+                  _infoRow(
+                    'WhatsApp',
+                    c.optedOut ? 'OPTED OUT' : 'ACTIVE',
+                  ),
+                  _infoRow(
+                    'Phone',
+                    c.isPhoneHidden
+                        ? 'Restricted'
+                        : (c.phone.isNotEmpty ? c.phone : '—'),
+                  ),
+                  if (c.isEmailHidden ||
+                      (c.email != null && c.email!.isNotEmpty))
+                    _infoRow(
+                      'Email',
+                      c.isEmailHidden ? 'Restricted' : c.email!,
+                    ),
+                  if (c.instagramHandle != null &&
+                      c.instagramHandle!.isNotEmpty)
+                    _infoRow('Instagram', '@${c.instagramHandle!}'),
+                  if (createdDt != null)
+                    _infoRow('Added', shortDate(createdDt)),
                   if (c.tags.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    const Text('Tags', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Tags',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
-                      runSpacing: 4,
-                      children: c.tags.map((t) {
+                      runSpacing: 6,
+                      children: c.tags.map((tag) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary50,
+                            color: isDark
+                                ? accent.withValues(alpha: 0.16)
+                                : AppColors.primary50,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
-                            t.name,
+                            tag,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.primary700,
+                              color: isDark
+                                  ? AppColors.primary300
+                                  : AppColors.primary700,
                             ),
                           ),
                         );
@@ -276,8 +347,18 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(fontSize: 13, color: AppColors.subtitle(context))),
-          Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 13, color: AppColors.subtitle(context)),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );

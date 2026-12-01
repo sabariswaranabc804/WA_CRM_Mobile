@@ -42,7 +42,7 @@ final class CampaignsControllerProvider
 }
 
 String _$campaignsControllerHash() =>
-    r'0355e64c3f73ef8ba487011b00220d80d64c2def';
+    r'5ef8ac9bc5234f8a941e91cb70670e77d4a1af5f';
 
 abstract class _$CampaignsController
     extends $Notifier<CampaignsControllerState> {

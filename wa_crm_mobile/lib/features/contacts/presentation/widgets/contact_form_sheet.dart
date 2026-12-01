@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
+import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact_params.dart';
@@ -20,13 +21,14 @@ class ContactFormSheet extends ConsumerStatefulWidget {
 class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   final _formKey = GlobalKey<FormState>();
 
-  late final TextEditingController _firstNameController;
-  late final TextEditingController _lastNameController;
+  late final TextEditingController _fullNameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
+  late final TextEditingController _instagramController;
+  late final TextEditingController _customTagsController;
 
   bool _saving = false;
-  List<int> _selectedTagIds = [];
+  late Set<String> _selectedTags;
 
   bool get isEditing => widget.contact != null;
 
@@ -34,20 +36,38 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   void initState() {
     super.initState();
     final c = widget.contact;
-    _firstNameController = TextEditingController(text: c?.firstName ?? '');
-    _lastNameController = TextEditingController(text: c?.lastName ?? '');
-    _phoneController = TextEditingController(text: c?.phone ?? '');
-    _emailController = TextEditingController(text: c?.email ?? '');
-    _selectedTagIds = c?.tags.map((t) => t.id).toList() ?? [];
+    _fullNameController = TextEditingController(
+      text: c == null ? '' : (c.fullName ?? c.name ?? ''),
+    );
+    _phoneController = TextEditingController(
+      text: (c == null || c.isPhoneHidden) ? '' : c.phone,
+    );
+    _emailController = TextEditingController(
+      text: (c == null || c.isEmailHidden) ? '' : (c.email ?? ''),
+    );
+    _instagramController = TextEditingController(
+      text: c?.instagramHandle ?? '',
+    );
+    _selectedTags = Set<String>.from(c?.tags ?? const []);
+    _customTagsController = TextEditingController();
   }
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
+    _fullNameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _instagramController.dispose();
+    _customTagsController.dispose();
     super.dispose();
+  }
+
+  List<String> _collectTags() {
+    final extra = _customTagsController.text
+        .split(',')
+        .map((t) => t.trim())
+        .where((t) => t.isNotEmpty);
+    return {..._selectedTags, ...extra}.toList();
   }
 
   Future<void> _submit() async {
@@ -57,37 +77,45 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
 
     try {
       final repo = ref.read(contactsRepositoryProvider);
+      final tags = _collectTags();
 
       if (isEditing) {
         final params = UpdateContactParams(
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
+          fullName: _fullNameController.text.trim(),
           phone: _phoneController.text.trim(),
           email: _emailController.text.trim(),
-          tags: _selectedTagIds,
+          instagramHandle: _instagramController.text.trim(),
+          tags: tags,
         );
         await repo.updateContact(widget.contact!.id, params);
         if (!mounted) return;
         showAppSnack(context, 'Contact updated successfully');
       } else {
         final params = CreateContactParams(
+          fullName: _fullNameController.text.trim(),
           phone: _phoneController.text.trim(),
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
-          email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
-          tags: _selectedTagIds,
+          email: _emailController.text.trim().isEmpty
+              ? null
+              : _emailController.text.trim(),
+          instagramHandle: _instagramController.text.trim().isEmpty
+              ? null
+              : _instagramController.text.trim(),
+          tags: tags,
         );
         await repo.createContact(params);
         if (!mounted) return;
         showAppSnack(context, 'Contact created successfully');
       }
 
-      ref.read(contactsControllerProvider.notifier).loadContacts(refresh: true);
+      final notifier = ref.read(contactsControllerProvider.notifier);
+      await notifier.loadContacts(refresh: true);
+      await notifier.loadTags();
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      showAppSnack(context, 'Failed to save contact: $e', isError: true);
+      final msg = e is ApiException ? e.message : e.toString();
+      showAppSnack(context, 'Failed to save contact: $msg', isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -95,9 +123,12 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final tags = ref.watch(contactsControllerProvider).tags;
-    final isPhoneMasked = widget.contact?.isPhoneMasked ?? false;
-    final isEmailMasked = widget.contact?.isEmailMasked ?? false;
+    final availableTags = ref.watch(contactsControllerProvider).tags;
+    final c = widget.contact;
+    final isPhoneHidden = c?.isPhoneHidden ?? false;
+    final isEmailHidden = c?.isEmailHidden ?? false;
+    final isPhoneMasked = c?.isPhoneMasked ?? false;
+    final isEmailMasked = c?.isEmailMasked ?? false;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -107,7 +138,9 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
         padding: const EdgeInsets.all(AppSpacing.xl),
         decoration: BoxDecoration(
           color: AppColors.surface(context),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
         ),
         child: Form(
           key: _formKey,
@@ -120,8 +153,11 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      isEditing ? 'Edit Contact' : 'New Contact',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      isEditing ? 'Edit Contact' : 'Create Contact',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -131,17 +167,16 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppInput(
-                  controller: _firstNameController,
-                  label: 'First Name',
+                  controller: _fullNameController,
+                  label: 'Full Name',
                   prefixIcon: Icons.person_outline,
                   textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppInput(
-                  controller: _lastNameController,
-                  label: 'Last Name',
-                  prefixIcon: Icons.person_outline,
-                  textInputAction: TextInputAction.next,
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Full name is required';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppInput(
@@ -150,22 +185,38 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   prefixIcon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
-                  helperText: isPhoneMasked ? 'Masked for security. Editing will update.' : null,
+                  helperText: isPhoneHidden
+                      ? 'Hidden for your role — leave blank to keep current value'
+                      : (isPhoneMasked
+                          ? 'Masked for security — type a new number to update'
+                          : null),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Phone number is required';
+                    if (!isEditing && (v == null || v.trim().isEmpty)) {
+                      return 'Phone number is required';
+                    }
                     return null;
                   },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppInput(
                   controller: _emailController,
-                  label: 'Email (Optional)',
+                  label: 'Email Address (Optional)',
                   prefixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
-                  helperText: isEmailMasked ? 'Masked for security.' : null,
+                  textInputAction: TextInputAction.next,
+                  helperText: isEmailHidden
+                      ? 'Hidden for your role — leave blank to keep current value'
+                      : (isEmailMasked ? 'Masked for security.' : null),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppInput(
+                  controller: _instagramController,
+                  label: 'Instagram Handle (Optional)',
+                  prefixIcon: Icons.alternate_email_rounded,
+                  textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                if (tags.isNotEmpty) ...[
+                if (availableTags.isNotEmpty) ...[
                   const Text(
                     'Tags',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -174,27 +225,34 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
-                    children: tags.map((t) {
-                      final selected = _selectedTagIds.contains(t.id);
+                    children: availableTags.map((t) {
+                      final selected = _selectedTags.contains(t.name);
                       return FilterChip(
                         label: Text(t.name),
                         selected: selected,
                         onSelected: (val) {
                           setState(() {
                             if (val) {
-                              _selectedTagIds.add(t.id);
+                              _selectedTags.add(t.name);
                             } else {
-                              _selectedTagIds.remove(t.id);
+                              _selectedTags.remove(t.name);
                             }
                           });
                         },
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.md),
                 ],
+                AppInput(
+                  controller: _customTagsController,
+                  label: 'Add New Tags (comma separated)',
+                  prefixIcon: Icons.label_outline_rounded,
+                  hint: 'e.g. leads, vip',
+                ),
+                const SizedBox(height: AppSpacing.xl),
                 AppButton(
-                  label: isEditing ? 'Update Contact' : 'Create Contact',
+                  label: isEditing ? 'Save Changes' : 'Save Contact',
                   isLoading: _saving,
                   onPressed: _submit,
                 ),

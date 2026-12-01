@@ -52,6 +52,29 @@ class ApiClient {
     }
   }
 
+  Future<dynamic> postMultipartApiConnection({
+    required String url,
+    required FormData formData,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final response = await _dio.post(
+        url,
+        data: formData,
+        options: Options(
+          contentType: 'multipart/form-data',
+          extra: {
+            'requiresAuth': requiresAuth,
+          },
+        ),
+      );
+
+      return response.data;
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<dynamic> patchApiConnection({
     required String url,
     required dynamic params,

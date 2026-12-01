@@ -7,7 +7,7 @@ part of 'contact.dart';
 // **************************************************************************
 
 _ContactTag _$ContactTagFromJson(Map<String, dynamic> json) => _ContactTag(
-  id: asInt(json['id']),
+  id: _stringFromJson(json['id']),
   name: json['name'] as String,
   color: json['color'] as String?,
 );
@@ -19,56 +19,84 @@ Map<String, dynamic> _$ContactTagToJson(_ContactTag instance) =>
       'color': instance.color,
     };
 
+_ContactFieldAccess _$ContactFieldAccessFromJson(Map<String, dynamic> json) =>
+    _ContactFieldAccess(
+      reveal: json['reveal'] as String? ?? 'none',
+      revealed: json['revealed'] as bool? ?? false,
+      phone: json['phone'] as String? ?? 'full',
+      email: json['email'] as String? ?? 'full',
+    );
+
+Map<String, dynamic> _$ContactFieldAccessToJson(_ContactFieldAccess instance) =>
+    <String, dynamic>{
+      'reveal': instance.reveal,
+      'revealed': instance.revealed,
+      'phone': instance.phone,
+      'email': instance.email,
+    };
+
 _Contact _$ContactFromJson(Map<String, dynamic> json) => _Contact(
-  id: asInt(json['id']),
+  id: _stringFromJson(json['id']),
+  tenantId: json['tenant_id'] == null ? '' : _stringFromJson(json['tenant_id']),
+  fullName: json['full_name'] as String?,
   firstName: json['first_name'] as String?,
   lastName: json['last_name'] as String?,
   name: json['name'] as String?,
-  phone: json['phone'] as String,
+  phone: json['phone'] as String? ?? '',
   email: json['email'] as String?,
-  status: json['status'] as String? ?? 'active',
-  optedOut: json['opted_out'] == null ? false : asBool(json['opted_out']),
-  channelAccountId: asIntOrNull(json['channel_account_id']),
-  tags:
-      (json['tags'] as List<dynamic>?)
-          ?.map((e) => ContactTag.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
-  customFields: json['custom_fields'] as Map<String, dynamic>? ?? const {},
+  instagramHandle: json['instagram_handle'] as String?,
+  optedOutWhatsapp: json['opted_out_whatsapp'] == null
+      ? false
+      : asBool(json['opted_out_whatsapp']),
+  optedOutLegacy: json['opted_out'] == null ? false : asBool(json['opted_out']),
+  isActive: json['is_active'] == null ? true : asBool(json['is_active']),
+  tags: json['tags'] == null ? const [] : _tagsFromJson(json['tags']),
+  attributes: json['attributes'] == null
+      ? const {}
+      : _mapFromJson(json['attributes']),
+  fieldAccess: _fieldAccessFromJson(json['field_access']),
   createdAt: json['created_at'] as String?,
+  updatedAt: json['updated_at'] as String?,
 );
 
 Map<String, dynamic> _$ContactToJson(_Contact instance) => <String, dynamic>{
   'id': instance.id,
+  'tenant_id': instance.tenantId,
+  'full_name': instance.fullName,
   'first_name': instance.firstName,
   'last_name': instance.lastName,
   'name': instance.name,
   'phone': instance.phone,
   'email': instance.email,
-  'status': instance.status,
-  'opted_out': instance.optedOut,
-  'channel_account_id': instance.channelAccountId,
+  'instagram_handle': instance.instagramHandle,
+  'opted_out_whatsapp': instance.optedOutWhatsapp,
+  'opted_out': instance.optedOutLegacy,
+  'is_active': instance.isActive,
   'tags': instance.tags,
-  'custom_fields': instance.customFields,
+  'attributes': instance.attributes,
+  'field_access': instance.fieldAccess,
   'created_at': instance.createdAt,
+  'updated_at': instance.updatedAt,
 };
 
 _ContactsPagedResponse _$ContactsPagedResponseFromJson(
   Map<String, dynamic> json,
 ) => _ContactsPagedResponse(
-  data:
-      (json['data'] as List<dynamic>?)
+  contacts:
+      (json['contacts'] as List<dynamic>?)
           ?.map((e) => Contact.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
-  pagination: json['pagination'] == null
-      ? null
-      : ChatPagination.fromJson(json['pagination'] as Map<String, dynamic>),
+  total: (json['total'] as num?)?.toInt() ?? 0,
+  limit: (json['limit'] as num?)?.toInt() ?? 15,
+  offset: (json['offset'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$ContactsPagedResponseToJson(
   _ContactsPagedResponse instance,
 ) => <String, dynamic>{
-  'data': instance.data,
-  'pagination': instance.pagination,
+  'contacts': instance.contacts,
+  'total': instance.total,
+  'limit': instance.limit,
+  'offset': instance.offset,
 };

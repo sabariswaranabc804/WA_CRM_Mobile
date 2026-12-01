@@ -571,7 +571,7 @@ as List<FilterCondition>,
 /// @nodoc
 mixin _$ContactList {
 
-@JsonKey(fromJson: asInt) int get id; String get name; String get type; String? get description;@JsonKey(name: 'recipient_count', fromJson: asInt) int get recipientCount;@JsonKey(name: 'filter_rules') FilterRules? get filterRules;@JsonKey(name: 'created_at') String? get createdAt;
+@JsonKey(fromJson: asInt) int get id; String get name; String get type; String? get description;@JsonKey(name: 'member_count', fromJson: asInt) int get memberCount;@JsonKey(name: 'recipient_count', fromJson: asInt) int get legacyRecipientCount;@JsonKey(name: 'filter_rules') FilterRules? get filterRules;@JsonKey(name: 'created_at') String? get createdAt;
 /// Create a copy of ContactList
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -585,20 +585,20 @@ $ContactListCopyWith<ContactList> get copyWith => _$ContactListCopyWithImpl<Cont
 @override
 bool operator ==(Object other) {
   final _this = this as ContactList;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContactList&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.recipientCount, _this.recipientCount) || other.recipientCount == _this.recipientCount)&&(identical(other.filterRules, _this.filterRules) || other.filterRules == _this.filterRules)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContactList&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.memberCount, _this.memberCount) || other.memberCount == _this.memberCount)&&(identical(other.legacyRecipientCount, _this.legacyRecipientCount) || other.legacyRecipientCount == _this.legacyRecipientCount)&&(identical(other.filterRules, _this.filterRules) || other.filterRules == _this.filterRules)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ContactList;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.description,_this.recipientCount,_this.filterRules,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.description,_this.memberCount,_this.legacyRecipientCount,_this.filterRules,_this.createdAt);
 }
 
 @override
 String toString() {
   final _this = this as ContactList;
-  return 'ContactList(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, description: ${_this.description}, recipientCount: ${_this.recipientCount}, filterRules: ${_this.filterRules}, createdAt: ${_this.createdAt})';
+  return 'ContactList(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, description: ${_this.description}, memberCount: ${_this.memberCount}, legacyRecipientCount: ${_this.legacyRecipientCount}, filterRules: ${_this.filterRules}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -609,7 +609,7 @@ abstract mixin class $ContactListCopyWith<$Res>  {
   factory $ContactListCopyWith(ContactList value, $Res Function(ContactList) _then) = _$ContactListCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id, String name, String type, String? description,@JsonKey(name: 'recipient_count', fromJson: asInt) int recipientCount,@JsonKey(name: 'filter_rules') FilterRules? filterRules,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: asInt) int id, String name, String type, String? description,@JsonKey(name: 'member_count', fromJson: asInt) int memberCount,@JsonKey(name: 'recipient_count', fromJson: asInt) int legacyRecipientCount,@JsonKey(name: 'filter_rules') FilterRules? filterRules,@JsonKey(name: 'created_at') String? createdAt
 });
 
 
@@ -626,13 +626,14 @@ class _$ContactListCopyWithImpl<$Res>
 
 /// Create a copy of ContactList
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? description = freezed,Object? recipientCount = null,Object? filterRules = freezed,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? description = freezed,Object? memberCount = null,Object? legacyRecipientCount = null,Object? filterRules = freezed,Object? createdAt = freezed,}) {
   return _then(ContactList(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String?,recipientCount: null == recipientCount ? _self.recipientCount : recipientCount // ignore: cast_nullable_to_non_nullable
+as String?,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int,legacyRecipientCount: null == legacyRecipientCount ? _self.legacyRecipientCount : legacyRecipientCount // ignore: cast_nullable_to_non_nullable
 as int,filterRules: freezed == filterRules ? _self.filterRules : filterRules // ignore: cast_nullable_to_non_nullable
 as FilterRules?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -732,10 +733,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id,  String name,  String type,  String? description, @JsonKey(name: 'recipient_count', fromJson: asInt)  int recipientCount, @JsonKey(name: 'filter_rules')  FilterRules? filterRules, @JsonKey(name: 'created_at')  String? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id,  String name,  String type,  String? description, @JsonKey(name: 'member_count', fromJson: asInt)  int memberCount, @JsonKey(name: 'recipient_count', fromJson: asInt)  int legacyRecipientCount, @JsonKey(name: 'filter_rules')  FilterRules? filterRules, @JsonKey(name: 'created_at')  String? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ContactList() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.description,_that.recipientCount,_that.filterRules,_that.createdAt);case _:
+return $default(_that.id,_that.name,_that.type,_that.description,_that.memberCount,_that.legacyRecipientCount,_that.filterRules,_that.createdAt);case _:
   return orElse();
 
 }
@@ -753,10 +754,10 @@ return $default(_that.id,_that.name,_that.type,_that.description,_that.recipient
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id,  String name,  String type,  String? description, @JsonKey(name: 'recipient_count', fromJson: asInt)  int recipientCount, @JsonKey(name: 'filter_rules')  FilterRules? filterRules, @JsonKey(name: 'created_at')  String? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int id,  String name,  String type,  String? description, @JsonKey(name: 'member_count', fromJson: asInt)  int memberCount, @JsonKey(name: 'recipient_count', fromJson: asInt)  int legacyRecipientCount, @JsonKey(name: 'filter_rules')  FilterRules? filterRules, @JsonKey(name: 'created_at')  String? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _ContactList():
-return $default(_that.id,_that.name,_that.type,_that.description,_that.recipientCount,_that.filterRules,_that.createdAt);case _:
+return $default(_that.id,_that.name,_that.type,_that.description,_that.memberCount,_that.legacyRecipientCount,_that.filterRules,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -773,10 +774,10 @@ return $default(_that.id,_that.name,_that.type,_that.description,_that.recipient
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id,  String name,  String type,  String? description, @JsonKey(name: 'recipient_count', fromJson: asInt)  int recipientCount, @JsonKey(name: 'filter_rules')  FilterRules? filterRules, @JsonKey(name: 'created_at')  String? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int id,  String name,  String type,  String? description, @JsonKey(name: 'member_count', fromJson: asInt)  int memberCount, @JsonKey(name: 'recipient_count', fromJson: asInt)  int legacyRecipientCount, @JsonKey(name: 'filter_rules')  FilterRules? filterRules, @JsonKey(name: 'created_at')  String? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ContactList() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.description,_that.recipientCount,_that.filterRules,_that.createdAt);case _:
+return $default(_that.id,_that.name,_that.type,_that.description,_that.memberCount,_that.legacyRecipientCount,_that.filterRules,_that.createdAt);case _:
   return null;
 
 }
@@ -788,14 +789,15 @@ return $default(_that.id,_that.name,_that.type,_that.description,_that.recipient
 @JsonSerializable()
 
 class _ContactList extends ContactList {
-  const _ContactList({@JsonKey(fromJson: asInt) required this.id, required this.name, this.type = 'static', this.description, @JsonKey(name: 'recipient_count', fromJson: asInt) this.recipientCount = 0, @JsonKey(name: 'filter_rules') this.filterRules, @JsonKey(name: 'created_at') this.createdAt}): super._();
+  const _ContactList({@JsonKey(fromJson: asInt) required this.id, required this.name, this.type = 'static', this.description, @JsonKey(name: 'member_count', fromJson: asInt) this.memberCount = 0, @JsonKey(name: 'recipient_count', fromJson: asInt) this.legacyRecipientCount = 0, @JsonKey(name: 'filter_rules') this.filterRules, @JsonKey(name: 'created_at') this.createdAt}): super._();
   factory _ContactList.fromJson(Map<String, dynamic> json) => _$ContactListFromJson(json);
 
 @override@JsonKey(fromJson: asInt) final  int id;
 @override final  String name;
 @override@JsonKey() final  String type;
 @override final  String? description;
-@override@JsonKey(name: 'recipient_count', fromJson: asInt) final  int recipientCount;
+@override@JsonKey(name: 'member_count', fromJson: asInt) final  int memberCount;
+@override@JsonKey(name: 'recipient_count', fromJson: asInt) final  int legacyRecipientCount;
 @override@JsonKey(name: 'filter_rules') final  FilterRules? filterRules;
 @override@JsonKey(name: 'created_at') final  String? createdAt;
 
@@ -812,18 +814,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContactList&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.description, description) || other.description == description)&&(identical(other.recipientCount, recipientCount) || other.recipientCount == recipientCount)&&(identical(other.filterRules, filterRules) || other.filterRules == filterRules)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContactList&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.description, description) || other.description == description)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.legacyRecipientCount, legacyRecipientCount) || other.legacyRecipientCount == legacyRecipientCount)&&(identical(other.filterRules, filterRules) || other.filterRules == filterRules)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,type,description,recipientCount,filterRules,createdAt);
+    return Object.hash(runtimeType,id,name,type,description,memberCount,legacyRecipientCount,filterRules,createdAt);
 }
 
 @override
 String toString() {
-    return 'ContactList(id: $id, name: $name, type: $type, description: $description, recipientCount: $recipientCount, filterRules: $filterRules, createdAt: $createdAt)';
+    return 'ContactList(id: $id, name: $name, type: $type, description: $description, memberCount: $memberCount, legacyRecipientCount: $legacyRecipientCount, filterRules: $filterRules, createdAt: $createdAt)';
 }
 
 
@@ -834,7 +836,7 @@ abstract mixin class _$ContactListCopyWith<$Res> implements $ContactListCopyWith
   factory _$ContactListCopyWith(_ContactList value, $Res Function(_ContactList) _then) = __$ContactListCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int id, String name, String type, String? description,@JsonKey(name: 'recipient_count', fromJson: asInt) int recipientCount,@JsonKey(name: 'filter_rules') FilterRules? filterRules,@JsonKey(name: 'created_at') String? createdAt
+@JsonKey(fromJson: asInt) int id, String name, String type, String? description,@JsonKey(name: 'member_count', fromJson: asInt) int memberCount,@JsonKey(name: 'recipient_count', fromJson: asInt) int legacyRecipientCount,@JsonKey(name: 'filter_rules') FilterRules? filterRules,@JsonKey(name: 'created_at') String? createdAt
 });
 
 
@@ -851,13 +853,14 @@ class __$ContactListCopyWithImpl<$Res>
 
 /// Create a copy of ContactList
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? description = freezed,Object? recipientCount = null,Object? filterRules = freezed,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? description = freezed,Object? memberCount = null,Object? legacyRecipientCount = null,Object? filterRules = freezed,Object? createdAt = freezed,}) {
   return _then(_ContactList(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String?,recipientCount: null == recipientCount ? _self.recipientCount : recipientCount // ignore: cast_nullable_to_non_nullable
+as String?,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int,legacyRecipientCount: null == legacyRecipientCount ? _self.legacyRecipientCount : legacyRecipientCount // ignore: cast_nullable_to_non_nullable
 as int,filterRules: freezed == filterRules ? _self.filterRules : filterRules // ignore: cast_nullable_to_non_nullable
 as FilterRules?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -883,7 +886,7 @@ $FilterRulesCopyWith<$Res>? get filterRules {
 /// @nodoc
 mixin _$SegmentPreview {
 
-@JsonKey(fromJson: asInt) int get count; List<Map<String, dynamic>> get recipients;
+@JsonKey(name: 'totalMatched', fromJson: asInt) int get totalMatched;@JsonKey(name: 'count', fromJson: asInt) int get legacyCount; List<Map<String, dynamic>> get contacts;@JsonKey(name: 'recipients') List<Map<String, dynamic>> get legacyRecipients;
 /// Create a copy of SegmentPreview
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -897,20 +900,20 @@ $SegmentPreviewCopyWith<SegmentPreview> get copyWith => _$SegmentPreviewCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as SegmentPreview;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SegmentPreview&&(identical(other.count, _this.count) || other.count == _this.count)&&const DeepCollectionEquality().equals(other.recipients, _this.recipients));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SegmentPreview&&(identical(other.totalMatched, _this.totalMatched) || other.totalMatched == _this.totalMatched)&&(identical(other.legacyCount, _this.legacyCount) || other.legacyCount == _this.legacyCount)&&const DeepCollectionEquality().equals(other.contacts, _this.contacts)&&const DeepCollectionEquality().equals(other.legacyRecipients, _this.legacyRecipients));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SegmentPreview;
-  return Object.hash(runtimeType,_this.count,const DeepCollectionEquality().hash(_this.recipients));
+  return Object.hash(runtimeType,_this.totalMatched,_this.legacyCount,const DeepCollectionEquality().hash(_this.contacts),const DeepCollectionEquality().hash(_this.legacyRecipients));
 }
 
 @override
 String toString() {
   final _this = this as SegmentPreview;
-  return 'SegmentPreview(count: ${_this.count}, recipients: ${_this.recipients})';
+  return 'SegmentPreview(totalMatched: ${_this.totalMatched}, legacyCount: ${_this.legacyCount}, contacts: ${_this.contacts}, legacyRecipients: ${_this.legacyRecipients})';
 }
 
 
@@ -921,7 +924,7 @@ abstract mixin class $SegmentPreviewCopyWith<$Res>  {
   factory $SegmentPreviewCopyWith(SegmentPreview value, $Res Function(SegmentPreview) _then) = _$SegmentPreviewCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int count, List<Map<String, dynamic>> recipients
+@JsonKey(name: 'totalMatched', fromJson: asInt) int totalMatched,@JsonKey(name: 'count', fromJson: asInt) int legacyCount, List<Map<String, dynamic>> contacts,@JsonKey(name: 'recipients') List<Map<String, dynamic>> legacyRecipients
 });
 
 
@@ -938,10 +941,12 @@ class _$SegmentPreviewCopyWithImpl<$Res>
 
 /// Create a copy of SegmentPreview
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? count = null,Object? recipients = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? totalMatched = null,Object? legacyCount = null,Object? contacts = null,Object? legacyRecipients = null,}) {
   return _then(SegmentPreview(
-count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
-as int,recipients: null == recipients ? _self.recipients : recipients // ignore: cast_nullable_to_non_nullable
+totalMatched: null == totalMatched ? _self.totalMatched : totalMatched // ignore: cast_nullable_to_non_nullable
+as int,legacyCount: null == legacyCount ? _self.legacyCount : legacyCount // ignore: cast_nullable_to_non_nullable
+as int,contacts: null == contacts ? _self.contacts : contacts // ignore: cast_nullable_to_non_nullable
+as List<Map<String, dynamic>>,legacyRecipients: null == legacyRecipients ? _self.legacyRecipients : legacyRecipients // ignore: cast_nullable_to_non_nullable
 as List<Map<String, dynamic>>,
   ));
 }
@@ -1027,10 +1032,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int count,  List<Map<String, dynamic>> recipients)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'totalMatched', fromJson: asInt)  int totalMatched, @JsonKey(name: 'count', fromJson: asInt)  int legacyCount,  List<Map<String, dynamic>> contacts, @JsonKey(name: 'recipients')  List<Map<String, dynamic>> legacyRecipients)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SegmentPreview() when $default != null:
-return $default(_that.count,_that.recipients);case _:
+return $default(_that.totalMatched,_that.legacyCount,_that.contacts,_that.legacyRecipients);case _:
   return orElse();
 
 }
@@ -1048,10 +1053,10 @@ return $default(_that.count,_that.recipients);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: asInt)  int count,  List<Map<String, dynamic>> recipients)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'totalMatched', fromJson: asInt)  int totalMatched, @JsonKey(name: 'count', fromJson: asInt)  int legacyCount,  List<Map<String, dynamic>> contacts, @JsonKey(name: 'recipients')  List<Map<String, dynamic>> legacyRecipients)  $default,) {final _that = this;
 switch (_that) {
 case _SegmentPreview():
-return $default(_that.count,_that.recipients);case _:
+return $default(_that.totalMatched,_that.legacyCount,_that.contacts,_that.legacyRecipients);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1068,10 +1073,10 @@ return $default(_that.count,_that.recipients);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: asInt)  int count,  List<Map<String, dynamic>> recipients)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'totalMatched', fromJson: asInt)  int totalMatched, @JsonKey(name: 'count', fromJson: asInt)  int legacyCount,  List<Map<String, dynamic>> contacts, @JsonKey(name: 'recipients')  List<Map<String, dynamic>> legacyRecipients)?  $default,) {final _that = this;
 switch (_that) {
 case _SegmentPreview() when $default != null:
-return $default(_that.count,_that.recipients);case _:
+return $default(_that.totalMatched,_that.legacyCount,_that.contacts,_that.legacyRecipients);case _:
   return null;
 
 }
@@ -1082,16 +1087,24 @@ return $default(_that.count,_that.recipients);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _SegmentPreview implements SegmentPreview {
-  const _SegmentPreview({@JsonKey(fromJson: asInt) this.count = 0,  List<Map<String, dynamic>> recipients = const []}): _recipients = recipients;
+class _SegmentPreview extends SegmentPreview {
+  const _SegmentPreview({@JsonKey(name: 'totalMatched', fromJson: asInt) this.totalMatched = 0, @JsonKey(name: 'count', fromJson: asInt) this.legacyCount = 0,  List<Map<String, dynamic>> contacts = const [], @JsonKey(name: 'recipients')  List<Map<String, dynamic>> legacyRecipients = const []}): _contacts = contacts,_legacyRecipients = legacyRecipients,super._();
   factory _SegmentPreview.fromJson(Map<String, dynamic> json) => _$SegmentPreviewFromJson(json);
 
-@override@JsonKey(fromJson: asInt) final  int count;
- final  List<Map<String, dynamic>> _recipients;
-@override@JsonKey() List<Map<String, dynamic>> get recipients {
-  if (_recipients is EqualUnmodifiableListView) return _recipients;
+@override@JsonKey(name: 'totalMatched', fromJson: asInt) final  int totalMatched;
+@override@JsonKey(name: 'count', fromJson: asInt) final  int legacyCount;
+ final  List<Map<String, dynamic>> _contacts;
+@override@JsonKey() List<Map<String, dynamic>> get contacts {
+  if (_contacts is EqualUnmodifiableListView) return _contacts;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_recipients);
+  return EqualUnmodifiableListView(_contacts);
+}
+
+ final  List<Map<String, dynamic>> _legacyRecipients;
+@override@JsonKey(name: 'recipients') List<Map<String, dynamic>> get legacyRecipients {
+  if (_legacyRecipients is EqualUnmodifiableListView) return _legacyRecipients;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_legacyRecipients);
 }
 
 
@@ -1108,18 +1121,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SegmentPreview&&(identical(other.count, count) || other.count == count)&&const DeepCollectionEquality().equals(other.recipients, _recipients));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SegmentPreview&&(identical(other.totalMatched, totalMatched) || other.totalMatched == totalMatched)&&(identical(other.legacyCount, legacyCount) || other.legacyCount == legacyCount)&&const DeepCollectionEquality().equals(other.contacts, _contacts)&&const DeepCollectionEquality().equals(other.legacyRecipients, _legacyRecipients));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,count,const DeepCollectionEquality().hash(_recipients));
+    return Object.hash(runtimeType,totalMatched,legacyCount,const DeepCollectionEquality().hash(_contacts),const DeepCollectionEquality().hash(_legacyRecipients));
 }
 
 @override
 String toString() {
-    return 'SegmentPreview(count: $count, recipients: $recipients)';
+    return 'SegmentPreview(totalMatched: $totalMatched, legacyCount: $legacyCount, contacts: $contacts, legacyRecipients: $legacyRecipients)';
 }
 
 
@@ -1130,7 +1143,7 @@ abstract mixin class _$SegmentPreviewCopyWith<$Res> implements $SegmentPreviewCo
   factory _$SegmentPreviewCopyWith(_SegmentPreview value, $Res Function(_SegmentPreview) _then) = __$SegmentPreviewCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: asInt) int count, List<Map<String, dynamic>> recipients
+@JsonKey(name: 'totalMatched', fromJson: asInt) int totalMatched,@JsonKey(name: 'count', fromJson: asInt) int legacyCount, List<Map<String, dynamic>> contacts,@JsonKey(name: 'recipients') List<Map<String, dynamic>> legacyRecipients
 });
 
 
@@ -1147,10 +1160,12 @@ class __$SegmentPreviewCopyWithImpl<$Res>
 
 /// Create a copy of SegmentPreview
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? count = null,Object? recipients = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? totalMatched = null,Object? legacyCount = null,Object? contacts = null,Object? legacyRecipients = null,}) {
   return _then(_SegmentPreview(
-count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
-as int,recipients: null == recipients ? _self._recipients : recipients // ignore: cast_nullable_to_non_nullable
+totalMatched: null == totalMatched ? _self.totalMatched : totalMatched // ignore: cast_nullable_to_non_nullable
+as int,legacyCount: null == legacyCount ? _self.legacyCount : legacyCount // ignore: cast_nullable_to_non_nullable
+as int,contacts: null == contacts ? _self._contacts : contacts // ignore: cast_nullable_to_non_nullable
+as List<Map<String, dynamic>>,legacyRecipients: null == legacyRecipients ? _self._legacyRecipients : legacyRecipients // ignore: cast_nullable_to_non_nullable
 as List<Map<String, dynamic>>,
   ));
 }

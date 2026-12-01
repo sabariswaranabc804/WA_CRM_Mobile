@@ -14,285 +14,9 @@ part of 'chat_params.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$ListMessagesParams {
-
- int get conversationId; int get page; int get limit;
-/// Create a copy of ListMessagesParams
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ListMessagesParamsCopyWith<ListMessagesParams> get copyWith => _$ListMessagesParamsCopyWithImpl<ListMessagesParams>(this as ListMessagesParams, _$identity);
-
-  /// Serializes this ListMessagesParams to a JSON map.
-  Map<String, dynamic> toJson();
-
-
-@override
-bool operator ==(Object other) {
-  final _this = this as ListMessagesParams;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ListMessagesParams&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.limit, _this.limit) || other.limit == _this.limit));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-  final _this = this as ListMessagesParams;
-  return Object.hash(runtimeType,_this.conversationId,_this.page,_this.limit);
-}
-
-@override
-String toString() {
-  final _this = this as ListMessagesParams;
-  return 'ListMessagesParams(conversationId: ${_this.conversationId}, page: ${_this.page}, limit: ${_this.limit})';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ListMessagesParamsCopyWith<$Res>  {
-  factory $ListMessagesParamsCopyWith(ListMessagesParams value, $Res Function(ListMessagesParams) _then) = _$ListMessagesParamsCopyWithImpl;
-@useResult
-$Res call({
- int conversationId, int page, int limit
-});
-
-
-
-
-}
-/// @nodoc
-class _$ListMessagesParamsCopyWithImpl<$Res>
-    implements $ListMessagesParamsCopyWith<$Res> {
-  _$ListMessagesParamsCopyWithImpl(this._self, this._then);
-
-  final ListMessagesParams _self;
-  final $Res Function(ListMessagesParams) _then;
-
-/// Create a copy of ListMessagesParams
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? conversationId = null,Object? page = null,Object? limit = null,}) {
-  return _then(ListMessagesParams(
-conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as int,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
-as int,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [ListMessagesParams].
-extension ListMessagesParamsPatterns on ListMessagesParams {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ListMessagesParams value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _ListMessagesParams() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ListMessagesParams value)  $default,){
-final _that = this;
-switch (_that) {
-case _ListMessagesParams():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ListMessagesParams value)?  $default,){
-final _that = this;
-switch (_that) {
-case _ListMessagesParams() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int conversationId,  int page,  int limit)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _ListMessagesParams() when $default != null:
-return $default(_that.conversationId,_that.page,_that.limit);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int conversationId,  int page,  int limit)  $default,) {final _that = this;
-switch (_that) {
-case _ListMessagesParams():
-return $default(_that.conversationId,_that.page,_that.limit);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int conversationId,  int page,  int limit)?  $default,) {final _that = this;
-switch (_that) {
-case _ListMessagesParams() when $default != null:
-return $default(_that.conversationId,_that.page,_that.limit);case _:
-  return null;
-
-}
-}
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class _ListMessagesParams implements ListMessagesParams {
-  const _ListMessagesParams({required this.conversationId, this.page = 1, this.limit = 50});
-  factory _ListMessagesParams.fromJson(Map<String, dynamic> json) => _$ListMessagesParamsFromJson(json);
-
-@override final  int conversationId;
-@override@JsonKey() final  int page;
-@override@JsonKey() final  int limit;
-
-/// Create a copy of ListMessagesParams
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$ListMessagesParamsCopyWith<_ListMessagesParams> get copyWith => __$ListMessagesParamsCopyWithImpl<_ListMessagesParams>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ListMessagesParamsToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ListMessagesParams&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.page, page) || other.page == page)&&(identical(other.limit, limit) || other.limit == limit));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,conversationId,page,limit);
-}
-
-@override
-String toString() {
-    return 'ListMessagesParams(conversationId: $conversationId, page: $page, limit: $limit)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class _$ListMessagesParamsCopyWith<$Res> implements $ListMessagesParamsCopyWith<$Res> {
-  factory _$ListMessagesParamsCopyWith(_ListMessagesParams value, $Res Function(_ListMessagesParams) _then) = __$ListMessagesParamsCopyWithImpl;
-@override @useResult
-$Res call({
- int conversationId, int page, int limit
-});
-
-
-
-
-}
-/// @nodoc
-class __$ListMessagesParamsCopyWithImpl<$Res>
-    implements _$ListMessagesParamsCopyWith<$Res> {
-  __$ListMessagesParamsCopyWithImpl(this._self, this._then);
-
-  final _ListMessagesParams _self;
-  final $Res Function(_ListMessagesParams) _then;
-
-/// Create a copy of ListMessagesParams
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? conversationId = null,Object? page = null,Object? limit = null,}) {
-  return _then(_ListMessagesParams(
-conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as int,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
-as int,
-  ));
-}
-
-
-}
-
-
-/// @nodoc
 mixin _$SendReplyParams {
 
- int get conversationId; String? get body;@JsonKey(name: 'template_id') int? get templateId;@JsonKey(name: 'content_type') String get contentType;
+ String get conversationId; String? get body;@JsonKey(name: 'template_id') String? get templateId;@JsonKey(name: 'template_body_values') List<String>? get templateBodyValues;@JsonKey(name: 'template_params') Map<String, dynamic>? get templateParams;@JsonKey(name: 'content_type') String get contentType;
 /// Create a copy of SendReplyParams
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,20 +30,20 @@ $SendReplyParamsCopyWith<SendReplyParams> get copyWith => _$SendReplyParamsCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as SendReplyParams;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SendReplyParams&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&(identical(other.contentType, _this.contentType) || other.contentType == _this.contentType));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SendReplyParams&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&const DeepCollectionEquality().equals(other.templateBodyValues, _this.templateBodyValues)&&const DeepCollectionEquality().equals(other.templateParams, _this.templateParams)&&(identical(other.contentType, _this.contentType) || other.contentType == _this.contentType));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SendReplyParams;
-  return Object.hash(runtimeType,_this.conversationId,_this.body,_this.templateId,_this.contentType);
+  return Object.hash(runtimeType,_this.conversationId,_this.body,_this.templateId,const DeepCollectionEquality().hash(_this.templateBodyValues),const DeepCollectionEquality().hash(_this.templateParams),_this.contentType);
 }
 
 @override
 String toString() {
   final _this = this as SendReplyParams;
-  return 'SendReplyParams(conversationId: ${_this.conversationId}, body: ${_this.body}, templateId: ${_this.templateId}, contentType: ${_this.contentType})';
+  return 'SendReplyParams(conversationId: ${_this.conversationId}, body: ${_this.body}, templateId: ${_this.templateId}, templateBodyValues: ${_this.templateBodyValues}, templateParams: ${_this.templateParams}, contentType: ${_this.contentType})';
 }
 
 
@@ -330,7 +54,7 @@ abstract mixin class $SendReplyParamsCopyWith<$Res>  {
   factory $SendReplyParamsCopyWith(SendReplyParams value, $Res Function(SendReplyParams) _then) = _$SendReplyParamsCopyWithImpl;
 @useResult
 $Res call({
- int conversationId, String? body,@JsonKey(name: 'template_id') int? templateId,@JsonKey(name: 'content_type') String contentType
+ String conversationId, String? body,@JsonKey(name: 'template_id') String? templateId,@JsonKey(name: 'template_body_values') List<String>? templateBodyValues,@JsonKey(name: 'template_params') Map<String, dynamic>? templateParams,@JsonKey(name: 'content_type') String contentType
 });
 
 
@@ -347,12 +71,14 @@ class _$SendReplyParamsCopyWithImpl<$Res>
 
 /// Create a copy of SendReplyParams
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? conversationId = null,Object? body = freezed,Object? templateId = freezed,Object? contentType = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? conversationId = null,Object? body = freezed,Object? templateId = freezed,Object? templateBodyValues = freezed,Object? templateParams = freezed,Object? contentType = null,}) {
   return _then(SendReplyParams(
 conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as int,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+as String,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String?,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
-as int?,contentType: null == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
+as String?,templateBodyValues: freezed == templateBodyValues ? _self.templateBodyValues : templateBodyValues // ignore: cast_nullable_to_non_nullable
+as List<String>?,templateParams: freezed == templateParams ? _self.templateParams : templateParams // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,contentType: null == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -438,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int conversationId,  String? body, @JsonKey(name: 'template_id')  int? templateId, @JsonKey(name: 'content_type')  String contentType)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String conversationId,  String? body, @JsonKey(name: 'template_id')  String? templateId, @JsonKey(name: 'template_body_values')  List<String>? templateBodyValues, @JsonKey(name: 'template_params')  Map<String, dynamic>? templateParams, @JsonKey(name: 'content_type')  String contentType)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SendReplyParams() when $default != null:
-return $default(_that.conversationId,_that.body,_that.templateId,_that.contentType);case _:
+return $default(_that.conversationId,_that.body,_that.templateId,_that.templateBodyValues,_that.templateParams,_that.contentType);case _:
   return orElse();
 
 }
@@ -459,10 +185,10 @@ return $default(_that.conversationId,_that.body,_that.templateId,_that.contentTy
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int conversationId,  String? body, @JsonKey(name: 'template_id')  int? templateId, @JsonKey(name: 'content_type')  String contentType)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String conversationId,  String? body, @JsonKey(name: 'template_id')  String? templateId, @JsonKey(name: 'template_body_values')  List<String>? templateBodyValues, @JsonKey(name: 'template_params')  Map<String, dynamic>? templateParams, @JsonKey(name: 'content_type')  String contentType)  $default,) {final _that = this;
 switch (_that) {
 case _SendReplyParams():
-return $default(_that.conversationId,_that.body,_that.templateId,_that.contentType);case _:
+return $default(_that.conversationId,_that.body,_that.templateId,_that.templateBodyValues,_that.templateParams,_that.contentType);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -479,10 +205,10 @@ return $default(_that.conversationId,_that.body,_that.templateId,_that.contentTy
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int conversationId,  String? body, @JsonKey(name: 'template_id')  int? templateId, @JsonKey(name: 'content_type')  String contentType)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String conversationId,  String? body, @JsonKey(name: 'template_id')  String? templateId, @JsonKey(name: 'template_body_values')  List<String>? templateBodyValues, @JsonKey(name: 'template_params')  Map<String, dynamic>? templateParams, @JsonKey(name: 'content_type')  String contentType)?  $default,) {final _that = this;
 switch (_that) {
 case _SendReplyParams() when $default != null:
-return $default(_that.conversationId,_that.body,_that.templateId,_that.contentType);case _:
+return $default(_that.conversationId,_that.body,_that.templateId,_that.templateBodyValues,_that.templateParams,_that.contentType);case _:
   return null;
 
 }
@@ -494,12 +220,30 @@ return $default(_that.conversationId,_that.body,_that.templateId,_that.contentTy
 @JsonSerializable()
 
 class _SendReplyParams implements SendReplyParams {
-  const _SendReplyParams({required this.conversationId, this.body, @JsonKey(name: 'template_id') this.templateId, @JsonKey(name: 'content_type') this.contentType = 'text'});
+  const _SendReplyParams({required this.conversationId, this.body, @JsonKey(name: 'template_id') this.templateId, @JsonKey(name: 'template_body_values')  List<String>? templateBodyValues, @JsonKey(name: 'template_params')  Map<String, dynamic>? templateParams, @JsonKey(name: 'content_type') this.contentType = 'text'}): _templateBodyValues = templateBodyValues,_templateParams = templateParams;
   factory _SendReplyParams.fromJson(Map<String, dynamic> json) => _$SendReplyParamsFromJson(json);
 
-@override final  int conversationId;
+@override final  String conversationId;
 @override final  String? body;
-@override@JsonKey(name: 'template_id') final  int? templateId;
+@override@JsonKey(name: 'template_id') final  String? templateId;
+ final  List<String>? _templateBodyValues;
+@override@JsonKey(name: 'template_body_values') List<String>? get templateBodyValues {
+  final value = _templateBodyValues;
+  if (value == null) return null;
+  if (_templateBodyValues is EqualUnmodifiableListView) return _templateBodyValues;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(value);
+}
+
+ final  Map<String, dynamic>? _templateParams;
+@override@JsonKey(name: 'template_params') Map<String, dynamic>? get templateParams {
+  final value = _templateParams;
+  if (value == null) return null;
+  if (_templateParams is EqualUnmodifiableMapView) return _templateParams;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 @override@JsonKey(name: 'content_type') final  String contentType;
 
 /// Create a copy of SendReplyParams
@@ -515,18 +259,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SendReplyParams&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.body, body) || other.body == body)&&(identical(other.templateId, templateId) || other.templateId == templateId)&&(identical(other.contentType, contentType) || other.contentType == contentType));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SendReplyParams&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.body, body) || other.body == body)&&(identical(other.templateId, templateId) || other.templateId == templateId)&&const DeepCollectionEquality().equals(other.templateBodyValues, _templateBodyValues)&&const DeepCollectionEquality().equals(other.templateParams, _templateParams)&&(identical(other.contentType, contentType) || other.contentType == contentType));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,conversationId,body,templateId,contentType);
+    return Object.hash(runtimeType,conversationId,body,templateId,const DeepCollectionEquality().hash(_templateBodyValues),const DeepCollectionEquality().hash(_templateParams),contentType);
 }
 
 @override
 String toString() {
-    return 'SendReplyParams(conversationId: $conversationId, body: $body, templateId: $templateId, contentType: $contentType)';
+    return 'SendReplyParams(conversationId: $conversationId, body: $body, templateId: $templateId, templateBodyValues: $templateBodyValues, templateParams: $templateParams, contentType: $contentType)';
 }
 
 
@@ -537,7 +281,7 @@ abstract mixin class _$SendReplyParamsCopyWith<$Res> implements $SendReplyParams
   factory _$SendReplyParamsCopyWith(_SendReplyParams value, $Res Function(_SendReplyParams) _then) = __$SendReplyParamsCopyWithImpl;
 @override @useResult
 $Res call({
- int conversationId, String? body,@JsonKey(name: 'template_id') int? templateId,@JsonKey(name: 'content_type') String contentType
+ String conversationId, String? body,@JsonKey(name: 'template_id') String? templateId,@JsonKey(name: 'template_body_values') List<String>? templateBodyValues,@JsonKey(name: 'template_params') Map<String, dynamic>? templateParams,@JsonKey(name: 'content_type') String contentType
 });
 
 
@@ -554,12 +298,14 @@ class __$SendReplyParamsCopyWithImpl<$Res>
 
 /// Create a copy of SendReplyParams
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? conversationId = null,Object? body = freezed,Object? templateId = freezed,Object? contentType = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? conversationId = null,Object? body = freezed,Object? templateId = freezed,Object? templateBodyValues = freezed,Object? templateParams = freezed,Object? contentType = null,}) {
   return _then(_SendReplyParams(
 conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as int,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+as String,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String?,templateId: freezed == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
-as int?,contentType: null == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
+as String?,templateBodyValues: freezed == templateBodyValues ? _self._templateBodyValues : templateBodyValues // ignore: cast_nullable_to_non_nullable
+as List<String>?,templateParams: freezed == templateParams ? _self._templateParams : templateParams // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,contentType: null == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -853,7 +599,7 @@ as String?,
 /// @nodoc
 mixin _$AssignConversationParams {
 
-@JsonKey(name: 'assigned_to') int? get assignedTo;@JsonKey(name: 'owning_team_id') int? get owningTeamId;
+@JsonKey(name: 'assigned_to') String? get assignedTo;@JsonKey(name: 'owning_team_id') String? get owningTeamId;@JsonKey(name: 'expected_assignee_id') String? get expectedAssigneeId;
 /// Create a copy of AssignConversationParams
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -867,20 +613,20 @@ $AssignConversationParamsCopyWith<AssignConversationParams> get copyWith => _$As
 @override
 bool operator ==(Object other) {
   final _this = this as AssignConversationParams;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssignConversationParams&&(identical(other.assignedTo, _this.assignedTo) || other.assignedTo == _this.assignedTo)&&(identical(other.owningTeamId, _this.owningTeamId) || other.owningTeamId == _this.owningTeamId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssignConversationParams&&(identical(other.assignedTo, _this.assignedTo) || other.assignedTo == _this.assignedTo)&&(identical(other.owningTeamId, _this.owningTeamId) || other.owningTeamId == _this.owningTeamId)&&(identical(other.expectedAssigneeId, _this.expectedAssigneeId) || other.expectedAssigneeId == _this.expectedAssigneeId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AssignConversationParams;
-  return Object.hash(runtimeType,_this.assignedTo,_this.owningTeamId);
+  return Object.hash(runtimeType,_this.assignedTo,_this.owningTeamId,_this.expectedAssigneeId);
 }
 
 @override
 String toString() {
   final _this = this as AssignConversationParams;
-  return 'AssignConversationParams(assignedTo: ${_this.assignedTo}, owningTeamId: ${_this.owningTeamId})';
+  return 'AssignConversationParams(assignedTo: ${_this.assignedTo}, owningTeamId: ${_this.owningTeamId}, expectedAssigneeId: ${_this.expectedAssigneeId})';
 }
 
 
@@ -891,7 +637,7 @@ abstract mixin class $AssignConversationParamsCopyWith<$Res>  {
   factory $AssignConversationParamsCopyWith(AssignConversationParams value, $Res Function(AssignConversationParams) _then) = _$AssignConversationParamsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'assigned_to') int? assignedTo,@JsonKey(name: 'owning_team_id') int? owningTeamId
+@JsonKey(name: 'assigned_to') String? assignedTo,@JsonKey(name: 'owning_team_id') String? owningTeamId,@JsonKey(name: 'expected_assignee_id') String? expectedAssigneeId
 });
 
 
@@ -908,11 +654,12 @@ class _$AssignConversationParamsCopyWithImpl<$Res>
 
 /// Create a copy of AssignConversationParams
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? assignedTo = freezed,Object? owningTeamId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? assignedTo = freezed,Object? owningTeamId = freezed,Object? expectedAssigneeId = freezed,}) {
   return _then(AssignConversationParams(
 assignedTo: freezed == assignedTo ? _self.assignedTo : assignedTo // ignore: cast_nullable_to_non_nullable
-as int?,owningTeamId: freezed == owningTeamId ? _self.owningTeamId : owningTeamId // ignore: cast_nullable_to_non_nullable
-as int?,
+as String?,owningTeamId: freezed == owningTeamId ? _self.owningTeamId : owningTeamId // ignore: cast_nullable_to_non_nullable
+as String?,expectedAssigneeId: freezed == expectedAssigneeId ? _self.expectedAssigneeId : expectedAssigneeId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -997,10 +744,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'assigned_to')  int? assignedTo, @JsonKey(name: 'owning_team_id')  int? owningTeamId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'assigned_to')  String? assignedTo, @JsonKey(name: 'owning_team_id')  String? owningTeamId, @JsonKey(name: 'expected_assignee_id')  String? expectedAssigneeId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AssignConversationParams() when $default != null:
-return $default(_that.assignedTo,_that.owningTeamId);case _:
+return $default(_that.assignedTo,_that.owningTeamId,_that.expectedAssigneeId);case _:
   return orElse();
 
 }
@@ -1018,10 +765,10 @@ return $default(_that.assignedTo,_that.owningTeamId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'assigned_to')  int? assignedTo, @JsonKey(name: 'owning_team_id')  int? owningTeamId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'assigned_to')  String? assignedTo, @JsonKey(name: 'owning_team_id')  String? owningTeamId, @JsonKey(name: 'expected_assignee_id')  String? expectedAssigneeId)  $default,) {final _that = this;
 switch (_that) {
 case _AssignConversationParams():
-return $default(_that.assignedTo,_that.owningTeamId);case _:
+return $default(_that.assignedTo,_that.owningTeamId,_that.expectedAssigneeId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1038,10 +785,10 @@ return $default(_that.assignedTo,_that.owningTeamId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'assigned_to')  int? assignedTo, @JsonKey(name: 'owning_team_id')  int? owningTeamId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'assigned_to')  String? assignedTo, @JsonKey(name: 'owning_team_id')  String? owningTeamId, @JsonKey(name: 'expected_assignee_id')  String? expectedAssigneeId)?  $default,) {final _that = this;
 switch (_that) {
 case _AssignConversationParams() when $default != null:
-return $default(_that.assignedTo,_that.owningTeamId);case _:
+return $default(_that.assignedTo,_that.owningTeamId,_that.expectedAssigneeId);case _:
   return null;
 
 }
@@ -1053,11 +800,12 @@ return $default(_that.assignedTo,_that.owningTeamId);case _:
 @JsonSerializable()
 
 class _AssignConversationParams implements AssignConversationParams {
-  const _AssignConversationParams({@JsonKey(name: 'assigned_to') this.assignedTo, @JsonKey(name: 'owning_team_id') this.owningTeamId});
+  const _AssignConversationParams({@JsonKey(name: 'assigned_to') this.assignedTo, @JsonKey(name: 'owning_team_id') this.owningTeamId, @JsonKey(name: 'expected_assignee_id') this.expectedAssigneeId});
   factory _AssignConversationParams.fromJson(Map<String, dynamic> json) => _$AssignConversationParamsFromJson(json);
 
-@override@JsonKey(name: 'assigned_to') final  int? assignedTo;
-@override@JsonKey(name: 'owning_team_id') final  int? owningTeamId;
+@override@JsonKey(name: 'assigned_to') final  String? assignedTo;
+@override@JsonKey(name: 'owning_team_id') final  String? owningTeamId;
+@override@JsonKey(name: 'expected_assignee_id') final  String? expectedAssigneeId;
 
 /// Create a copy of AssignConversationParams
 /// with the given fields replaced by the non-null parameter values.
@@ -1072,18 +820,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssignConversationParams&&(identical(other.assignedTo, assignedTo) || other.assignedTo == assignedTo)&&(identical(other.owningTeamId, owningTeamId) || other.owningTeamId == owningTeamId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssignConversationParams&&(identical(other.assignedTo, assignedTo) || other.assignedTo == assignedTo)&&(identical(other.owningTeamId, owningTeamId) || other.owningTeamId == owningTeamId)&&(identical(other.expectedAssigneeId, expectedAssigneeId) || other.expectedAssigneeId == expectedAssigneeId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,assignedTo,owningTeamId);
+    return Object.hash(runtimeType,assignedTo,owningTeamId,expectedAssigneeId);
 }
 
 @override
 String toString() {
-    return 'AssignConversationParams(assignedTo: $assignedTo, owningTeamId: $owningTeamId)';
+    return 'AssignConversationParams(assignedTo: $assignedTo, owningTeamId: $owningTeamId, expectedAssigneeId: $expectedAssigneeId)';
 }
 
 
@@ -1094,7 +842,7 @@ abstract mixin class _$AssignConversationParamsCopyWith<$Res> implements $Assign
   factory _$AssignConversationParamsCopyWith(_AssignConversationParams value, $Res Function(_AssignConversationParams) _then) = __$AssignConversationParamsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'assigned_to') int? assignedTo,@JsonKey(name: 'owning_team_id') int? owningTeamId
+@JsonKey(name: 'assigned_to') String? assignedTo,@JsonKey(name: 'owning_team_id') String? owningTeamId,@JsonKey(name: 'expected_assignee_id') String? expectedAssigneeId
 });
 
 
@@ -1111,11 +859,12 @@ class __$AssignConversationParamsCopyWithImpl<$Res>
 
 /// Create a copy of AssignConversationParams
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? assignedTo = freezed,Object? owningTeamId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? assignedTo = freezed,Object? owningTeamId = freezed,Object? expectedAssigneeId = freezed,}) {
   return _then(_AssignConversationParams(
 assignedTo: freezed == assignedTo ? _self.assignedTo : assignedTo // ignore: cast_nullable_to_non_nullable
-as int?,owningTeamId: freezed == owningTeamId ? _self.owningTeamId : owningTeamId // ignore: cast_nullable_to_non_nullable
-as int?,
+as String?,owningTeamId: freezed == owningTeamId ? _self.owningTeamId : owningTeamId // ignore: cast_nullable_to_non_nullable
+as String?,expectedAssigneeId: freezed == expectedAssigneeId ? _self.expectedAssigneeId : expectedAssigneeId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

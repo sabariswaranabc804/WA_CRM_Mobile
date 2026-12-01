@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
+import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/network/api_client.dart';
 import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/chat_contact_info.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
 
 part 'chat_repository.g.dart';
@@ -28,13 +31,238 @@ class ChatRepository {
         url: ApiEndpoints.conversations,
         queryParameters: params,
       );
-      developer.log("conversations response: $response");
-
-      final map = _toMap(response);
-      return ChatConversation.fromJson(map);
+      return ChatConversation.fromJson(_toMap(response));
     } catch (e) {
-      developer.log("something went wrong in listConversations: $e");
+      developer.log("Error in listConversations: $e");
       rethrow;
+    }
+  }
+
+  Future<ChatConversationDataItem> getConversation(String conversationId) async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: ApiEndpoints.conversation(conversationId),
+      );
+      final map = _toMap(response);
+      final payload = map['data'] is Map ? _toMap(map['data']) : map;
+      return ChatConversationDataItem.fromJson(payload);
+    } catch (e) {
+      developer.log("Error in getConversation: $e");
+      rethrow;
+    }
+  }
+
+  Future<ChatThreadResponse> getThread({
+    required String conversationId,
+    int page = 1,
+    int limit = 50,
+  }) async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: ApiEndpoints.conversationThread(conversationId),
+        queryParameters: {
+          'page': page,
+          'limit': limit,
+        },
+      );
+      return ChatThreadResponse.fromJson(_toMap(response));
+    } catch (e) {
+      developer.log("Error in getThread: $e");
+      rethrow;
+    }
+  }
+
+  Future<ChatThreadEntry?> sendTextReply({
+    required String conversationId,
+    required String body,
+  }) async {
+    try {
+      final response = await apiClient.postApiConnection(
+        url: ApiEndpoints.conversationReply(conversationId),
+        params: {'body': body},
+      );
+      return _parseEntryFromResponse(response);
+    } catch (e) {
+      developer.log("Error in sendTextReply: $e");
+      rethrow;
+    }
+  }
+
+  Future<ChatThreadEntry?> sendTemplateReply({
+    required String conversationId,
+    required String templateId,
+    List<String>? templateBodyValues,
+    Map<String, dynamic>? templateParams,
+  }) async {
+    try {
+      final payload = <String, dynamic>{
+        'template_id': templateId,
+        if (templateBodyValues != null && templateBodyValues.isNotEmpty)
+          'template_body_values': templateBodyValues,
+        if (templateParams != null && templateParams.isNotEmpty)
+          'template_params': templateParams,
+      };
+      final response = await apiClient.postApiConnection(
+        url: ApiEndpoints.conversationReply(conversationId),
+        params: payload,
+      );
+      return _parseEntryFromResponse(response);
+    } catch (e) {
+      developer.log("Error in sendTemplateReply: $e");
+      rethrow;
+    }
+  }
+
+  Future<ChatThreadEntry?> sendMediaReply({
+    required String conversationId,
+    required String filePath,
+    required String contentType,
+    String? caption,
+  }) async {
+    try {
+      final fileName = filePath.split(RegExp(r'[/\\]')).last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'content_type': contentType,
+        if (caption != null && caption.trim().isNotEmpty)
+          'body': caption.trim(),
+      });
+
+      final response = await apiClient.postMultipartApiConnection(
+        url: ApiEndpoints.conversationReply(conversationId),
+        formData: formData,
+      );
+      return _parseEntryFromResponse(response);
+    } catch (e) {
+      developer.log("Error in sendMediaReply: $e");
+      rethrow;
+    }
+  }
+
+  Future<ChatThreadEntry?> addNote({
+    required String conversationId,
+    required String body,
+  }) async {
+    try {
+      final response = await apiClient.postApiConnection(
+        url: ApiEndpoints.conversationNotes(conversationId),
+        params: {'body': body},
+      );
+      return _parseEntryFromResponse(response, defaultEntryType: 'note');
+    } catch (e) {
+      developer.log("Error in addNote: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> deleteNote({
+    required String conversationId,
+    required String noteId,
+  }) async {
+    try {
+      await apiClient.deleteApiConnection(
+        url: ApiEndpoints.conversationNote(conversationId, noteId),
+      );
+    } catch (e) {
+      developer.log("Error in deleteNote: $e");
+      rethrow;
+    }
+  }
+
+  Future<ChatContactInfo> getConversationContact(String conversationId) async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: ApiEndpoints.conversationContact(conversationId),
+      );
+      final map = _toMap(response);
+      final payload = map['data'] is Map ? _toMap(map['data']) : map;
+      return ChatContactInfo.fromJson(payload);
+    } catch (e) {
+      developer.log("Error in getConversationContact: $e");
+      rethrow;
+    }
+  }
+
+  Future<ChatContactInfo> updateConversationContact({
+    required String conversationId,
+    String? fullName,
+    List<String>? tags,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        'full_name': ?fullName,
+        'tags': ?tags,
+      };
+      final response = await apiClient.patchApiConnection(
+        url: ApiEndpoints.conversationContact(conversationId),
+        params: body,
+      );
+      final map = _toMap(response);
+      final payload = map['data'] is Map ? _toMap(map['data']) : map;
+      return ChatContactInfo.fromJson(payload);
+    } catch (e) {
+      developer.log("Error in updateConversationContact: $e");
+      rethrow;
+    }
+  }
+
+  Future<List<InboxTagOption>> listInboxTags() async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: ApiEndpoints.inboxTags,
+      );
+      List<dynamic> rawList = const [];
+      if (response is List) {
+        rawList = response;
+      } else {
+        final map = _toMap(response);
+        final inner = map['data'] ?? map['tags'];
+        if (inner is List) rawList = inner;
+      }
+
+      return rawList.map((item) {
+        if (item is String) {
+          return InboxTagOption(id: item, name: item);
+        }
+        return InboxTagOption.fromJson(_toMap(item));
+      }).where((t) => t.name.isNotEmpty).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> closeConversation(String conversationId) async {
+    try {
+      await apiClient.postApiConnection(
+        url: ApiEndpoints.conversationClose(conversationId),
+        params: const <String, dynamic>{},
+      );
+    } catch (e) {
+      developer.log("Error in closeConversation: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> markRead(String conversationId) async {
+    try {
+      await apiClient.postApiConnection(
+        url: ApiEndpoints.conversationRead(conversationId),
+        params: const <String, dynamic>{},
+      );
+    } catch (_) {
+      // Non-critical if marking read fails silently.
+    }
+  }
+
+  Future<Map<String, dynamic>> getMediaInfo(String messageId) async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: ApiEndpoints.messageMediaInfo(messageId),
+      );
+      final map = _toMap(response);
+      return map['data'] is Map ? _toMap(map['data']) : map;
+    } catch (_) {
+      return <String, dynamic>{};
     }
   }
 
@@ -48,7 +276,7 @@ class ChatRepository {
       );
       return _toMap(response);
     } catch (e) {
-      developer.log("something went wrong in startConversation: $e");
+      developer.log("Error in startConversation: $e");
       rethrow;
     }
   }
@@ -64,6 +292,25 @@ class ChatRepository {
     } catch (_) {
       return 0;
     }
+  }
+
+  ChatThreadEntry? _parseEntryFromResponse(
+    dynamic response, {
+    String defaultEntryType = 'message',
+  }) {
+    final map = _toMap(response);
+    dynamic rawEntry = map['data'] ?? map['message'] ?? map['note'];
+    if (rawEntry == null && map['id'] != null) {
+      rawEntry = map;
+    }
+    if (rawEntry is Map) {
+      final entryMap = _toMap(rawEntry);
+      if (entryMap['id'] != null) {
+        entryMap.putIfAbsent('entry_type', () => defaultEntryType);
+        return ChatThreadEntry.fromJson(entryMap);
+      }
+    }
+    return null;
   }
 
   Map<String, dynamic> _toMap(dynamic response) {

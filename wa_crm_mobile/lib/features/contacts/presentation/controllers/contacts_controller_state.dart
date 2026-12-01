@@ -5,18 +5,20 @@ part 'contacts_controller_state.freezed.dart';
 
 @freezed
 abstract class ContactsControllerState with _$ContactsControllerState {
+  const ContactsControllerState._();
+
   const factory ContactsControllerState({
     @Default([]) List<Contact> contacts,
     @Default([]) List<ContactTag> tags,
-    int? selectedTagId,
+    String? selectedTagName,
     @Default(true) bool isLoading,
     @Default(false) bool isLoadingMore,
     String? errorMessage,
     @Default('') String searchQuery,
-    @Default(1) int currentPage,
-    @Default(1) int totalPages,
     @Default(0) int totalCount,
   }) = _ContactsControllerState;
 
   factory ContactsControllerState.initial() => const ContactsControllerState();
+
+  bool get hasMore => contacts.length < totalCount;
 }

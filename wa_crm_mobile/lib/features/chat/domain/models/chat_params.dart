@@ -3,40 +3,14 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'chat_params.freezed.dart';
 part 'chat_params.g.dart';
 
-// @freezed
-// abstract class ListConversationsParams with _$ListConversationsParams {
-//   const factory ListConversationsParams({
-//     @Default('all') String status,
-//     @Default('whatsapp') String channel,
-//     @JsonKey(name: 'assigned_to') String? assignedTo,
-//     @JsonKey(name: 'owning_team_id') int? owningTeamId,
-//     String? search,
-//     @Default(1) int page,
-//     @Default(30) int limit,
-//   }) = _ListConversationsParams;
-
-//   factory ListConversationsParams.fromJson(Map<String, dynamic> json) =>
-//       _$ListConversationsParamsFromJson(json);
-// }
-
-@freezed
-abstract class ListMessagesParams with _$ListMessagesParams {
-  const factory ListMessagesParams({
-    required int conversationId,
-    @Default(1) int page,
-    @Default(50) int limit,
-  }) = _ListMessagesParams;
-
-  factory ListMessagesParams.fromJson(Map<String, dynamic> json) =>
-      _$ListMessagesParamsFromJson(json);
-}
-
 @freezed
 abstract class SendReplyParams with _$SendReplyParams {
   const factory SendReplyParams({
-    required int conversationId,
+    required String conversationId,
     String? body,
-    @JsonKey(name: 'template_id') int? templateId,
+    @JsonKey(name: 'template_id') String? templateId,
+    @JsonKey(name: 'template_body_values') List<String>? templateBodyValues,
+    @JsonKey(name: 'template_params') Map<String, dynamic>? templateParams,
     @JsonKey(name: 'content_type') @Default('text') String contentType,
   }) = _SendReplyParams;
 
@@ -61,8 +35,9 @@ abstract class StartConversationParams with _$StartConversationParams {
 @freezed
 abstract class AssignConversationParams with _$AssignConversationParams {
   const factory AssignConversationParams({
-    @JsonKey(name: 'assigned_to') int? assignedTo,
-    @JsonKey(name: 'owning_team_id') int? owningTeamId,
+    @JsonKey(name: 'assigned_to') String? assignedTo,
+    @JsonKey(name: 'owning_team_id') String? owningTeamId,
+    @JsonKey(name: 'expected_assignee_id') String? expectedAssigneeId,
   }) = _AssignConversationParams;
 
   factory AssignConversationParams.fromJson(Map<String, dynamic> json) =>

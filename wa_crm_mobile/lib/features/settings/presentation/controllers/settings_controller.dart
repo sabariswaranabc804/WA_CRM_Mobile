@@ -41,7 +41,7 @@ class SettingsState {
 class SettingsNotifier extends Notifier<SettingsState> {
   @override
   SettingsState build() {
-    loadSettings();
+    // loadSettings();
     return const SettingsState();
   }
 
