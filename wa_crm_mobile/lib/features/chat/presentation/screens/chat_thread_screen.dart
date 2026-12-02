@@ -14,6 +14,7 @@ import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_contact_info_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_template_send_sheet.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/widgets/voice_recorder_bar.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class ChatThreadScreen extends ConsumerStatefulWidget {
@@ -31,6 +32,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   final ImagePicker _imagePicker = ImagePicker();
 
   bool _didInitialScroll = false;
+  bool _isScrolledUp = false;
+  bool _isRecordingAudio = false;
+  int _unreadBelow = 0;
 
   @override
   void initState() {
@@ -46,11 +50,20 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    // Load older messages when scrolled near top (ascending chronological order).
-    if (_scrollController.position.pixels <= 120) {
+    final pos = _scrollController.position;
+
+    if (pos.pixels <= 120) {
       ref
           .read(chatThreadControllerProvider(widget.conversation.id).notifier)
           .loadOlderMessages();
+    }
+
+    final scrolledUp = (pos.maxScrollExtent - pos.pixels) > 140;
+    if (scrolledUp != _isScrolledUp) {
+      setState(() {
+        _isScrolledUp = scrolledUp;
+        if (!scrolledUp) _unreadBelow = 0;
+      });
     }
   }
 
@@ -66,6 +79,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         );
       } else {
         _scrollController.jumpTo(maxExtent);
+      }
+      if (mounted && _unreadBelow > 0) {
+        setState(() => _unreadBelow = 0);
       }
     });
   }
@@ -92,7 +108,6 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         controller.clearError();
       }
 
-      // Initial load finished -> jump straight to bottom (latest message).
       if (!_didInitialScroll && !next.isLoading && next.entries.isNotEmpty) {
         _didInitialScroll = true;
         _scrollToBottom(animate: false);
@@ -100,8 +115,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           next.entries.length > previous.entries.length &&
           !next.isLoadingOlder &&
           !previous.isLoadingOlder) {
-        // New message appended at bottom.
-        _scrollToBottom();
+        final added = next.entries.length - previous.entries.length;
+        final latest = next.entries.last;
+        if (_isScrolledUp && !latest.isOutbound) {
+          setState(() => _unreadBelow += added);
+        } else {
+          _scrollToBottom();
+        }
       }
     });
 
@@ -111,12 +131,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         : (conv.contactPhone?.trim().isNotEmpty == true
             ? conv.contactPhone!
             : 'Unknown');
-    final avatarSeed =
-        int.tryParse(conv.contactId) ?? conv.contactName?.hashCode ?? conv.id.hashCode;
+    final avatarSeed = int.tryParse(conv.contactId) ??
+        conv.contactName?.hashCode ??
+        conv.id.hashCode;
 
     final isSessionClosed = conv.sessionWindow?.state == 'closed' ||
         (conv.sessionWindow == null && !conv.withinSessionWindow);
     final secondsRemaining = conv.sessionWindow?.secondsRemaining ?? 0;
+    final accent = AppColors.accent(context);
 
     return Scaffold(
       backgroundColor: AppColors.chatBackground(context),
@@ -173,13 +195,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             child: Center(child: AppBadge.status(conv.status)),
           ),
           IconButton(
-            tooltip: 'Contact info & tags',
+            tooltip: 'Contact info & shared docs',
             icon: const Icon(Icons.info_outline_rounded),
             onPressed: () => _openContactInfo(conv),
           ),
           IconButton(
-            tooltip: 'Refresh thread',
-            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Sync thread',
+            icon: const Icon(Icons.sync_rounded),
             onPressed: () => controller.loadThread(refresh: true),
           ),
         ],
@@ -188,7 +210,38 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         children: [
           if (isSessionClosed) _buildSessionClosedBanner(context, controller),
           Expanded(
-            child: _buildThreadList(context, threadState, controller),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: _buildThreadList(context, threadState, controller),
+                ),
+                if (_isScrolledUp)
+                  Positioned(
+                    right: AppSpacing.md,
+                    bottom: AppSpacing.md,
+                    child: FloatingActionButton.small(
+                      heroTag: 'scroll_bottom',
+                      backgroundColor: AppColors.surface(context),
+                      foregroundColor: accent,
+                      elevation: 3,
+                      onPressed: () => _scrollToBottom(),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(Icons.keyboard_double_arrow_down_rounded),
+                          if (_unreadBelow > 0)
+                            Positioned(
+                              top: -12,
+                              right: -10,
+                              child: AppCountBadge(count: _unreadBelow),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
           _buildComposer(context, threadState, controller, isSessionClosed),
         ],
@@ -207,7 +260,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      color: isDark ? AppColors.warning900.withValues(alpha: 0.35) : AppColors.warning50,
+      color: isDark
+          ? AppColors.warning900.withValues(alpha: 0.35)
+          : AppColors.warning50,
       child: Row(
         children: [
           const Icon(
@@ -265,11 +320,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       return const AppEmptyState(
         icon: Icons.chat_outlined,
         title: 'No messages yet',
-        message: 'Send a message or template to start this conversation.',
+        message: 'Send a message, voice note, or template to start chatting.',
       );
     }
 
-    // Lookup map for quoted reply context matching (provider_message_id -> entry).
     final byProviderId = <String, ChatThreadEntry>{
       for (final e in state.entries)
         if (e.providerMessageId != null && e.providerMessageId!.isNotEmpty)
@@ -303,6 +357,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           final prevEntry = entryIdx > 0 ? state.entries[entryIdx - 1] : null;
 
           final showDayDivider = _shouldShowDayDivider(prevEntry, entry);
+          final isFirstInGroup = showDayDivider ||
+              prevEntry == null ||
+              prevEntry.isNote != entry.isNote ||
+              prevEntry.isOutbound != entry.isOutbound;
+
           final quotedId = entry.quotedProviderMessageId;
           final quotedEntry = quotedId != null ? byProviderId[quotedId] : null;
           final canAssign = can(ref, 'inbox.assign');
@@ -321,6 +380,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               ChatMessageBubble(
                 entry: entry,
                 quotedEntry: quotedEntry,
+                isFirstInGroup: isFirstInGroup,
                 onRetry: entry.hasFailed
                     ? () => controller.retryFailedEntry(entry)
                     : null,
@@ -363,11 +423,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.gray800 : Colors.white.withValues(alpha: 0.9),
+            color:
+                isDark ? AppColors.gray800 : Colors.white.withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(AppRadius.pill),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 2,
               ),
             ],
@@ -396,6 +457,37 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final isNote = state.isNoteMode;
     final disableFreeText = isSessionClosed && !isNote;
 
+    if (_isRecordingAudio && !isNote && !disableFreeText) {
+      return SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.surface(context),
+            border: Border(top: BorderSide(color: AppColors.border(context))),
+          ),
+          child: VoiceRecorderBar(
+            onCancel: () {
+              if (mounted) setState(() => _isRecordingAudio = false);
+            },
+            onError: (err) {
+              if (mounted) showAppSnack(context, err, isError: true);
+            },
+            onRecorded: (path) async {
+              if (mounted) setState(() => _isRecordingAudio = false);
+              await controller.sendMedia(
+                filePath: path,
+                contentType: 'audio',
+              );
+            },
+          ),
+        ),
+      );
+    }
+
     return SafeArea(
       top: false,
       child: Container(
@@ -407,39 +499,29 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           color: isNote ? AppColors.noteBg(context) : AppColors.surface(context),
           border: Border(
             top: BorderSide(
-              color: isNote ? AppColors.noteBorder(context) : AppColors.border(context),
+              color: isNote
+                  ? AppColors.noteBorder(context)
+                  : AppColors.border(context),
             ),
           ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            // Internal Note toggle
             IconButton(
               tooltip: isNote ? 'Switch to Reply' : 'Switch to Internal Note',
               icon: Icon(
                 isNote ? Icons.edit_note_rounded : Icons.sticky_note_2_outlined,
-                color: isNote ? AppColors.noteText(context) : AppColors.subtitle(context),
+                color: isNote
+                    ? AppColors.noteText(context)
+                    : AppColors.subtitle(context),
               ),
               onPressed: controller.toggleNoteMode,
             ),
 
-            // Attachment & Template Picker
-            if (!isNote)
-              IconButton(
-                tooltip: 'Attach or Template',
-                icon: Icon(
-                  Icons.add_circle_outline_rounded,
-                  color: accent,
-                ),
-                onPressed: () =>
-                    _showAttachmentOptions(context, controller, isSessionClosed),
-              ),
-
-            // Input Field
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                padding: const EdgeInsets.only(left: AppSpacing.md, right: 4),
                 decoration: BoxDecoration(
                   color: isDark ? AppColors.gray950 : AppColors.slate100,
                   borderRadius: BorderRadius.circular(24),
@@ -449,68 +531,143 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                         : AppColors.border(context),
                   ),
                 ),
-                child: TextField(
-                  controller: _composerController,
-                  enabled: !disableFreeText,
-                  textCapitalization: TextCapitalization.sentences,
-                  keyboardType: TextInputType.multiline,
-                  maxLines: 4,
-                  minLines: 1,
-                  decoration: InputDecoration(
-                    hintText: isNote
-                        ? 'Add internal team note...'
-                        : (disableFreeText
-                            ? '24h window closed — use Template'
-                            : 'Message'),
-                    hintStyle: TextStyle(
-                      fontSize: 14.5,
-                      color: AppColors.subtitle(context),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _composerController,
+                        enabled: !disableFreeText,
+                        textCapitalization: TextCapitalization.sentences,
+                        keyboardType: TextInputType.multiline,
+                        maxLines: 4,
+                        minLines: 1,
+                        decoration: InputDecoration(
+                          hintText: isNote
+                              ? 'Add internal team note...'
+                              : (disableFreeText
+                                  ? '24h window closed — use Template'
+                                  : 'Message'),
+                          hintStyle: TextStyle(
+                            fontSize: 14.5,
+                            color: AppColors.subtitle(context),
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
                     ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
+                    if (!isNote) ...[
+                      IconButton(
+                        tooltip: 'Attach file or template',
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          Icons.attach_file_rounded,
+                          color: AppColors.subtitle(context),
+                          size: 21,
+                        ),
+                        onPressed: () => _showAttachmentOptions(
+                          context,
+                          controller,
+                          isSessionClosed,
+                        ),
+                      ),
+                      if (!isSessionClosed)
+                        IconButton(
+                          tooltip: 'Camera',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            Icons.camera_alt_outlined,
+                            color: AppColors.subtitle(context),
+                            size: 21,
+                          ),
+                          onPressed: () =>
+                              _pickImage(ImageSource.camera, controller),
+                        ),
+                    ],
+                  ],
                 ),
               ),
             ),
 
             const SizedBox(width: 6),
 
-            // Send Button
-            IconButton.filled(
-              tooltip: isNote ? 'Save Note' : 'Send',
-              style: IconButton.styleFrom(
-                backgroundColor: isNote ? AppColors.warning : accent,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(44, 44),
-              ),
-              icon: state.isSending
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Icon(
-                      isNote ? Icons.check_rounded : Icons.send_rounded,
-                      size: 20,
+            // WhatsApp Mic <-> Send Animated Action Button
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _composerController,
+              builder: (context, value, _) {
+                final hasText = value.text.trim().isNotEmpty;
+                final showMic = !hasText && !isNote && !disableFreeText;
+
+                return GestureDetector(
+                  onLongPress: (showMic && !state.isSending)
+                      ? () => setState(() => _isRecordingAudio = true)
+                      : null,
+                  child: IconButton.filled(
+                    tooltip: showMic
+                        ? 'Record voice note'
+                        : (disableFreeText
+                            ? 'Send template'
+                            : (isNote ? 'Save Note' : 'Send')),
+                    style: IconButton.styleFrom(
+                      backgroundColor: isNote ? AppColors.warning : accent,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(46, 46),
                     ),
-              onPressed: state.isSending
-                  ? null
-                  : () {
-                      if (disableFreeText) {
-                        _openTemplatePicker(controller);
-                        return;
-                      }
-                      final text = _composerController.text;
-                      if (text.trim().isEmpty) return;
-                      _composerController.clear();
-                      controller.sendTextOrNote(text);
-                    },
+                    icon: state.isSending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 160),
+                            transitionBuilder: (child, anim) =>
+                                ScaleTransition(scale: anim, child: child),
+                            child: Icon(
+                              disableFreeText
+                                  ? Icons.bookmark_added_rounded
+                                  : (isNote
+                                      ? Icons.check_rounded
+                                      : (showMic
+                                          ? Icons.mic_rounded
+                                          : Icons.send_rounded)),
+                              key: ValueKey<String>(
+                                disableFreeText
+                                    ? 'tpl'
+                                    : (isNote
+                                        ? 'note'
+                                        : (showMic ? 'mic' : 'send')),
+                              ),
+                              size: 21,
+                            ),
+                          ),
+                    onPressed: state.isSending
+                        ? null
+                        : () {
+                            if (disableFreeText) {
+                              _openTemplatePicker(controller);
+                              return;
+                            }
+                            if (showMic) {
+                              setState(() => _isRecordingAudio = true);
+                              return;
+                            }
+                            final text = _composerController.text;
+                            if (text.trim().isEmpty) return;
+                            _composerController.clear();
+                            controller.sendTextOrNote(text);
+                          },
+                  ),
+                );
+              },
             ),
           ],
         ),
@@ -526,81 +683,96 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final accent = AppColors.accent(context);
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: AppColors.surface(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
       builder: (sheetCtx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: accent.withValues(alpha: 0.14),
-                  child: Icon(Icons.bookmark_added_rounded, color: accent),
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.border(sheetCtx),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                title: const Text('Send WhatsApp Template'),
-                subtitle: const Text('Approved templates (works anytime)'),
-                onTap: () {
-                  Navigator.of(sheetCtx).pop();
-                  _openTemplatePicker(controller);
-                },
               ),
-              if (!isSessionClosed) ...[
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.info.withValues(alpha: 0.14),
-                    child: const Icon(Icons.photo_library_rounded, color: AppColors.info),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 3,
+                mainAxisSpacing: AppSpacing.md,
+                crossAxisSpacing: AppSpacing.md,
+                childAspectRatio: 1.05,
+                children: [
+                  _AttachmentTile(
+                    icon: Icons.bookmark_added_rounded,
+                    label: 'Template',
+                    color: accent,
+                    onTap: () {
+                      Navigator.of(sheetCtx).pop();
+                      _openTemplatePicker(controller);
+                    },
                   ),
-                  title: const Text('Photo from Gallery'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    _pickImage(ImageSource.gallery, controller);
-                  },
-                ),
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.secondary.withValues(alpha: 0.14),
-                    child: const Icon(Icons.camera_alt_rounded, color: AppColors.secondary),
-                  ),
-                  title: const Text('Camera'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    _pickImage(ImageSource.camera, controller);
-                  },
-                ),
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.warning.withValues(alpha: 0.14),
-                    child: const Icon(Icons.insert_drive_file_rounded, color: AppColors.warning),
-                  ),
-                  title: const Text('Document (PDF, DOC, XLS)'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    _pickDocument(controller);
-                  },
-                ),
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: accent.withValues(alpha: 0.14),
-                    child: Icon(Icons.videocam_rounded, color: accent),
-                  ),
-                  title: const Text('Video from Gallery'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    _pickVideo(controller);
-                  },
-                ),
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.danger.withValues(alpha: 0.14),
-                    child: const Icon(Icons.audiotrack_rounded, color: AppColors.danger),
-                  ),
-                  title: const Text('Audio File'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    _pickAudio(controller);
-                  },
-                ),
-              ],
+                  if (!isSessionClosed) ...[
+                    _AttachmentTile(
+                      icon: Icons.insert_drive_file_rounded,
+                      label: 'Document',
+                      color: const Color(0xFF7F66FF),
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        _pickDocument(controller);
+                      },
+                    ),
+                    _AttachmentTile(
+                      icon: Icons.camera_alt_rounded,
+                      label: 'Camera',
+                      color: AppColors.danger,
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        _pickImage(ImageSource.camera, controller);
+                      },
+                    ),
+                    _AttachmentTile(
+                      icon: Icons.photo_library_rounded,
+                      label: 'Gallery',
+                      color: const Color(0xFFAC44CF),
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        _pickImage(ImageSource.gallery, controller);
+                      },
+                    ),
+                    _AttachmentTile(
+                      icon: Icons.videocam_rounded,
+                      label: 'Video',
+                      color: AppColors.info,
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        _pickVideo(controller);
+                      },
+                    ),
+                    _AttachmentTile(
+                      icon: Icons.headphones_rounded,
+                      label: 'Audio',
+                      color: AppColors.warning,
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        _pickAudio(controller);
+                      },
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
@@ -639,25 +811,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     String noteId,
     ChatThreadController controller,
   ) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Internal Note'),
-        content: const Text('Are you sure you want to delete this note?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirm = await showConfirmDialog(
+      context,
+      title: 'Delete Internal Note',
+      message: 'Are you sure you want to delete this note?',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
-    if (confirm == true && mounted) {
+    if (confirm && mounted) {
       final ok = await controller.deleteNote(noteId);
       if (ok && mounted) {
         showAppSnack(context, 'Internal note deleted');
@@ -713,5 +874,53 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final path = file?.path;
     if (path == null || !mounted) return;
     await controller.sendMedia(filePath: path, contentType: 'audio');
+  }
+}
+
+class _AttachmentTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _AttachmentTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.3),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: Colors.white, size: 25),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
   }
 }

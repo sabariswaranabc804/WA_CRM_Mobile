@@ -44,7 +44,7 @@ _ChatConversationDataItem _$ChatConversationDataItemFromJson(
   assignedTo: _nullableStringFromJson(json['assigned_to']),
   lastMessageAt: json['last_message_at'] as String?,
   lastCustomerMessageAt: json['last_customer_message_at'] as String?,
-  unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
+  unreadCount: json['unread_count'] == null ? 0 : asInt(json['unread_count']),
   createdAt: json['created_at'] as String?,
   updatedAt: json['updated_at'] as String?,
   owningTeamId: _nullableStringFromJson(json['owning_team_id']),
@@ -64,7 +64,9 @@ _ChatConversationDataItem _$ChatConversationDataItemFromJson(
   lastMessageBody: json['last_message_body'] as String?,
   lastMessageContentType: json['last_message_content_type'] as String?,
   lastMessageDirection: json['last_message_direction'] as String?,
-  messageCount: (json['message_count'] as num?)?.toInt() ?? 0,
+  messageCount: json['message_count'] == null
+      ? 0
+      : asInt(json['message_count']),
   responseMode: json['response_mode'] as String?,
   handoffReason: json['handoff_reason'] as String?,
   handoffAt: json['handoff_at'] as String?,

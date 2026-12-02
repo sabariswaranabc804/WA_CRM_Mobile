@@ -18,27 +18,34 @@ class ChatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final parsedDate = conversation.lastMessageAt != null
-        ? DateTime.tryParse(conversation.lastMessageAt!)
+        ? DateTime.tryParse(conversation.lastMessageAt!)?.toLocal()
         : null;
     final timeStr = chatListTimestamp(parsedDate);
 
     final hasUnread = conversation.unreadCount > 0;
     final isClosed = conversation.status.toLowerCase() == 'closed';
+    final isOutbound =
+        conversation.lastMessageDirection?.toLowerCase() == 'outbound';
+    final contentType =
+        conversation.lastMessageContentType?.toLowerCase() ?? 'text';
+    final accent = AppColors.accent(context);
+    final subtitleColor = AppColors.subtitle(context);
+
     final contactDisplayName = conversation.contactName?.trim().isNotEmpty == true
         ? conversation.contactName!
         : (conversation.contactPhone?.trim().isNotEmpty == true
             ? conversation.contactPhone!
             : 'Unknown');
 
-    final messageSnippet = conversation.lastMessageBody?.trim().isNotEmpty == true
-        ? conversation.lastMessageBody!.replaceAll('\n', ' ')
-        : (conversation.lastMessageContentType == 'template'
-            ? 'Template message'
-            : 'No messages yet');
+    final messageSnippet = _buildSnippet(conversation, contentType);
+    final mediaIcon = _mediaTypeIcon(contentType);
 
     final avatarSeed = int.tryParse(conversation.contactId) ??
         conversation.contactName?.hashCode ??
         conversation.id.hashCode;
+
+    final isSessionOpen = conversation.sessionWindow?.state == 'open' ||
+        (conversation.sessionWindow == null && conversation.withinSessionWindow);
 
     return InkWell(
       onTap: onTap,
@@ -50,10 +57,31 @@ class ChatTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            AppAvatar(
-              name: contactDisplayName,
-              id: avatarSeed,
-              radius: 25,
+            Stack(
+              children: [
+                AppAvatar(
+                  name: contactDisplayName,
+                  id: avatarSeed,
+                  radius: 26,
+                ),
+                if (isSessionOpen)
+                  Positioned(
+                    right: 1,
+                    bottom: 1,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.surface(context),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -70,7 +98,8 @@ class ChatTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontWeight:
+                                hasUnread ? FontWeight.w700 : FontWeight.w600,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
@@ -82,12 +111,9 @@ class ChatTile extends StatelessWidget {
                             timeStr,
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: hasUnread
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                              color: hasUnread
-                                  ? AppColors.accent(context)
-                                  : AppColors.subtitle(context),
+                              fontWeight:
+                                  hasUnread ? FontWeight.w700 : FontWeight.normal,
+                              color: hasUnread ? accent : subtitleColor,
                             ),
                           ),
                         ),
@@ -96,6 +122,22 @@ class ChatTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
+                      if (isOutbound && !hasUnread) ...[
+                        Icon(
+                          Icons.done_all_rounded,
+                          size: 15,
+                          color: AppColors.tick,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      if (mediaIcon != null) ...[
+                        Icon(
+                          mediaIcon,
+                          size: 15,
+                          color: hasUnread ? accent : subtitleColor,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       Expanded(
                         child: Text(
                           messageSnippet,
@@ -103,8 +145,14 @@ class ChatTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13.5,
-                            fontWeight: FontWeight.normal,
-                            color: AppColors.subtitle(context),
+                            fontWeight:
+                                hasUnread ? FontWeight.w600 : FontWeight.normal,
+                            color: hasUnread
+                                ? Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.85)
+                                : subtitleColor,
                           ),
                         ),
                       ),
@@ -113,7 +161,7 @@ class ChatTile extends StatelessWidget {
                         AppBadge.status('closed'),
                       ],
                       if (hasUnread) ...[
-                        const SizedBox(width: AppSpacing.xs),
+                        const SizedBox(width: AppSpacing.sm),
                         AppCountBadge(count: conversation.unreadCount),
                       ],
                     ],
@@ -125,5 +173,47 @@ class ChatTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _buildSnippet(ChatConversationDataItem c, String contentType) {
+    final body = c.lastMessageBody?.trim();
+    if (body != null && body.isNotEmpty) {
+      return body.replaceAll('\n', ' ');
+    }
+    switch (contentType) {
+      case 'image':
+        return 'Photo';
+      case 'audio':
+        return 'Voice message';
+      case 'video':
+        return 'Video';
+      case 'document':
+        return 'Document';
+      case 'template':
+        return 'Template message';
+      case 'location':
+        return 'Location';
+      default:
+        return 'No messages yet';
+    }
+  }
+
+  IconData? _mediaTypeIcon(String contentType) {
+    switch (contentType) {
+      case 'image':
+        return Icons.photo_camera_rounded;
+      case 'audio':
+        return Icons.mic_rounded;
+      case 'video':
+        return Icons.videocam_rounded;
+      case 'document':
+        return Icons.insert_drive_file_rounded;
+      case 'template':
+        return Icons.bookmark_added_rounded;
+      case 'location':
+        return Icons.location_on_rounded;
+      default:
+        return null;
+    }
   }
 }

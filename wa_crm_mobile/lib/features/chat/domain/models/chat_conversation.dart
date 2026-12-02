@@ -1,5 +1,6 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:wa_crm_mobile/core/utils/json_utils.dart';
 
 part 'chat_conversation.freezed.dart';
 part 'chat_conversation.g.dart';
@@ -49,7 +50,7 @@ abstract class ChatConversationDataItem
     @JsonKey(name: 'last_customer_message_at')
     String? lastCustomerMessageAt,
 
-    @JsonKey(name: 'unread_count')
+    @JsonKey(name: 'unread_count', fromJson: asInt)
     @Default(0) int unreadCount,
 
     @JsonKey(name: 'created_at')
@@ -106,7 +107,7 @@ abstract class ChatConversationDataItem
     @JsonKey(name: 'last_message_direction')
     String? lastMessageDirection,
 
-    @JsonKey(name: 'message_count')
+    @JsonKey(name: 'message_count', fromJson: asInt)
     @Default(0) int messageCount,
 
     @JsonKey(name: 'response_mode')

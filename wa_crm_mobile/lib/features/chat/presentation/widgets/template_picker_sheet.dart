@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
+import 'package:wa_crm_mobile/features/templates/data/templates_repository.dart';
+import 'package:wa_crm_mobile/features/templates/domain/models/template.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/widgets/whatsapp_template_preview.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class TemplatePickerSheet extends ConsumerStatefulWidget {
   const TemplatePickerSheet({super.key});
 
   @override
-  ConsumerState<TemplatePickerSheet> createState() => _TemplatePickerSheetState();
+  ConsumerState<TemplatePickerSheet> createState() =>
+      _TemplatePickerSheetState();
 }
 
 class _TemplatePickerSheetState extends ConsumerState<TemplatePickerSheet> {
-  List<Map<String, dynamic>> _templates = [];
+  List<MessageTemplate> _templates = [];
   bool _loading = true;
   String? _error;
+  String _search = '';
 
   @override
   void initState() {
@@ -31,31 +34,19 @@ class _TemplatePickerSheetState extends ConsumerState<TemplatePickerSheet> {
     });
 
     try {
-      final client = ref.read(apiClientProvider);
-      final response = await client.getApiConnection(url: ApiEndpoints.templates);
-
-      List<dynamic> rawList = [];
-      if (response is Map && response['data'] is List) {
-        rawList = response['data'] as List<dynamic>;
-      } else if (response is List) {
-        rawList = response;
-      }
-
-      final templates = rawList
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .where((t) => t['status'] == 'APPROVED' || t['status'] == 'approved')
-          .toList();
-
+      final items = await ref.read(templatesRepositoryProvider).listTemplates(
+            channel: 'whatsapp',
+            status: 'approved',
+          );
       if (!mounted) return;
       setState(() {
-        _templates = templates;
+        _templates = items.where((t) => t.isApproved).toList();
         _loading = false;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Unable to load WhatsApp templates.';
+        _error = 'Unable to load approved WhatsApp templates.';
         _loading = false;
       });
     }
@@ -63,69 +54,117 @@ class _TemplatePickerSheetState extends ConsumerState<TemplatePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AppColors.accent(context);
+    final filtered = _search.isEmpty
+        ? _templates
+        : _templates
+            .where((t) =>
+                t.name.toLowerCase().contains(_search) ||
+                t.bodyText.toLowerCase().contains(_search))
+            .toList();
+
     return AppDraggableSheet(
       title: 'Approved Templates',
       titleIcon: Icons.bookmark_added_rounded,
       builder: (context, scrollController) {
-        return AppAsyncListView<Map<String, dynamic>>(
-          controller: scrollController,
-          isLoading: _loading,
-          items: _templates,
-          error: _error,
-          onRetry: _loadTemplates,
-          emptyState: const AppEmptyState(
-            icon: Icons.bookmark_outline_rounded,
-            title: 'No Approved Templates',
-            message:
-                'Approved WhatsApp Cloud API templates will appear here to start a 24-hour window.',
-          ),
-          itemBuilder: (context, template, index) {
-            final id = int.tryParse(template['id'].toString()) ?? 0;
-            final name = template['name']?.toString() ?? 'Template';
-            final body = template['body']?.toString() ?? '';
-            final category = template['category']?.toString() ?? 'MARKETING';
-
-            return Card(
-              margin: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xs,
               ),
-              child: ListTile(
-                title: Row(
+              child: Container(
+                height: 42,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.gray800 : AppColors.slate100,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: AppColors.subtitle(context),
                     ),
-                    AppBadge(
-                      label: category,
-                      color: AppColors.secondary,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: TextField(
+                        onChanged: (v) =>
+                            setState(() => _search = v.trim().toLowerCase()),
+                        decoration: const InputDecoration(
+                          hintText: 'Search approved templates...',
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    body,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.subtitle(context),
-                    ),
-                  ),
-                ),
-                trailing:  Icon(
-                  Icons.send_rounded,
-                  color: AppColors.secondary500,
-                  size: 20,
-                ),
-                onTap: () => Navigator.of(context).pop(id),
               ),
-            );
-          },
+            ),
+            Expanded(
+              child: AppAsyncListView<MessageTemplate>(
+                controller: scrollController,
+                isLoading: _loading,
+                items: filtered,
+                error: _error,
+                onRetry: _loadTemplates,
+                emptyState: const AppEmptyState(
+                  icon: Icons.bookmark_outline_rounded,
+                  title: 'No Approved Templates',
+                  message:
+                      'Approved WhatsApp Cloud API templates will appear here.',
+                ),
+                itemBuilder: (context, template, index) {
+                  return AppCard(
+                    onTap: () => Navigator.of(context).pop(template.id),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.sm,
+                    ),
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                template.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                            ),
+                            if (template.category.isNotEmpty)
+                              AppBadge(
+                                label: template.category,
+                                color: accent,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        WhatsAppTemplatePreview(
+                          template: template,
+                          showMetaHeader: false,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         );
       },
     );

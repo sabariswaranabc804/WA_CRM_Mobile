@@ -1,9 +1,12 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
+import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/features/templates/data/templates_repository.dart';
+import 'package:wa_crm_mobile/features/templates/domain/models/template.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/widgets/whatsapp_template_preview.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class SelectedTemplateSendPayload {
@@ -37,17 +40,27 @@ class ChatTemplateSendSheet extends ConsumerStatefulWidget {
 }
 
 class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
-  List<Map<String, dynamic>> _templates = [];
+  static const _categories = <FilterOption>[
+    FilterOption(name: 'All', value: 'all'),
+    FilterOption(name: 'Marketing', value: 'MARKETING'),
+    FilterOption(name: 'Utility', value: 'UTILITY'),
+    FilterOption(name: 'Auth', value: 'AUTHENTICATION'),
+  ];
+
+  List<MessageTemplate> _templates = [];
   bool _loading = true;
+  bool _uploadingMedia = false;
   String? _error;
   String _search = '';
+  String _category = 'all';
 
-  Map<String, dynamic>? _selectedTemplate;
-  final List<TextEditingController> _varControllers = [];
+  MessageTemplate? _selectedTemplate;
+  final Map<int, TextEditingController> _varControllers = {};
   final TextEditingController _headerMediaUrlController =
       TextEditingController();
   final TextEditingController _headerFilenameController =
       TextEditingController();
+  final TextEditingController _headerSampleController = TextEditingController();
 
   @override
   void initState() {
@@ -57,11 +70,12 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
 
   @override
   void dispose() {
-    for (final c in _varControllers) {
+    for (final c in _varControllers.values) {
       c.dispose();
     }
     _headerMediaUrlController.dispose();
     _headerFilenameController.dispose();
+    _headerSampleController.dispose();
     super.dispose();
   }
 
@@ -72,396 +86,421 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
     });
 
     try {
-      final client = ref.read(apiClientProvider);
-      final response = await client.getApiConnection(
-        url: ApiEndpoints.templates,
-        queryParameters: {'channel': 'whatsapp', 'status': 'approved'},
-      );
-
-      List<dynamic> rawList = [];
-      if (response is Map && response['data'] is List) {
-        rawList = response['data'] as List<dynamic>;
-      } else if (response is List) {
-        rawList = response;
-      }
-
-      final templates = rawList
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .where((t) {
-            final status = t['status']?.toString().toUpperCase();
-            return status == 'APPROVED';
-          })
-          .toList();
-
+      final items = await ref.read(templatesRepositoryProvider).listTemplates(
+            channel: 'whatsapp',
+            status: 'approved',
+          );
       if (!mounted) return;
       setState(() {
-        _templates = templates;
+        _templates = items.where((t) => t.isApproved).toList();
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Unable to load approved templates.';
+        _error = e is ApiException
+            ? e.message
+            : 'Unable to load approved WhatsApp templates.';
         _loading = false;
       });
     }
   }
 
-  void _selectTemplate(Map<String, dynamic> tpl) {
-    for (final c in _varControllers) {
+  void _selectTemplate(MessageTemplate tpl) {
+    for (final c in _varControllers.values) {
       c.dispose();
     }
     _varControllers.clear();
     _headerMediaUrlController.clear();
     _headerFilenameController.clear();
+    _headerSampleController.text = tpl.headerSample ?? '';
 
-    final body = tpl['body']?.toString() ?? '';
-    final matches = RegExp(r'\{\{(\d+)\}\}').allMatches(body);
-    final maxVar = matches.fold<int>(0, (prev, m) {
-      final numVal = int.tryParse(m.group(1) ?? '0') ?? 0;
-      return numVal > prev ? numVal : prev;
-    });
-
-    final sampleVars = tpl['variables'];
-    for (int i = 0; i < maxVar; i++) {
-      String sample = '';
-      if (sampleVars is List && i < sampleVars.length) {
-        final v = sampleVars[i];
-        if (v is Map && v['sample'] != null) {
-          sample = v['sample'].toString();
-        }
-      }
-      _varControllers.add(TextEditingController(text: sample));
+    final indices = tpl.bodyVariableIndices;
+    for (var i = 0; i < indices.length; i++) {
+      final idx = indices[i];
+      final sample = i < tpl.variables.length ? (tpl.variables[i].sample ?? '') : '';
+      _varControllers[idx] = TextEditingController(text: sample);
     }
 
-    setState(() {
-      _selectedTemplate = tpl;
-    });
+    setState(() => _selectedTemplate = tpl);
   }
 
-  String _renderPreview(String rawBody) {
-    var result = rawBody;
-    for (int i = 0; i < _varControllers.length; i++) {
-      final value = _varControllers[i].text.trim();
+  String _renderPreview(MessageTemplate tpl) {
+    var result = tpl.bodyText;
+    for (final idx in tpl.bodyVariableIndices) {
+      final val = _varControllers[idx]?.text.trim() ?? '';
       result = result.replaceAll(
-        '{{${i + 1}}}',
-        value.isNotEmpty ? value : '{{${i + 1}}}',
+        '{{$idx}}',
+        val.isNotEmpty ? val : '{{$idx}}',
       );
     }
     return result;
+  }
+
+  MessageTemplate _buildLivePreviewTemplate(MessageTemplate tpl) {
+    final indices = tpl.bodyVariableIndices;
+    final liveVars = List<TemplateVariable>.generate(indices.length, (i) {
+      final idx = indices[i];
+      final existing =
+          i < tpl.variables.length ? tpl.variables[i].name : 'var_$idx';
+      final entered = _varControllers[idx]?.text.trim();
+      return TemplateVariable(
+        name: existing,
+        type: 'text',
+        sample: (entered != null && entered.isNotEmpty) ? entered : null,
+      );
+    });
+
+    final customMedia = _headerMediaUrlController.text.trim();
+    final customHeaderSample = _headerSampleController.text.trim();
+
+    return tpl.copyWith(
+      variables: liveVars,
+      headerSample:
+          customHeaderSample.isNotEmpty ? customHeaderSample : tpl.headerSample,
+      headerMediaUrl:
+          customMedia.isNotEmpty ? customMedia : tpl.headerMediaUrl,
+    );
+  }
+
+  Future<void> _uploadHeaderMedia(String headerType) async {
+    final exts = switch (headerType) {
+      'IMAGE' => ['jpg', 'jpeg', 'png'],
+      'VIDEO' => ['mp4', '3gp'],
+      'DOCUMENT' => ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'],
+      _ => <String>[],
+    };
+
+    final picked = await FilePicker.pickFile(
+      type: exts.isEmpty ? FileType.any : FileType.custom,
+      allowedExtensions: exts.isEmpty ? null : exts,
+    );
+    if (picked == null || picked.path == null || picked.path!.isEmpty || !mounted) {
+      return;
+    }
+
+    setState(() => _uploadingMedia = true);
+    try {
+      final res =
+          await ref.read(templatesRepositoryProvider).uploadHeaderMedia(
+                headerType: headerType,
+                fileName: picked.name,
+                filePath: picked.path,
+              );
+      if (!mounted) return;
+      _headerMediaUrlController.text = res.url;
+      if (headerType == 'DOCUMENT' &&
+          _headerFilenameController.text.trim().isEmpty) {
+        _headerFilenameController.text = res.fileName ?? picked.name;
+      }
+      setState(() => _uploadingMedia = false);
+      showAppSnack(context, 'Header media uploaded');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploadingMedia = false);
+      showAppSnack(
+        context,
+        e is ApiException ? e.message : 'Upload failed',
+        isError: true,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final tpl = _selectedTemplate;
     return AppDraggableSheet(
-      title: tpl == null ? 'Approved Templates' : 'Preview & Send Template',
+      title: tpl == null ? 'Approved WhatsApp Templates' : 'Preview & Send Template',
       titleIcon: Icons.bookmark_added_rounded,
       builder: (context, scrollController) {
         if (tpl != null) {
-          return _buildTemplateConfigureView(context, scrollController, tpl);
+          return _buildConfigureView(context, scrollController, tpl);
         }
-
-        final filtered = _search.isEmpty
-            ? _templates
-            : _templates.where((t) {
-                final name = t['name']?.toString().toLowerCase() ?? '';
-                final body = t['body']?.toString().toLowerCase() ?? '';
-                return name.contains(_search) || body.contains(_search);
-              }).toList();
-
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.xs,
-              ),
-              child: TextField(
-                onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
-                decoration: InputDecoration(
-                  hintText: 'Search templates...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: AppAsyncListView<Map<String, dynamic>>(
-                controller: scrollController,
-                isLoading: _loading,
-                items: filtered,
-                error: _error,
-                onRetry: _loadTemplates,
-                emptyState: const AppEmptyState(
-                  icon: Icons.bookmark_outline_rounded,
-                  title: 'No Approved Templates',
-                  message:
-                      'Approved WhatsApp templates will appear here so you can re-open a 24h window.',
-                ),
-                itemBuilder: (context, item, index) {
-                  final name = item['name']?.toString() ?? 'Template';
-                  final body = item['body']?.toString() ?? '';
-                  final category = item['category']?.toString() ?? 'MARKETING';
-                  final lang = item['language']?.toString() ?? 'en';
-                  final headerType = item['header_type']?.toString().toUpperCase();
-
-                  return Card(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: ListTile(
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              name,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          AppBadge(
-                            label: category,
-                            color: AppColors.accent(context),
-                          ),
-                        ],
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Text(
-                                lang.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.subtitle(context),
-                                ),
-                              ),
-                              if (headerType != null &&
-                                  headerType.isNotEmpty &&
-                                  headerType != 'NONE') ...[
-                                const SizedBox(width: 8),
-                                Text(
-                                  '• $headerType header',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.accent(context),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            body,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.subtitle(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.accent(context),
-                      ),
-                      onTap: () => _selectTemplate(item),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        );
+        return _buildPickerView(context, scrollController);
       },
     );
   }
 
-  Widget _buildTemplateConfigureView(
+  Widget _buildPickerView(
     BuildContext context,
     ScrollController scrollController,
-    Map<String, dynamic> tpl,
   ) {
-    final body = tpl['body']?.toString() ?? '';
-    final headerType = tpl['header_type']?.toString().toUpperCase();
-    final headerText = tpl['header_text']?.toString();
-    final footerText = tpl['footer_text']?.toString();
-    final sampleHeaderUrl = tpl['header_media_url']?.toString();
-    final buttons = tpl['buttons'] is List ? tpl['buttons'] as List : const [];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AppColors.accent(context);
+    final filtered = _templates.where((t) {
+      if (_category != 'all' &&
+          t.category.toUpperCase() != _category.toUpperCase()) {
+        return false;
+      }
+      if (_search.isEmpty) return true;
+      return t.name.toLowerCase().contains(_search) ||
+          t.bodyText.toLowerCase().contains(_search) ||
+          t.headerText.toLowerCase().contains(_search);
+    }).toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.xs,
+          ),
+          child: Container(
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.gray800 : AppColors.slate100,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.search_rounded,
+                  size: 20,
+                  color: AppColors.subtitle(context),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: TextField(
+                    onChanged: (v) =>
+                        setState(() => _search = v.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      hintText: 'Search approved templates...',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        AppFilterBar(
+          options: _categories,
+          selected: _category,
+          onSelected: (cat) => setState(() => _category = cat),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Expanded(
+          child: AppAsyncListView<MessageTemplate>(
+            controller: scrollController,
+            isLoading: _loading,
+            items: filtered,
+            error: _error,
+            onRetry: _loadTemplates,
+            emptyState: const AppEmptyState(
+              icon: Icons.bookmark_outline_rounded,
+              title: 'No Approved Templates',
+              message:
+                  'Approved WhatsApp templates will appear here to message contacts anytime.',
+            ),
+            itemBuilder: (context, item, index) {
+              final headerType = item.effectiveHeaderType;
+              final varCount = item.parameterCount;
+              return AppCard(
+                onTap: () => _selectTemplate(item),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xs,
+                ),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                          child: Icon(
+                            Icons.chat_rounded,
+                            size: 17,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              Text(
+                                [
+                                  item.language.toUpperCase(),
+                                  if (item.category.isNotEmpty)
+                                    item.category.toUpperCase(),
+                                  if (headerType != null) '$headerType header',
+                                  if (varCount > 0) '$varCount params',
+                                ].join(' • '),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.subtitle(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: accent,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: AppColors.bubbleOut(context).withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Text(
+                        item.renderedBodyPreview.isNotEmpty
+                            ? item.renderedBodyPreview
+                            : '(Empty template body)',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConfigureView(
+    BuildContext context,
+    ScrollController scrollController,
+    MessageTemplate tpl,
+  ) {
+    final headerType = tpl.effectiveHeaderType;
     final isMediaHeader = headerType == 'IMAGE' ||
         headerType == 'DOCUMENT' ||
         headerType == 'VIDEO';
-
-    final effectiveHeaderUrl = _headerMediaUrlController.text.trim().isNotEmpty
-        ? _headerMediaUrlController.text.trim()
-        : sampleHeaderUrl;
+    final indices = tpl.bodyVariableIndices;
+    final sampleHeaderUrl = tpl.headerMediaUrl;
+    final livePreviewTpl = _buildLivePreviewTemplate(tpl);
 
     return ListView(
       controller: scrollController,
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _selectedTemplate = null),
-            icon: const Icon(Icons.arrow_back_rounded, size: 18),
-            label: const Text('Back to templates'),
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton.icon(
+              onPressed: () => setState(() => _selectedTemplate = null),
+              icon: const Icon(Icons.arrow_back_rounded, size: 18),
+              label: const Text('All Templates'),
+            ),
+            if (tpl.category.isNotEmpty) AppBadge(label: tpl.category),
+          ],
         ),
         const SizedBox(height: AppSpacing.xs),
 
-        // Live WhatsApp Bubble Preview
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.bubbleOut(context),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border(context)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (isMediaHeader)
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        headerType == 'IMAGE'
-                            ? Icons.image_rounded
-                            : (headerType == 'VIDEO'
-                                ? Icons.videocam_rounded
-                                : Icons.description_rounded),
-                        size: 20,
-                        color: AppColors.accent(context),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          effectiveHeaderUrl != null &&
-                                  effectiveHeaderUrl.isNotEmpty
-                              ? '${headerType!} Header Attached'
-                              : '${headerType!} Header (uses sample if blank)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (headerText != null && headerText.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    headerText,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              Text(
-                _renderPreview(body),
-                style: const TextStyle(fontSize: 14, height: 1.4),
-              ),
-              if (footerText != null && footerText.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    footerText,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.subtitle(context),
-                    ),
-                  ),
-                ),
-              if (buttons.isNotEmpty) ...[
-                const Divider(height: 16),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: buttons.whereType<Map>().map((b) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        border: Border.all(color: AppColors.accent(context)),
-                      ),
-                      child: Text(
-                        b['text']?.toString() ?? 'Button',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.accent(context),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ],
-          ),
+        // Authentic WhatsApp Live Preview Card
+        WhatsAppTemplatePreview(
+          template: livePreviewTpl,
+          initiallyExpandedParams: false,
         ),
 
         const SizedBox(height: AppSpacing.lg),
 
-        // Body Variables {{1}}..{{n}}
-        for (int i = 0; i < _varControllers.length; i++) ...[
+        if (tpl.headerHasVariable) ...[
           TextField(
-            controller: _varControllers[i],
+            controller: _headerSampleController,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: 'Body {{${i + 1}}}',
-              hintText: 'Enter value for {{${i + 1}}}',
+            decoration: const InputDecoration(
+              labelText: 'Header {{1}} Value',
+              hintText: 'Enter header variable text',
             ),
           ),
           const SizedBox(height: AppSpacing.md),
         ],
 
-        // Optional Header Media URL + Filename Inputs
-        if (isMediaHeader) ...[
-          TextField(
-            controller: _headerMediaUrlController,
-            onChanged: (_) => setState(() {}),
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(
-              labelText: headerType == 'IMAGE'
-                  ? 'Header Image URL (optional)'
-                  : (headerType == 'VIDEO'
-                      ? 'Header Video URL (optional)'
-                      : 'Header Document URL (optional)'),
-              hintText: sampleHeaderUrl?.isNotEmpty == true
-                  ? 'Leave blank to use template sample media'
-                  : 'https://...',
+        if (indices.isNotEmpty) ...[
+          const Text(
+            'Template Variables',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (var i = 0; i < indices.length; i++) ...[
+            TextField(
+              controller: _varControllers[indices[i]],
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText:
+                    'Body {{${indices[i]}}}${i < tpl.variables.length && tpl.variables[i].name.isNotEmpty ? ' (${tpl.variables[i].name})' : ''}',
+                hintText: i < tpl.variables.length &&
+                        (tpl.variables[i].sample ?? '').isNotEmpty
+                    ? 'Sample: ${tpl.variables[i].sample}'
+                    : 'Enter value for {{${indices[i]}}}',
+              ),
             ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ],
+
+        if (isMediaHeader) ...[
+          const Text(
+            'Header Media Attachment',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _headerMediaUrlController,
+                  onChanged: (_) => setState(() {}),
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(
+                    labelText: '$headerType URL (optional)',
+                    hintText: sampleHeaderUrl?.isNotEmpty == true
+                        ? 'Blank uses template sample'
+                        : 'https://...',
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton.tonalIcon(
+                onPressed: _uploadingMedia
+                    ? null
+                    : () => _uploadHeaderMedia(headerType!),
+                icon: _uploadingMedia
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.upload_file_rounded, size: 18),
+                label: const Text('Upload'),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           if (headerType == 'DOCUMENT') ...[
@@ -469,7 +508,7 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
               controller: _headerFilenameController,
               decoration: const InputDecoration(
                 labelText: 'Document Filename (optional)',
-                hintText: 'e.g. invoice.pdf',
+                hintText: 'e.g. brochure.pdf',
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -478,25 +517,28 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
 
         const SizedBox(height: AppSpacing.sm),
         AppButton(
-          label: 'Send Template',
+          label: 'Send Template Message',
           icon: Icons.send_rounded,
           onPressed: () {
-            final values = _varControllers.map((c) => c.text.trim()).toList();
+            final values =
+                indices.map((idx) => _varControllers[idx]?.text.trim() ?? '').toList();
             final customUrl = _headerMediaUrlController.text.trim();
             final customFile = _headerFilenameController.text.trim();
+            final customHeaderText = _headerSampleController.text.trim();
 
             final templateParams = <String, dynamic>{
+              if (customHeaderText.isNotEmpty) 'header_text': customHeaderText,
               if (customUrl.isNotEmpty) 'header_media_url': customUrl,
               if (customFile.isNotEmpty) 'header_filename': customFile,
             };
 
             Navigator.of(context).pop(
               SelectedTemplateSendPayload(
-                templateId: tpl['id'].toString(),
-                templateName: tpl['name']?.toString() ?? 'Template',
-                previewBody: _renderPreview(body),
+                templateId: tpl.id.toString(),
+                templateName: tpl.name,
+                previewBody: _renderPreview(tpl),
                 headerType: headerType,
-                headerText: headerText,
+                headerText: tpl.headerText,
                 headerMediaUrl:
                     customUrl.isNotEmpty ? customUrl : sampleHeaderUrl,
                 bodyValues: values,

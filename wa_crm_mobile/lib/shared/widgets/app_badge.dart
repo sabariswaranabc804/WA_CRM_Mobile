@@ -49,20 +49,24 @@ class AppCountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (count <= 0) return const SizedBox.shrink();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppColors.primary600 : AppColors.primary;
+    final label = count > 99 ? '99+' : '$count';
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2),
-      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
       decoration: BoxDecoration(
-        color: AppColors.accent(context),
+        color: bg,
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Center(
         child: Text(
-          '$count',
+          label,
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 11,
+            fontSize: 11.5,
             fontWeight: FontWeight.w700,
           ),
         ),

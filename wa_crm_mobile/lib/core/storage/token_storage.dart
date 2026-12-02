@@ -43,6 +43,14 @@ class TokenStorage {
     return _storage.read(key: LocalStorageKeys.lastEmail);
   }
 
+  Future<void> saveThemeMode(String mode) {
+    return _storage.write(key: LocalStorageKeys.theme, value: mode);
+  }
+
+  Future<String?> getThemeMode() {
+    return _storage.read(key: LocalStorageKeys.theme);
+  }
+
   Future<void> clearTokens() async {
     await Future.wait([
       _storage.delete(key: LocalStorageKeys.accessToken),

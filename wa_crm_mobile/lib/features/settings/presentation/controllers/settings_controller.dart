@@ -1,11 +1,16 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/network/realtime_service.dart';
 import 'package:wa_crm_mobile/features/auth/domain/models/auth_model.dart';
+import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/settings/data/settings_repository.dart';
 import 'package:wa_crm_mobile/features/settings/domain/models/app_notification.dart';
 import 'package:wa_crm_mobile/features/settings/domain/models/channel_account.dart';
 
 class SettingsState {
   final AuthModelDataUser? user;
+  final AuthModelDataTenant? tenant;
   final List<AppNotification> notifications;
   final List<ChannelAccount> channels;
   final bool isLoading;
@@ -13,9 +18,10 @@ class SettingsState {
 
   const SettingsState({
     this.user,
+    this.tenant,
     this.notifications = const [],
     this.channels = const [],
-    this.isLoading = true,
+    this.isLoading = false,
     this.errorMessage,
   });
 
@@ -23,6 +29,7 @@ class SettingsState {
 
   SettingsState copyWith({
     AuthModelDataUser? user,
+    AuthModelDataTenant? tenant,
     List<AppNotification>? notifications,
     List<ChannelAccount>? channels,
     bool? isLoading,
@@ -30,6 +37,7 @@ class SettingsState {
   }) {
     return SettingsState(
       user: user ?? this.user,
+      tenant: tenant ?? this.tenant,
       notifications: notifications ?? this.notifications,
       channels: channels ?? this.channels,
       isLoading: isLoading ?? this.isLoading,
@@ -41,37 +49,76 @@ class SettingsState {
 class SettingsNotifier extends Notifier<SettingsState> {
   @override
   SettingsState build() {
-    // loadSettings();
-    return const SettingsState();
+    ref.listen<AsyncValue<RealtimeEvent>>(realtimeEventsProvider, (_, next) {
+      final ev = next.asData?.value;
+      if (ev == null) return;
+      if (ev.event == 'notification.created' ||
+          ev.event == 'realtime.reconnected') {
+        silentRefresh();
+      }
+    });
+
+    final authData = ref.read(authControllerProvider).authModel?.data;
+    Future.microtask(() => loadSettings());
+
+    return SettingsState(
+      user: authData?.user,
+      tenant: authData?.tenant,
+      isLoading: authData == null,
+    );
   }
 
   SettingsRepository get _repo => ref.read(settingsRepositoryProvider);
 
   Future<void> loadSettings() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: state.user == null, errorMessage: null);
     try {
-      final user = await _repo.getMe();
-      final notifications = await _repo.getNotifications();
-      final channels = await _repo.getChannelAccounts();
+      final results = await Future.wait([
+        _repo.getWorkspaceProfile(),
+        _repo.getNotifications(),
+        _repo.getChannelAccounts(),
+      ]);
+      if (!ref.mounted) return;
+
+      final profile = results[0] as WorkspaceProfile;
+      final notifications = results[1] as List<AppNotification>;
+      final channels = results[2] as List<ChannelAccount>;
 
       state = state.copyWith(
-        user: user,
+        user: profile.user,
+        tenant: profile.tenant ?? state.tenant,
         notifications: notifications,
         channels: channels,
         isLoading: false,
+        errorMessage: null,
       );
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'Failed to load settings: $e',
-      );
+      if (!ref.mounted) return;
+      final msg =
+          e is ApiException ? e.message : 'Failed to load workspace profile';
+      state = state.copyWith(isLoading: false, errorMessage: msg);
     }
+  }
+
+  Future<void> silentRefresh() async {
+    try {
+      final results = await Future.wait([
+        _repo.getNotifications(),
+        _repo.getChannelAccounts(),
+      ]);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        notifications: results[0] as List<AppNotification>,
+        channels: results[1] as List<ChannelAccount>,
+      );
+    } catch (_) {}
   }
 
   Future<void> markAllNotificationsRead() async {
     try {
       await _repo.markAllNotificationsRead();
-      final updated = state.notifications.map((n) => n.copyWith(isRead: true)).toList();
+      final updated =
+          state.notifications.map((n) => n.copyWith(isRead: true)).toList();
       state = state.copyWith(notifications: updated);
     } catch (_) {}
   }

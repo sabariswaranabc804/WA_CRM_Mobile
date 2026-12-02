@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller_state.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/screens/new_chat_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_tile.dart';
+import 'package:wa_crm_mobile/features/home/presentation/screens/home_shell.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class ChatsScreen extends ConsumerStatefulWidget {
@@ -26,12 +27,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     _scrollController.addListener(_onScroll);
   }
 
-  // Load next page near the bottom.
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-
     final position = _scrollController.position;
-
     if (position.pixels >= position.maxScrollExtent - 200) {
       ref.read(chatControllerProvider.notifier).loadMore();
     }
@@ -55,14 +53,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 
     final filterOptions = [
       const FilterOption(name: 'All', value: 'all'),
-      const FilterOption(name: 'Unassigned', value: 'unassigned'),
-      const FilterOption(name: 'Mine', value: 'mine'),
       FilterOption(
         name: chatState.unreadCount > 0
-            ? 'Unread ${chatState.unreadCount}'
+            ? 'Unread (${chatState.unreadCount})'
             : 'Unread',
         value: 'unread',
       ),
+      const FilterOption(name: 'Mine', value: 'mine'),
+      const FilterOption(name: 'Unassigned', value: 'unassigned'),
     ];
 
     ref.listen(chatControllerProvider, (previous, next) {
@@ -70,7 +68,6 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           next.errorMessage != previous?.errorMessage &&
           next.errorMessage!.isNotEmpty) {
         showAppSnack(context, next.errorMessage!, isError: true);
-
         controller.clearError();
       }
     });
@@ -83,72 +80,50 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         backgroundColor: AppColors.surface(context),
         elevation: 0,
         scrolledUnderElevation: 0,
-
         title: Text(
-          'BulkChat',
+          AppBrand.name,
           style: TextStyle(
-            fontSize: 22,
+            fontSize: 23,
             fontWeight: FontWeight.w800,
             color: accent,
-            letterSpacing: -0.3,
+            letterSpacing: -0.4,
           ),
         ),
         actions: [
-          // IconButton(
-          //   tooltip: 'Payments',
-          //   icon: Container(
-          //     width: 26,
-          //     height: 26,
-          //     decoration: BoxDecoration(
-          //       shape: BoxShape.circle,
-          //       border: Border.all(
-          //         color: isDark ? AppColors.gray400 : AppColors.slate700,
-          //         width: 1.5,
-          //       ),
-          //     ),
-          //     alignment: Alignment.center,
-          //     child: Text(
-          //       '₹',
-          //       style: TextStyle(
-          //         fontSize: 14,
-          //         fontWeight: FontWeight.w700,
-          //         color: isDark ? AppColors.neutral200 : AppColors.slate900,
-          //       ),
-          //     ),
-          //   ),
-          //   onPressed: () {},
-          // ),
           IconButton(
-            tooltip: 'Camera',
+            tooltip: 'Sync chats',
             icon: Icon(
-              Icons.camera_alt_outlined,
+              Icons.sync_rounded,
               color: isDark ? AppColors.neutral200 : AppColors.slate700,
             ),
-            onPressed: () {},
+            onPressed: () => controller.loadConversations(refresh: true),
           ),
           PopupMenuButton<String>(
             icon: Icon(
               Icons.more_vert_rounded,
               color: isDark ? AppColors.neutral200 : AppColors.slate700,
             ),
-            itemBuilder: (context) => [
-              const PopupMenuItem(
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'unread',
+                child: Text('Unread chats'),
+              ),
+              PopupMenuItem(
                 value: 'refresh',
                 child: Text('Refresh chats'),
               ),
-              // const PopupMenuItem(
-              //   value: 'new_broadcast',
-              //   child: Text('New broadcast'),
-              // ),
-              // const PopupMenuItem(
-              //   value: 'starred',
-              //   child: Text('Starred messages'),
-              // ),
-              const PopupMenuItem(value: 'settings', child: Text('Settings')),
+              PopupMenuItem(
+                value: 'settings',
+                child: Text('Settings'),
+              ),
             ],
             onSelected: (value) {
               if (value == 'refresh') {
                 controller.loadConversations(refresh: true);
+              } else if (value == 'unread') {
+                controller.changeTab('unread');
+              } else if (value == 'settings') {
+                ref.read(homeTabIndexProvider.notifier).selectTab(4);
               }
             },
           ),
@@ -157,7 +132,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       ),
       body: Column(
         children: [
-          // Search Bar
+          // WhatsApp Pill Search Bar
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
@@ -181,14 +156,16 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                   Expanded(
                     child: TextField(
                       controller: _searchController,
-                      onChanged: (value) =>
-                          controller.search(_searchController.text.trim()),
+                      onChanged: (value) {
+                        setState(() {});
+                        controller.search(value.trim());
+                      },
                       style: TextStyle(
                         fontSize: 14.5,
                         color: isDark ? Colors.white : AppColors.slate900,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Search',
+                        hintText: 'Ask or search contacts...',
                         hintStyle: TextStyle(
                           fontSize: 14.5,
                           color: AppColors.subtitle(context),
@@ -222,7 +199,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 
           const SizedBox(height: AppSpacing.xs),
 
-          // Filter tabs
+          // Filter Chips
           AppFilterBar(
             options: filterOptions,
             selected: chatState.selectedTab,
@@ -235,42 +212,28 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           Expanded(child: _buildBody(context, chatState)),
         ],
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          FloatingActionButton.small(
-            heroTag: 'refresh_chats',
-            backgroundColor: isDark ? AppColors.gray800 : Colors.white,
-            onPressed: () {
-              controller.loadConversations(refresh: true);
-            },
-            child: Icon(Icons.sync_rounded, color: accent),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          FloatingActionButton(
-            heroTag: 'new_chat',
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            backgroundColor: accent,
-            onPressed: () {
-              // Action for starting new chat
-            },
-            child: const Icon(Icons.add_comment_rounded, color: Colors.white),
-          ),
-        ],
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'new_chat',
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        backgroundColor: accent,
+        tooltip: 'New chat',
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const NewChatScreen()),
+          );
+        },
+        child: const Icon(Icons.add_comment_rounded, color: Colors.white),
       ),
     );
   }
 
   Widget _buildBody(BuildContext context, ChatControllerState chatState) {
-    // Initial loading
     if (chatState.isLoading && chatState.conversations.isEmpty) {
       return const Center(child: AppLoader());
     }
 
-    // Initial error
     if (chatState.errorMessage != null && chatState.conversations.isEmpty) {
       return AppErrorState(
         message: chatState.errorMessage!,
@@ -282,18 +245,31 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       );
     }
 
-    // Filter list if 'unread' tab selected
     final conversations = chatState.selectedTab == 'unread'
         ? chatState.conversations.where((c) => c.unreadCount > 0).toList()
         : chatState.conversations;
 
-    // Empty state
     if (conversations.isEmpty) {
-      return AppEmptyState(
-        icon: Icons.chat_bubble_outline_rounded,
-        title: chatState.selectedTab == 'unread'
-            ? 'No unread conversations'
-            : 'No conversations found',
+      return RefreshIndicator(
+        color: AppColors.accent(context),
+        onRefresh: () => ref
+            .read(chatControllerProvider.notifier)
+            .loadConversations(refresh: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(height: MediaQuery.of(context).size.height * 0.16),
+            AppEmptyState(
+              icon: Icons.chat_bubble_outline_rounded,
+              title: chatState.selectedTab == 'unread'
+                  ? 'No unread conversations'
+                  : 'No conversations found',
+              message: chatState.selectedTab == 'unread'
+                  ? 'All messages are caught up.'
+                  : 'Tap New chat below to start messaging a contact.',
+            ),
+          ],
+        ),
       );
     }
 
@@ -307,24 +283,18 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       child: ListView.separated(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 84),
         itemCount: conversations.length + (chatState.isLoadingMore ? 1 : 0),
         separatorBuilder: (_, _) => Divider(
           height: 1,
-          indent: 76,
-          color: AppColors.border(context).withValues(alpha: 0.6),
+          indent: 80,
+          color: AppColors.border(context).withValues(alpha: 0.55),
         ),
         itemBuilder: (context, index) {
-          // Bottom pagination loader
           if (index >= conversations.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: Center(
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             );
           }
 
@@ -333,6 +303,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           return ChatTile(
             conversation: conversation,
             onTap: () {
+              ref
+                  .read(chatControllerProvider.notifier)
+                  .markConversationReadOptimistic(conversation.id);
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => ChatThreadScreen(conversation: conversation),

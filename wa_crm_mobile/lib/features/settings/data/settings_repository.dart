@@ -10,6 +10,13 @@ import 'package:wa_crm_mobile/features/settings/domain/models/channel_account.da
 
 part 'settings_repository.g.dart';
 
+class WorkspaceProfile {
+  final AuthModelDataUser user;
+  final AuthModelDataTenant? tenant;
+
+  const WorkspaceProfile({required this.user, this.tenant});
+}
+
 @riverpod
 SettingsRepository settingsRepository(Ref ref) {
   final client = ref.watch(apiClientProvider);
@@ -21,13 +28,30 @@ class SettingsRepository {
 
   SettingsRepository({required this.apiClient});
 
-  Future<AuthModelDataUser> getMe() async {
-    final response = await apiClient.getApiConnection(
-      url: ApiEndpoints.me,
-    );
+  /// Fetches live GET /api/v1/auth/me returning both `user` and `tenant`
+  /// (with fallback support if `data` is a flat user object).
+  Future<WorkspaceProfile> getWorkspaceProfile() async {
+    final response = await apiClient.getApiConnection(url: ApiEndpoints.me);
     final resMap = _toMap(response);
-    final data = resMap['data'] is Map ? resMap['data'] as Map<String, dynamic> : resMap;
-    return AuthModelDataUser.fromJson(data);
+    final data = resMap['data'] is Map ? _toMap(resMap['data']) : resMap;
+
+    if (data['user'] is Map) {
+      final user = AuthModelDataUser.fromJson(_toMap(data['user']));
+      final tenant = data['tenant'] is Map
+          ? AuthModelDataTenant.fromJson(_toMap(data['tenant']))
+          : null;
+      return WorkspaceProfile(user: user, tenant: tenant);
+    }
+
+    return WorkspaceProfile(
+      user: AuthModelDataUser.fromJson(data),
+      tenant: null,
+    );
+  }
+
+  Future<AuthModelDataUser> getMe() async {
+    final profile = await getWorkspaceProfile();
+    return profile.user;
   }
 
   Future<void> changePassword({
@@ -37,7 +61,9 @@ class SettingsRepository {
     await apiClient.postApiConnection(
       url: ApiEndpoints.changePassword,
       params: {
+        'currentPassword': oldPassword,
         'old_password': oldPassword,
+        'newPassword': newPassword,
         'new_password': newPassword,
       },
     );
@@ -49,15 +75,22 @@ class SettingsRepository {
         url: ApiEndpoints.notifications,
       );
       final resMap = _toMap(response);
-      final rawList = resMap['data'] is List ? resMap['data'] as List : (response is List ? response : []);
+      final rawList = resMap['data'] is List
+          ? resMap['data'] as List
+          : (response is List ? response : const []);
 
       final items = <AppNotification>[];
       for (final item in rawList) {
         if (item is Map) {
           try {
-            items.add(AppNotification.fromJson(Map<String, dynamic>.from(item)));
+            items.add(AppNotification.fromJson(_toMap(item)));
           } catch (e, st) {
-            developer.log('Failed to parse notification: $e', error: e, stackTrace: st, name: 'SETTINGS_REPO');
+            developer.log(
+              'Failed to parse notification: $e',
+              error: e,
+              stackTrace: st,
+              name: 'SETTINGS_REPO',
+            );
           }
         }
       }
@@ -87,13 +120,15 @@ class SettingsRepository {
         url: ApiEndpoints.channelAccounts,
       );
       final resMap = _toMap(response);
-      final rawList = resMap['data'] is List ? resMap['data'] as List : (response is List ? response : []);
+      final rawList = resMap['data'] is List
+          ? resMap['data'] as List
+          : (response is List ? response : const []);
 
       final items = <ChannelAccount>[];
       for (final item in rawList) {
         if (item is Map) {
           try {
-            items.add(ChannelAccount.fromJson(Map<String, dynamic>.from(item)));
+            items.add(ChannelAccount.fromJson(_toMap(item)));
           } catch (_) {}
         }
       }
@@ -108,7 +143,8 @@ class SettingsRepository {
     if (response is Map) return Map<String, dynamic>.from(response);
     if (response is String && response.trim().startsWith('{')) {
       try {
-        return jsonDecode(response) as Map<String, dynamic>;
+        final decoded = jsonDecode(response);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
       } catch (_) {}
     }
     return <String, dynamic>{};

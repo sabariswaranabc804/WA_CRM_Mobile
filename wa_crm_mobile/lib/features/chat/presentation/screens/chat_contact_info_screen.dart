@@ -8,7 +8,9 @@ import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_controller.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_media_gallery_screen.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class ChatContactInfoScreen extends ConsumerStatefulWidget {
@@ -190,7 +192,25 @@ class _ChatContactInfoScreenState extends ConsumerState<ChatContactInfoScreen> {
 
             const SizedBox(height: AppSpacing.sm),
 
-            // 2. Labels / Tags Section
+            // 2. WhatsApp Media, Links, and Docs Gallery Preview
+            _MediaLinksDocsCard(
+              entries: state.entries,
+              onOpenGallery: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ChatMediaGalleryScreen(
+                      conversationId: conv.id,
+                      contactId: conv.contactId,
+                      contactName: displayName,
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: AppSpacing.sm),
+
+            // 3. Labels / Tags Section
             _SectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -759,6 +779,134 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _MediaLinksDocsCard extends StatelessWidget {
+  final List<ChatThreadEntry> entries;
+  final VoidCallback onOpenGallery;
+
+  const _MediaLinksDocsCard({
+    required this.entries,
+    required this.onOpenGallery,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaAndDocs = entries
+        .where(
+          (e) =>
+              !e.isNote &&
+              (e.contentType.toLowerCase() == 'image' ||
+                  e.contentType.toLowerCase() == 'video' ||
+                  e.contentType.toLowerCase() == 'document'),
+        )
+        .toList()
+        .reversed
+        .toList();
+
+    final linkRegex = RegExp(r'https?://[^\s<>"\]\)]+', caseSensitive: false);
+    final linkCount = entries.fold<int>(
+      0,
+      (sum, e) => sum + linkRegex.allMatches(e.displayBody).length,
+    );
+    final totalCount = mediaAndDocs.length + linkCount;
+    final accent = AppColors.accent(context);
+
+    return InkWell(
+      onTap: onOpenGallery,
+      child: Container(
+        color: AppColors.surface(context),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Media, links, and docs',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.subtitle(context),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$totalCount',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColors.subtitle(context),
+                ),
+              ],
+            ),
+            if (mediaAndDocs.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                height: 62,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: mediaAndDocs.length.clamp(0, 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, idx) {
+                    final e = mediaAndDocs[idx];
+                    final type = e.contentType.toLowerCase();
+                    final icon = switch (type) {
+                      'image' => Icons.image_rounded,
+                      'video' => Icons.videocam_rounded,
+                      _ => Icons.insert_drive_file_rounded,
+                    };
+                    final label = type == 'document'
+                        ? (e.mediaFilename ?? 'Doc')
+                        : type.toUpperCase();
+
+                    return Container(
+                      width: 62,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(icon, size: 22, color: accent),
+                          const SizedBox(height: 3),
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.subtitle(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

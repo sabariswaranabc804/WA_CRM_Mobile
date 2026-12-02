@@ -1,197 +1,277 @@
-// import 'package:flutter/material.dart';
-// import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
-// import 'package:wa_crm_mobile/core/constants/app_colors.dart';
-// import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
-// import 'package:wa_crm_mobile/core/utils/debouncer.dart';
-// import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
-// import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
-// import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
-// import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/constants/app_colors.dart';
+import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
+import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/utils/debouncer.dart';
+import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
+import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
+import 'package:wa_crm_mobile/features/contacts/domain/models/contact_params.dart';
+import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
-// class NewChatScreen extends ConsumerStatefulWidget {
-//   const NewChatScreen({super.key});
+class NewChatScreen extends ConsumerStatefulWidget {
+  const NewChatScreen({super.key});
 
-//   @override
-//   ConsumerState<NewChatScreen> createState() => _NewChatScreenState();
-// }
+  @override
+  ConsumerState<NewChatScreen> createState() => _NewChatScreenState();
+}
 
-// class _NewChatScreenState extends ConsumerState<NewChatScreen> {
-//   final _searchController = TextEditingController();
-//   final _debouncer = Debouncer(kSearchDebounce);
-//   List<Map<String, dynamic>> _contacts = [];
-//   bool _loading = true;
-//   bool _opening = false;
-//   String? _error;
-//   String _search = '';
+class _NewChatScreenState extends ConsumerState<NewChatScreen> {
+  final _searchController = TextEditingController();
+  final _debouncer = Debouncer(const Duration(milliseconds: 320));
+  List<Contact> _contacts = [];
+  bool _loading = true;
+  bool _opening = false;
+  String? _error;
+  String _search = '';
 
-//   @override
-//   void initState() {
-//     super.initState();
-//     _loadContacts();
-//   }
+  @override
+  void initState() {
+    super.initState();
+    _loadContacts();
+  }
 
-//   @override
-//   void dispose() {
-//     _searchController.dispose();
-//     _debouncer.dispose();
-//     super.dispose();
-//   }
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _debouncer.dispose();
+    super.dispose();
+  }
 
-//   Future<void> _loadContacts() async {
-//     setState(() {
-//       _loading = true;
-//       _error = null;
-//     });
+  Future<void> _loadContacts() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
-//     try {
-//       final client = ref.read(apiClientProvider);
-//       final query = <String, dynamic>{
-//         'limit': 50,
-//         if (_search.isNotEmpty) 'search': _search,
-//       };
+    try {
+      final paged = await ref.read(contactsRepositoryProvider).listContacts(
+            ListContactsParams(
+              limit: 40,
+              offset: 0,
+              search: _search.isEmpty ? null : _search,
+            ),
+          );
+      if (!mounted) return;
+      setState(() {
+        _contacts = paged.contacts;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : 'Unable to load contacts.';
+        _loading = false;
+      });
+    }
+  }
 
-//       final response = await client.getApiConnection(
-//         url: ApiEndpoints.contacts,
-//         queryParameters: query,
-//       );
+  Future<void> _startChatWith(Contact contact) async {
+    if (_opening) return;
+    setState(() => _opening = true);
 
-//       List<dynamic> items = [];
-//       if (response is Map && response['data'] is List) {
-//         items = response['data'] as List<dynamic>;
-//       } else if (response is Map && response['contacts'] is List) {
-//         items = response['contacts'] as List<dynamic>;
-//       } else if (response is List) {
-//         items = response;
-//       }
+    try {
+      final chatRepo = ref.read(chatRepositoryProvider);
+      final convs = await chatRepo.listConversations(
+        params: {'channel': 'whatsapp', 'contact_id': contact.id},
+      );
+      final match = convs.data.where((c) => c.contactId == contact.id).toList();
 
-//       final list = items
-//           .whereType<Map>()
-//           .map((e) => Map<String, dynamic>.from(e))
-//           .toList();
+      if (match.isNotEmpty) {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => ChatThreadScreen(conversation: match.first),
+          ),
+        );
+        return;
+      }
 
-//       if (!mounted) return;
-//       setState(() {
-//         _contacts = list;
-//         _loading = false;
-//       });
-//     } catch (e) {
-//       if (!mounted) return;
-//       setState(() {
-//         _error = 'Unable to load contacts list.';
-//         _loading = false;
-//       });
-//     }
-//   }
+      final started = await chatRepo.startConversation(
+        StartConversationParams(
+          contactId: int.tryParse(contact.id),
+          phone: contact.phone,
+        ),
+      );
+      final convId = started['conversation_id']?.toString() ??
+          started['data']?['conversation_id']?.toString() ??
+          started['data']?['id']?.toString() ??
+          started['id']?.toString();
 
-//   void _onSearchChanged(String query) {
-//     _debouncer.run(() {
-//       if (!mounted) return;
-//       setState(() => _search = query.trim());
-//       _loadContacts();
-//     });
-//   }
+      if (convId != null && convId.isNotEmpty) {
+        final conv = await chatRepo.getConversation(convId);
+        ref.read(chatControllerProvider.notifier).silentRefresh();
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => ChatThreadScreen(conversation: conv),
+          ),
+        );
+      } else {
+        if (!mounted) return;
+        showAppSnack(context, 'Conversation created', isError: false);
+        ref.read(chatControllerProvider.notifier).silentRefresh();
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnack(
+        context,
+        e is ApiException ? e.message : 'Unable to start chat',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
 
-//   Future<void> _openChat(Map<String, dynamic> contact) async {
-//     if (_opening) return;
-//     setState(() => _opening = true);
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AppColors.accent(context);
 
-//     final contactId = int.tryParse(contact['id'].toString()) ?? 0;
-//     final contactName = contact['name']?.toString();
-//     final contactPhone = contact['phone']?.toString();
-
-//     try {
-//       final repo = ref.read(chatRepositoryProvider);
-//       final conversations = await repo.listConversations(
-//         ListConversationsParams(search: contactPhone ?? contactName, limit: 100),
-//       );
-
-//       final match = conversations.data.where((c) => c.contactId == contactId);
-
-//       if (!mounted) return;
-
-//       if (match.isNotEmpty) {
-//         final existing = match.first;
-//         Navigator.of(context).pushReplacement(
-//           MaterialPageRoute(
-//             builder: (_) => ChatThreadScreen(conversation: existing),
-//           ),
-//         );
-//       } else {
-//         // Automatically start conversation with contact
-//         final newConv = await repo.startConversation(
-//           StartConversationParams(
-//             contactId: contactId,
-//             phone: contactPhone,
-//           ),
-//         );
-//         if (!mounted) return;
-//         Navigator.of(context).pushReplacement(
-//           MaterialPageRoute(
-//             builder: (_) => ChatThreadScreen(conversation: newConv),
-//           ),
-//         );
-//       }
-//     } catch (e) {
-//       if (mounted) showAppSnack(context, e.toString(), isError: true);
-//     } finally {
-//       if (mounted) setState(() => _opening = false);
-//     }
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       backgroundColor: AppColors.surface(context),
-//       appBar: AppSearchAppBar(
-//         controller: _searchController,
-//         hint: 'Search contacts by name or phone...',
-//         onChanged: _onSearchChanged,
-//         onClose: () => Navigator.of(context).pop(),
-//       ),
-//       body: AppAsyncListView<Map<String, dynamic>>(
-//         isLoading: _loading,
-//         items: _contacts,
-//         error: _error,
-//         onRetry: _loadContacts,
-//         emptyState: AppEmptyState(
-//           icon: Icons.contacts_outlined,
-//           title: 'No Contacts Found',
-//           message: _search.isNotEmpty
-//               ? 'No contact matches "$_search".'
-//               : 'Your CRM contacts directory will appear here.',
-//         ),
-//         itemBuilder: (context, contact, index) {
-//           final id = int.tryParse(contact['id'].toString()) ?? index;
-//           final name = contact['name']?.toString() ?? 'Unnamed Contact';
-//           final phone = contact['phone']?.toString() ?? 'No phone number';
-
-//           return ListTile(
-//             leading: AppAvatar(
-//               name: name,
-//               id: id,
-//               radius: 22,
-//             ),
-//             title: Text(
-//               name,
-//               style: const TextStyle(fontWeight: FontWeight.w600),
-//             ),
-//             subtitle: Text(
-//               phone,
-//               style: TextStyle(
-//                 fontSize: 13,
-//                 color: AppColors.subtitle(context),
-//               ),
-//             ),
-//             trailing:  Icon(
-//               Icons.chat_bubble_outline_rounded,
-//               color: AppColors.secondary600,
-//               size: 20,
-//             ),
-//             onTap: _opening ? null : () => _openChat(contact),
-//           );
-//         },
-//       ),
-//     );
-//   }
-// }
+    return Scaffold(
+      backgroundColor: AppColors.surface(context),
+      appBar: AppBar(
+        backgroundColor: AppColors.surface(context),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Select contact',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            if (!_loading)
+              Text(
+                '${_contacts.length} contacts',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.subtitle(context),
+                ),
+              ),
+          ],
+        ),
+      ),
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.xs,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.gray800 : AppColors.slate100,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        size: 20,
+                        color: AppColors.subtitle(context),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (q) {
+                            setState(() {});
+                            _debouncer.run(() {
+                              if (!mounted) return;
+                              setState(() => _search = q.trim());
+                              _loadContacts();
+                            });
+                          },
+                          decoration: const InputDecoration(
+                            hintText: 'Search contact name or phone...',
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ),
+                      if (_searchController.text.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _searchController.clear();
+                            setState(() => _search = '');
+                            _loadContacts();
+                          },
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: AppColors.subtitle(context),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: AppAsyncListView<Contact>(
+                  isLoading: _loading,
+                  items: _contacts,
+                  error: _error,
+                  onRetry: _loadContacts,
+                  emptyState: const AppEmptyState(
+                    icon: Icons.person_search_rounded,
+                    title: 'No Contacts Found',
+                    message: 'Add a contact first or try a different search.',
+                  ),
+                  itemBuilder: (context, contact, index) {
+                    final seed = int.tryParse(contact.id) ??
+                        contact.displayName.hashCode;
+                    return ListTile(
+                      onTap: () => _startChatWith(contact),
+                      leading: AppAvatar(
+                        name: contact.displayName,
+                        id: seed,
+                        radius: 22,
+                      ),
+                      title: Text(
+                        contact.displayName,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        contact.phone.isNotEmpty
+                            ? contact.phone
+                            : (contact.email ?? 'WhatsApp contact'),
+                        style: TextStyle(color: AppColors.subtitle(context)),
+                      ),
+                      trailing: Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        color: accent,
+                        size: 20,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          if (_opening)
+            ColoredBox(
+              color: Colors.black26,
+              child: const Center(child: AppLoader()),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/network/realtime_service.dart';
@@ -10,6 +11,22 @@ import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread
 
 part 'chat_thread_controller.g.dart';
 
+class ActiveConversationIdNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void setActive(String? id) => state = id;
+
+  void clearIfMatches(String id) {
+    if (state == id) state = null;
+  }
+}
+
+final activeConversationIdProvider =
+    NotifierProvider<ActiveConversationIdNotifier, String?>(
+  ActiveConversationIdNotifier.new,
+);
+
 @riverpod
 class ChatThreadController extends _$ChatThreadController {
   int _requestId = 0;
@@ -19,21 +36,49 @@ class ChatThreadController extends _$ChatThreadController {
 
   @override
   ChatThreadState build(String conversationId) {
-    // Listen for realtime events matching this conversation.
+    final activeNotifier = ref.read(activeConversationIdProvider.notifier);
+
+    ref.onDispose(() {
+      Future.microtask(() {
+        try {
+          activeNotifier.clearIfMatches(conversationId);
+        } catch (_) {}
+      });
+    });
+
+    // Listen for realtime events matching this conversation or SSE reconnect.
     ref.listen<AsyncValue<RealtimeEvent>>(realtimeEventsProvider, (_, next) {
       final event = next.asData?.value;
       if (event == null) return;
-      final eventConvId = event.data['conversation_id']?.toString();
-      if (eventConvId == conversationId) {
-        refreshLatest();
+      final eventConvId = event.conversationId;
+      if (eventConvId == conversationId ||
+          event.event == 'realtime.reconnected') {
+        _handleRealtimeThreadUpdate(event);
       }
     });
 
     Future.microtask(() {
+      if (!ref.mounted) return;
+      activeNotifier.setActive(conversationId);
+      ref
+          .read(chatControllerProvider.notifier)
+          .markConversationReadOptimistic(conversationId);
       loadThread(refresh: true);
     });
 
     return ChatThreadState.initial();
+  }
+
+  Future<void> _handleRealtimeThreadUpdate(RealtimeEvent event) async {
+    await refreshLatest();
+    if (!ref.mounted) return;
+    if (event.event == 'message.received' &&
+        event.conversationId == conversationId) {
+      unawaited(_repository.markRead(conversationId));
+      ref
+          .read(chatControllerProvider.notifier)
+          .markConversationReadOptimistic(conversationId);
+    }
   }
 
   /// Seed conversation header info passed from ChatTile immediately.
@@ -84,10 +129,13 @@ class ChatThreadController extends _$ChatThreadController {
         errorMessage: null,
       );
 
-      // Mark read quietly and sync list unread badge if unread existed.
+      // Mark read immediately and sync list unread badge silently.
+      ref
+          .read(chatControllerProvider.notifier)
+          .markConversationReadOptimistic(conversationId);
       if ((updatedConv?.unreadCount ?? 0) > 0) {
         await _repository.markRead(conversationId);
-        ref.read(chatControllerProvider.notifier).loadConversations(refresh: false);
+        ref.read(chatControllerProvider.notifier).silentRefresh();
       } else {
         unawaited(_repository.markRead(conversationId));
       }
@@ -240,7 +288,11 @@ class ChatThreadController extends _$ChatThreadController {
         await refreshLatest();
       }
       state = state.copyWith(isSending: false);
-      ref.read(chatControllerProvider.notifier).loadConversations(refresh: false);
+      ref.read(chatControllerProvider.notifier).onLocalMessageSent(
+            conversationId,
+            body: text,
+            contentType: 'text',
+          );
     } catch (e) {
       final msg = e is ApiException ? e.message : e.toString();
       _markTempFailed(tempId, msg);
@@ -294,7 +346,11 @@ class ChatThreadController extends _$ChatThreadController {
         await refreshLatest();
       }
       state = state.copyWith(isSending: false);
-      ref.read(chatControllerProvider.notifier).loadConversations(refresh: false);
+      ref.read(chatControllerProvider.notifier).onLocalMessageSent(
+            conversationId,
+            body: caption?.trim().isNotEmpty == true ? caption!.trim() : fileName,
+            contentType: contentType,
+          );
     } catch (e) {
       final msg = e is ApiException ? e.message : e.toString();
       _markTempFailed(tempId, msg);
@@ -359,7 +415,11 @@ class ChatThreadController extends _$ChatThreadController {
         await refreshLatest();
       }
       state = state.copyWith(isSending: false);
-      ref.read(chatControllerProvider.notifier).loadConversations(refresh: false);
+      ref.read(chatControllerProvider.notifier).onLocalMessageSent(
+            conversationId,
+            body: previewBody.trim().isNotEmpty ? previewBody : templateName,
+            contentType: 'template',
+          );
     } catch (e) {
       final msg = e is ApiException ? e.message : e.toString();
       _markTempFailed(tempId, msg);

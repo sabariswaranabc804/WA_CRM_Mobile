@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
@@ -17,6 +18,7 @@ import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 class ChatMessageBubble extends ConsumerWidget {
   final ChatThreadEntry entry;
   final ChatThreadEntry? quotedEntry;
+  final bool isFirstInGroup;
   final VoidCallback? onRetry;
   final VoidCallback? onDeleteNote;
 
@@ -24,6 +26,7 @@ class ChatMessageBubble extends ConsumerWidget {
     super.key,
     required this.entry,
     this.quotedEntry,
+    this.isFirstInGroup = true,
     this.onRetry,
     this.onDeleteNote,
   });
@@ -53,43 +56,62 @@ class ChatMessageBubble extends ConsumerWidget {
         : Theme.of(context).colorScheme.onSurface;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 3),
+      padding: EdgeInsets.fromLTRB(
+        isOutbound ? AppSpacing.xxl : (isFirstInGroup ? 8 : 16),
+        isFirstInGroup ? 5 : 2,
+        isOutbound ? (isFirstInGroup ? 8 : 16) : AppSpacing.xxl,
+        2,
+      ),
       child: Align(
         alignment: isOutbound ? Alignment.centerRight : Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.80,
-          ),
-          child: GestureDetector(
-            onTap: entry.hasFailed ? onRetry : null,
-            child: Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: bubbleBg,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(AppRadius.lg),
-                  topRight: const Radius.circular(AppRadius.lg),
-                  bottomLeft: Radius.circular(isOutbound ? AppRadius.lg : 3),
-                  bottomRight: Radius.circular(isOutbound ? 3 : AppRadius.lg),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 3,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!isOutbound && isFirstInGroup)
+              CustomPaint(
+                size: const Size(8, 12),
+                painter: _BubbleTailPainter(color: bubbleBg, isOutbound: false),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * 0.78,
+                ),
+                child: GestureDetector(
+                  onTap: entry.hasFailed ? onRetry : null,
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: bubbleBg,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(
+                          !isOutbound && isFirstInGroup ? 2 : AppRadius.lg,
+                        ),
+                        topRight: Radius.circular(
+                          isOutbound && isFirstInGroup ? 2 : AppRadius.lg,
+                        ),
+                        bottomLeft: const Radius.circular(AppRadius.lg),
+                        bottomRight: const Radius.circular(AppRadius.lg),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.06),
+                          blurRadius: 2.5,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                         if (entry.isOutbound && entry.isSystem)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 4),
@@ -173,6 +195,14 @@ class ChatMessageBubble extends ConsumerWidget {
               ),
             ),
           ),
+        ),
+            ),
+            if (isOutbound && isFirstInGroup)
+              CustomPaint(
+                size: const Size(8, 12),
+                painter: _BubbleTailPainter(color: bubbleBg, isOutbound: true),
+              ),
+          ],
         ),
       ),
     );
@@ -1013,6 +1043,58 @@ class _DocumentMessageContentState
     }
   }
 
+  Future<void> _shareDocument() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      String? path = widget.entry.localFilePath;
+      if (path == null || !File(path).existsSync()) {
+        final mediaEntry = ref.read(mediaCacheProvider)[widget.entry.id];
+        final filename = mediaEntry?.fileName ??
+            widget.entry.mediaFilename ??
+            'document_${widget.entry.id}.pdf';
+        final direct = widget.entry.mediaDirectUrl;
+        path = await ref.read(mediaCacheProvider.notifier).ensureLocalFile(
+              widget.entry.id,
+              fileName: filename,
+              fallbackUrls: [if (direct != null && direct.isNotEmpty) direct],
+            );
+      }
+      if (!mounted) return;
+      if (path == null) {
+        showAppSnack(context, 'Unable to download document', isError: true);
+        return;
+      }
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(path)],
+          text: widget.entry.mediaFilename,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  Color _badgeColor(String ext, Color fallback) {
+    switch (ext) {
+      case 'PDF':
+        return AppColors.danger;
+      case 'DOC':
+      case 'DOCX':
+        return AppColors.info;
+      case 'XLS':
+      case 'XLSX':
+      case 'CSV':
+        return AppColors.success;
+      case 'PPT':
+      case 'PPTX':
+        return AppColors.warning;
+      default:
+        return fallback;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final mediaEntry = ref.watch(mediaCacheProvider)[widget.entry.id];
@@ -1024,6 +1106,7 @@ class _DocumentMessageContentState
         ? filename.split('.').last.toUpperCase()
         : 'FILE';
     final accent = AppColors.accent(context);
+    final badgeColor = _badgeColor(ext, accent);
     final isExpired = mediaEntry?.isExpired == true;
 
     return Column(
@@ -1047,7 +1130,7 @@ class _DocumentMessageContentState
                   height: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.16),
+                    color: badgeColor.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -1055,7 +1138,7 @@ class _DocumentMessageContentState
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
-                      color: accent,
+                      color: badgeColor,
                     ),
                   ),
                 ),
@@ -1092,14 +1175,30 @@ class _DocumentMessageContentState
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 if (_opening || (mediaEntry?.isLoading ?? false))
                   const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                else
+                else ...[
+                  if (!isExpired)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 30,
+                        minHeight: 30,
+                      ),
+                      tooltip: 'Share document',
+                      onPressed: _shareDocument,
+                      icon: Icon(
+                        Icons.share_outlined,
+                        size: 18,
+                        color: AppColors.subtitle(context),
+                      ),
+                    ),
                   Icon(
                     mediaEntry?.hasBytes == true
                         ? Icons.open_in_new_rounded
@@ -1109,6 +1208,7 @@ class _DocumentMessageContentState
                         ? AppColors.subtitle(context)
                         : accent,
                   ),
+                ],
               ],
             ),
           ),
@@ -1326,6 +1426,13 @@ class _AudioMessageContentState extends ConsumerState<_AudioMessageContent> {
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   bool _loadingAudio = false;
+  double _playbackRate = 1.0;
+
+  Future<void> _cycleSpeed() async {
+    final next = _playbackRate == 1.0 ? 1.5 : (_playbackRate == 1.5 ? 2.0 : 1.0);
+    setState(() => _playbackRate = next);
+    await _player.setPlaybackRate(next);
+  }
 
   @override
   void initState() {
@@ -1476,20 +1583,49 @@ class _AudioMessageContentState extends ConsumerState<_AudioMessageContent> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(
-                    isExpired
-                        ? 'Audio expired'
-                        : (_duration.inMilliseconds > 0
-                            ? '${_fmtDuration(_position)} / ${_fmtDuration(_duration)}'
-                            : (mediaEntry?.fileName ?? 'Voice message')),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isExpired
-                          ? AppColors.danger
-                          : AppColors.subtitle(context),
-                    ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isExpired
+                              ? 'Audio expired'
+                              : (_duration.inMilliseconds > 0
+                                  ? '${_fmtDuration(_position)} / ${_fmtDuration(_duration)}'
+                                  : (mediaEntry?.fileName ?? 'Voice message')),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isExpired
+                                ? AppColors.danger
+                                : AppColors.subtitle(context),
+                          ),
+                        ),
+                      ),
+                      if (!isExpired)
+                        GestureDetector(
+                          onTap: _cycleSpeed,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                            ),
+                            child: Text(
+                              _playbackRate == 1.5 ? '1.5x' : '${_playbackRate.toInt()}x',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -1659,4 +1795,35 @@ String? _formatBytes(int? bytes) {
   final kb = bytes / 1024;
   if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
   return '${(kb / 1024).toStringAsFixed(1)} MB';
+}
+
+class _BubbleTailPainter extends CustomPainter {
+  final Color color;
+  final bool isOutbound;
+
+  _BubbleTailPainter({required this.color, required this.isOutbound});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final path = Path();
+    if (isOutbound) {
+      path.moveTo(0, 0);
+      path.lineTo(size.width, 0);
+      path.quadraticBezierTo(size.width * 0.45, 4, 0, size.height);
+      path.close();
+    } else {
+      path.moveTo(size.width, 0);
+      path.lineTo(0, 0);
+      path.quadraticBezierTo(size.width * 0.55, 4, size.width, size.height);
+      path.close();
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BubbleTailPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.isOutbound != isOutbound;
 }

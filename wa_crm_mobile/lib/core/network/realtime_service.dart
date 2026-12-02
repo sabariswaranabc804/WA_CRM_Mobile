@@ -17,6 +17,23 @@ class RealtimeEvent {
     required this.data,
   });
 
+  /// Extracts conversation ID regardless of whether it's top-level or nested.
+  String? get conversationId {
+    final direct = data['conversation_id'] ?? data['conversationId'];
+    if (direct != null && direct.toString().trim().isNotEmpty) {
+      return direct.toString().trim();
+    }
+    final msg = data['message'];
+    if (msg is Map && msg['conversation_id'] != null) {
+      return msg['conversation_id'].toString().trim();
+    }
+    final conv = data['conversation'];
+    if (conv is Map && conv['id'] != null) {
+      return conv['id'].toString().trim();
+    }
+    return null;
+  }
+
   @override
   String toString() => 'RealtimeEvent(event: $event, data: $data)';
 }
@@ -28,6 +45,8 @@ class RealtimeService {
   StreamSubscription<String>? _subscription;
   Timer? _reconnectTimer;
   bool _disposed = false;
+  bool _isConnecting = false;
+  bool _hasConnectedBefore = false;
 
   final _eventController = StreamController<RealtimeEvent>.broadcast();
   Stream<RealtimeEvent> get eventStream => _eventController.stream;
@@ -37,19 +56,34 @@ class RealtimeService {
 
   RealtimeService(this._ref);
 
+  bool get isConnected => _subscription != null;
+
   void start() {
     _disposed = false;
+    if (_isConnecting || _subscription != null) return;
     _connect();
   }
 
+  void ensureConnected() {
+    if (_disposed) _disposed = false;
+    if (!_isConnecting && _subscription == null) {
+      _connect();
+    }
+  }
+
   Future<void> _connect() async {
-    if (_disposed) return;
+    if (_disposed || _isConnecting) return;
+    _isConnecting = true;
 
     final tokenStorage = _ref.read(tokenStorageProvider);
     final token = await tokenStorage.getAccessToken();
 
     if (token == null || token.isEmpty) {
-      developer.log('RealtimeService: No token available. Postponing connection.', name: 'REALTIME');
+      _isConnecting = false;
+      developer.log(
+        'RealtimeService: No token available. Postponing connection.',
+        name: 'REALTIME',
+      );
       return;
     }
 
@@ -57,7 +91,8 @@ class RealtimeService {
       _client?.close(force: true);
       _client = HttpClient();
 
-      final uri = Uri.parse('${ApiEndpoints.baseUrl}${ApiEndpoints.realtimeStream}');
+      final uri =
+          Uri.parse('${ApiEndpoints.baseUrl}${ApiEndpoints.realtimeStream}');
       final request = await _client!.getUrl(uri);
       request.headers.set('Authorization', 'Bearer $token');
       request.headers.set('Accept', 'text/event-stream');
@@ -66,14 +101,25 @@ class RealtimeService {
       final response = await request.close();
 
       if (response.statusCode != 200) {
-        developer.log('RealtimeService: SSE connection failed with HTTP ${response.statusCode}', name: 'REALTIME');
+        _isConnecting = false;
+        developer.log(
+          'RealtimeService: SSE connection failed with HTTP ${response.statusCode}',
+          name: 'REALTIME',
+        );
         _scheduleReconnect();
         return;
       }
 
       developer.log('RealtimeService: Connected to SSE stream.', name: 'REALTIME');
-      // Reset backoff upon successful connection
       _backoffSeconds = 3;
+      _isConnecting = false;
+
+      if (_hasConnectedBefore && !_eventController.isClosed) {
+        _eventController.add(
+          const RealtimeEvent(event: 'realtime.reconnected', data: {}),
+        );
+      }
+      _hasConnectedBefore = true;
 
       String currentEvent = 'message';
       final buffer = StringBuffer();
@@ -85,7 +131,6 @@ class RealtimeService {
         (line) {
           final trimmed = line.trim();
           if (trimmed.isEmpty) {
-            // Empty line marks end of event
             if (buffer.isNotEmpty) {
               _processRawEvent(currentEvent, buffer.toString());
               buffer.clear();
@@ -98,20 +143,27 @@ class RealtimeService {
             currentEvent = trimmed.substring(6).trim();
           } else if (trimmed.startsWith('data:')) {
             final dataPart = trimmed.substring(5).trim();
+            if (buffer.isNotEmpty) buffer.write('\n');
             buffer.write(dataPart);
           }
         },
         onError: (e) {
           developer.log('RealtimeService stream error: $e', name: 'REALTIME');
+          _subscription = null;
           _scheduleReconnect();
         },
         onDone: () {
-          developer.log('RealtimeService stream closed by server', name: 'REALTIME');
+          developer.log(
+            'RealtimeService stream closed by server',
+            name: 'REALTIME',
+          );
+          _subscription = null;
           _scheduleReconnect();
         },
         cancelOnError: true,
       );
     } catch (e) {
+      _isConnecting = false;
       developer.log('RealtimeService connection error: $e', name: 'REALTIME');
       _scheduleReconnect();
     }
@@ -119,24 +171,35 @@ class RealtimeService {
 
   void _processRawEvent(String eventName, String dataString) {
     try {
-      if (eventName == 'ping' || dataString == 'ping' || dataString == 'pong') {
+      if (eventName == 'ping' ||
+          dataString == 'ping' ||
+          dataString == 'pong' ||
+          dataString.isEmpty) {
         return;
       }
 
       final decoded = jsonDecode(dataString);
-      if (decoded is Map<String, dynamic>) {
-        final eventType = decoded['type'] as String? ?? eventName;
-        final eventData = decoded['data'] is Map<String, dynamic>
-            ? decoded['data'] as Map<String, dynamic>
-            : decoded;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final eventType = map['type']?.toString() ?? eventName;
+        final rawData = map['data'];
+        final eventData =
+            rawData is Map ? Map<String, dynamic>.from(rawData) : map;
 
-        _eventController.add(RealtimeEvent(
-          event: eventType,
-          data: eventData,
-        ));
+        if (!_eventController.isClosed) {
+          _eventController.add(
+            RealtimeEvent(
+              event: eventType,
+              data: eventData,
+            ),
+          );
+        }
       }
     } catch (e) {
-      developer.log('Failed to parse SSE payload: $dataString ($e)', name: 'REALTIME');
+      developer.log(
+        'Failed to parse SSE payload: $dataString ($e)',
+        name: 'REALTIME',
+      );
     }
   }
 
@@ -146,7 +209,10 @@ class RealtimeService {
     _subscription = null;
 
     _reconnectTimer?.cancel();
-    developer.log('RealtimeService: Reconnecting in $_backoffSeconds seconds...', name: 'REALTIME');
+    developer.log(
+      'RealtimeService: Reconnecting in $_backoffSeconds seconds...',
+      name: 'REALTIME',
+    );
     _reconnectTimer = Timer(Duration(seconds: _backoffSeconds), () {
       _backoffSeconds = (_backoffSeconds * 2).clamp(3, _maxBackoffSeconds);
       _connect();
@@ -155,6 +221,8 @@ class RealtimeService {
 
   void disconnect() {
     _disposed = true;
+    _isConnecting = false;
+    _hasConnectedBefore = false;
     _reconnectTimer?.cancel();
     _subscription?.cancel();
     _client?.close(force: true);

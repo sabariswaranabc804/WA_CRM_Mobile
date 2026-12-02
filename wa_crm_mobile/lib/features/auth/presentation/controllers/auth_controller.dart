@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/network/realtime_service.dart';
 import 'package:wa_crm_mobile/features/auth/data/auth_repository.dart';
 import 'package:wa_crm_mobile/features/auth/domain/models/login_params.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller_state.dart';
@@ -37,6 +38,7 @@ class AuthController extends _$AuthController {
         errorMessage: null,
       );
 
+      ref.read(realtimeServiceProvider).start();
       return true;
     } on ApiException catch (e) {
       state = state.copyWith(
@@ -60,6 +62,7 @@ class AuthController extends _$AuthController {
   }
 
   Future<void> signOut() async {
+    ref.read(realtimeServiceProvider).disconnect();
     await _authRepository.logout();
     state = AuthControllerState.initial();
   }

@@ -45,6 +45,7 @@ class ApiEndpoints {
   static const String contacts = '/contacts';
   static const String contactTags = '/contacts/tags';
   static const String contactLists = '/contacts/lists';
+  static const String crmDocuments = '/crm/documents';
   static String contact(Object id) => '/contacts/$id';
   static String contactList(Object id) => '/contacts/lists/$id';
   static String contactListPreview(Object id) => '/contacts/lists/$id/preview';

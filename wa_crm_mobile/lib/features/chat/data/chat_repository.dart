@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/network/api_client.dart';
 import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
+import 'package:wa_crm_mobile/core/utils/json_utils.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_contact_info.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
@@ -281,17 +282,27 @@ class ChatRepository {
     }
   }
 
-  Future<int> getUnreadCount() async {
+  Future<int?> tryGetUnreadCount() async {
     try {
-      final response = await apiClient.getApiConnection(
-        url: ApiEndpoints.unreadCount,
-      );
-      final resMap = _toMap(response);
-      final count = resMap['count'] ?? resMap['data']?['count'];
-      return int.tryParse(count.toString()) ?? 0;
+      return await getUnreadCount();
     } catch (_) {
-      return 0;
+      return null;
     }
+  }
+
+  Future<int> getUnreadCount() async {
+    final response = await apiClient.getApiConnection(
+      url: ApiEndpoints.unreadCount,
+    );
+    final resMap = _toMap(response);
+    final nested = resMap['data'] is Map ? _toMap(resMap['data']) : const {};
+    final raw = resMap['count'] ??
+        resMap['unread_count'] ??
+        resMap['total_unread'] ??
+        nested['count'] ??
+        nested['unread_count'] ??
+        nested['total_unread'];
+    return asIntOrNull(raw) ?? 0;
   }
 
   ChatThreadEntry? _parseEntryFromResponse(
