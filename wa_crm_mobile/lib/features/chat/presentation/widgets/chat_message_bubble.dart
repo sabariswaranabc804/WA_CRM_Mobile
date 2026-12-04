@@ -515,16 +515,90 @@ class _TemplateContent extends StatelessWidget {
     required this.isDark,
   });
 
+  String _resolveMediaLabel(
+    String? headerType,
+    List<String> candidates,
+  ) {
+    final filename = entry.mediaFilename?.trim();
+    if (filename != null && filename.isNotEmpty) {
+      return filename;
+    }
+    for (final raw in candidates) {
+      final parsed = Uri.tryParse(raw.trim());
+      if (parsed != null && parsed.pathSegments.isNotEmpty) {
+        final last = Uri.decodeComponent(parsed.pathSegments.last).trim();
+        if (last.isNotEmpty) return last;
+      }
+    }
+    return headerType == 'VIDEO' ? 'Video attachment' : 'Document attachment';
+  }
+
+  String _resolveMediaBadge(String? headerType, String label) {
+    final dotIndex = label.lastIndexOf('.');
+    if (dotIndex > 0 && dotIndex < label.length - 1) {
+      final ext = label.substring(dotIndex + 1).toUpperCase();
+      if (ext.length <= 5) return ext;
+    }
+    return headerType == 'VIDEO' ? 'VIDEO' : 'DOC';
+  }
+
+  Uri? _firstExternalUri(List<String> candidates) {
+    for (final raw in candidates) {
+      final uri = Uri.tryParse(raw.trim());
+      if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+        return uri;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tpl = entry.template;
     final headerType = tpl?.headerType?.toUpperCase();
     final headerCandidates = entry.templateHeaderMediaCandidates;
+    final accent = isDark ? AppColors.primary300 : AppColors.primary700;
+    final mutedText = isDark
+        ? Colors.white.withValues(alpha: 0.72)
+        : AppColors.slate700;
+    final tplName = tpl?.name.trim() ?? '';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (tplName.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: isDark ? 0.22 : 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.bolt_rounded, size: 12, color: accent),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      tplName.replaceAll('_', ' '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.15,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
         if (headerType == 'IMAGE' && headerCandidates.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -536,48 +610,122 @@ class _TemplateContent extends StatelessWidget {
           ),
 
         if ((headerType == 'DOCUMENT' || headerType == 'VIDEO') &&
-            headerCandidates.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.black.withValues(alpha: 0.25)
-                  : Colors.black.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  headerType == 'VIDEO'
-                      ? Icons.videocam_rounded
-                      : Icons.description_rounded,
-                  color: AppColors.accent(context),
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    headerType == 'VIDEO' ? 'Video Header' : 'Document Header',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: textColor,
+            headerCandidates.isNotEmpty) ...[
+          Builder(
+            builder: (context) {
+              final mediaLabel = _resolveMediaLabel(headerType, headerCandidates);
+              final badge = _resolveMediaBadge(headerType, mediaLabel);
+              final externalUri = _firstExternalUri(headerCandidates);
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: isDark
+                      ? Colors.black.withValues(alpha: 0.24)
+                      : Colors.black.withValues(alpha: 0.045),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    onTap: externalUri == null
+                        ? null
+                        : () async {
+                            final ok = await launchUrl(
+                              externalUri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                            if (!ok && context.mounted) {
+                              showAppSnack(
+                                context,
+                                'Could not open attachment',
+                                isError: true,
+                              );
+                            }
+                          },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.black.withValues(alpha: 0.07),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                            child: Icon(
+                              headerType == 'VIDEO'
+                                  ? Icons.play_circle_fill_rounded
+                                  : Icons.description_rounded,
+                              color: accent,
+                              size: 19,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  mediaLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: textColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '$badge • ${headerType == 'VIDEO' ? 'Video Header' : 'Document Header'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.subtitle(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (externalUri != null) ...[
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.open_in_new_rounded,
+                              size: 15,
+                              color: AppColors.subtitle(context),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
+        ],
 
         if (tpl?.headerText != null && tpl!.headerText!.trim().isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 5),
             child: Text(
               tpl.headerText!,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
+                height: 1.3,
                 color: textColor,
               ),
             ),
@@ -587,7 +735,7 @@ class _TemplateContent extends StatelessWidget {
           entry.displayBody,
           style: TextStyle(
             fontSize: 14.5,
-            height: 1.38,
+            height: 1.42,
             color: textColor,
           ),
         ),
@@ -598,8 +746,9 @@ class _TemplateContent extends StatelessWidget {
             child: Text(
               tpl.footerText!,
               style: TextStyle(
-                fontSize: 12,
-                color: AppColors.subtitle(context),
+                fontSize: 11.5,
+                height: 1.3,
+                color: mutedText,
               ),
             ),
           ),
@@ -656,7 +805,7 @@ class _TemplateHeaderImageState extends ConsumerState<_TemplateHeaderImage> {
     final bg = widget.isDark ? AppColors.gray800 : AppColors.slate100;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: Builder(
@@ -664,14 +813,37 @@ class _TemplateHeaderImageState extends ConsumerState<_TemplateHeaderImage> {
             if (mediaEntry != null && mediaEntry.hasBytes) {
               return GestureDetector(
                 onTap: () => _openMemoryImageViewer(context, mediaEntry.bytes!),
-                child: Image.memory(
-                  mediaEntry.bytes!,
-                  fit: BoxFit.cover,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.memory(
+                      mediaEntry.bytes!,
+                      fit: BoxFit.cover,
+                    ),
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: const Icon(
+                          Icons.zoom_out_map_rounded,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               );
             }
 
-            if (mediaEntry != null && !mediaEntry.isLoading && mediaEntry.error != null) {
+            if (mediaEntry != null &&
+                !mediaEntry.isLoading &&
+                mediaEntry.error != null) {
               return InkWell(
                 onTap: () => _load(forceRetry: true),
                 child: Container(
@@ -729,55 +901,64 @@ class _TemplateButtonsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dividerColor = isDark
-        ? Colors.white.withValues(alpha: 0.10)
+        ? Colors.white.withValues(alpha: 0.14)
         : Colors.black.withValues(alpha: 0.08);
-    final accent = AppColors.accent(context);
+    final accent = isDark ? AppColors.primary200 : AppColors.primary700;
+    final buttonBg = isDark
+        ? Colors.white.withValues(alpha: 0.05)
+        : Colors.white.withValues(alpha: 0.45);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: buttons.map((btn) {
-        final type = btn.type.toUpperCase();
-        IconData icon;
-        if (type == 'URL') {
-          icon = Icons.open_in_new_rounded;
-        } else if (type == 'PHONE_NUMBER') {
-          icon = Icons.call_rounded;
-        } else if (type == 'COPY_CODE') {
-          icon = Icons.copy_rounded;
-        } else {
-          icon = Icons.reply_rounded;
-        }
+    return Material(
+      color: buttonBg,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: buttons.map((btn) {
+          final type = btn.type.toUpperCase();
+          final IconData icon;
+          if (type == 'URL') {
+            icon = Icons.open_in_new_rounded;
+          } else if (type == 'PHONE_NUMBER') {
+            icon = Icons.call_rounded;
+          } else if (type == 'COPY_CODE') {
+            icon = Icons.copy_rounded;
+          } else if (type == 'FLOW') {
+            icon = Icons.dynamic_form_outlined;
+          } else {
+            icon = Icons.reply_rounded;
+          }
 
-        return InkWell(
-          onTap: () => _handleButtonTap(context, btn),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: dividerColor, width: 1)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 16, color: accent),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    btn.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: accent,
+          return InkWell(
+            onTap: () => _handleButtonTap(context, btn),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10.5),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: dividerColor, width: 1)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 15.5, color: accent),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      btn.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.1,
+                        color: accent,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      }).toList(),
+          );
+        }).toList(),
+      ),
     );
   }
 
@@ -787,7 +968,10 @@ class _TemplateButtonsSection extends StatelessWidget {
   ) async {
     final type = btn.type.toUpperCase();
     if (type == 'COPY_CODE') {
-      await Clipboard.setData(ClipboardData(text: btn.text));
+      final code = btn.urlExample != null && btn.urlExample!.trim().isNotEmpty
+          ? btn.urlExample!.trim()
+          : btn.text;
+      await Clipboard.setData(ClipboardData(text: code));
       if (context.mounted) {
         showAppSnack(context, 'Code copied to clipboard');
       }
@@ -804,7 +988,8 @@ class _TemplateButtonsSection extends StatelessWidget {
     }
 
     if (uri != null) {
-      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final launched =
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!launched && context.mounted) {
         showAppSnack(context, 'Could not open action', isError: true);
       }

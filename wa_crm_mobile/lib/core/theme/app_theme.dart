@@ -44,11 +44,6 @@ ThemeData _build(Brightness brightness) {
         fontWeight: FontWeight.w700,
       ),
       iconTheme: IconThemeData(color: onSurface),
-      // shape: Border(
-      //   bottom: BorderSide(
-      //     color: isDark ? AppColors.gray800 : AppColors.slate200,
-      //   ),
-      // ),
     ),
 
     floatingActionButtonTheme: FloatingActionButtonThemeData(

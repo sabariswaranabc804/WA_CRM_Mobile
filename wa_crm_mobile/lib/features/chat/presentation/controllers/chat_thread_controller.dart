@@ -70,14 +70,29 @@ class ChatThreadController extends _$ChatThreadController {
   }
 
   Future<void> _handleRealtimeThreadUpdate(RealtimeEvent event) async {
-    await refreshLatest();
-    if (!ref.mounted) return;
-    if (event.event == 'message.received' &&
-        event.conversationId == conversationId) {
-      unawaited(_repository.markRead(conversationId));
+    final isIncoming = event.event == 'message.received' &&
+        event.conversationId == conversationId;
+    if (isIncoming) {
       ref
           .read(chatControllerProvider.notifier)
           .markConversationReadOptimistic(conversationId);
+    }
+
+    await refreshLatest();
+    if (!ref.mounted) return;
+
+    if (isIncoming) {
+      try {
+        await _repository.markRead(conversationId);
+      } finally {
+        if (ref.mounted) {
+          unawaited(
+            ref
+                .read(chatControllerProvider.notifier)
+                .onServerMarkReadComplete(conversationId),
+          );
+        }
+      }
     }
   }
 
@@ -129,15 +144,20 @@ class ChatThreadController extends _$ChatThreadController {
         errorMessage: null,
       );
 
-      // Mark read immediately and sync list unread badge silently.
+      // Mark read on backend and reconcile Chats tab badge once committed.
       ref
           .read(chatControllerProvider.notifier)
           .markConversationReadOptimistic(conversationId);
-      if ((updatedConv?.unreadCount ?? 0) > 0) {
+      try {
         await _repository.markRead(conversationId);
-        ref.read(chatControllerProvider.notifier).silentRefresh();
-      } else {
-        unawaited(_repository.markRead(conversationId));
+      } finally {
+        if (ref.mounted) {
+          unawaited(
+            ref
+                .read(chatControllerProvider.notifier)
+                .onServerMarkReadComplete(conversationId),
+          );
+        }
       }
     } catch (e) {
       if (requestId != _requestId) return;

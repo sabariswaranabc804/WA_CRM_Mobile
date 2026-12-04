@@ -302,15 +302,18 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 
           return ChatTile(
             conversation: conversation,
-            onTap: () {
+            onTap: () async {
               ref
                   .read(chatControllerProvider.notifier)
                   .markConversationReadOptimistic(conversation.id);
-              Navigator.of(context).push(
+              await Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => ChatThreadScreen(conversation: conversation),
                 ),
               );
+              if (mounted) {
+                ref.read(chatControllerProvider.notifier).silentRefresh();
+              }
             },
           );
         },

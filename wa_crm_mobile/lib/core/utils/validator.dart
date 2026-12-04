@@ -45,11 +45,6 @@ class Validators {
       return 'Enter your workspace';
     }
 
-    // if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9-]*$')
-    //     .hasMatch(workspace)) {
-    //   return 'Enter a valid workspace name';
-    // }
-
     return null;
   }
 }

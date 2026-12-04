@@ -34,10 +34,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
     with WidgetsBindingObserver {
   final List<Widget> _destinations = const [
     ChatsScreen(),
-    // ContactsScreen(),
-    // CampaignsScreen(),
-    // TemplatesScreen(),
-    // SettingsScreen(),
+    ContactsScreen(),
+    CampaignsScreen(),
+    TemplatesScreen(),
+    SettingsScreen(),
   ];
 
   @override

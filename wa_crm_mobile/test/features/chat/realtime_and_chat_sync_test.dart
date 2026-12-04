@@ -227,6 +227,71 @@ void main() {
         0,
       );
     });
+
+    test(
+        'decrements unreadCount for brand-new SSE chat not yet in list and prevents stale refresh bounce',
+        () async {
+      final sseController = StreamController<RealtimeEvent>.broadcast();
+      final repo = _MockChatRepo([
+        _conv('1', 3, 'Hello'),
+      ])..unreadCount = 3;
+
+      final container = ProviderContainer(
+        overrides: [
+          chatRepositoryProvider.overrideWithValue(repo),
+          realtimeEventsProvider.overrideWith((ref) => sseController.stream),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await sseController.close();
+      });
+
+      final sub = container.listen(chatControllerProvider, (_, _) {});
+      addTearDown(sub.close);
+
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(container.read(chatControllerProvider).unreadCount, 3);
+
+      // 1. Brand-new conversation '99' arrives via SSE before listConversations includes it.
+      // Simulate server still holding unreadCount = 4 during the read race window.
+      repo.unreadCount = 4;
+      sseController.add(
+        const RealtimeEvent(
+          event: 'message.received',
+          data: {
+            'conversation_id': '99',
+            'body': 'Brand new incoming chat',
+          },
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(container.read(chatControllerProvider).unreadCount, 4);
+
+      // 2. User opens brand-new conversation '99': markConversationReadOptimistic
+      // must decrement ephemeral unread back down from 4 to 3 immediately.
+      container.read(activeConversationIdProvider.notifier).setActive('99');
+      container
+          .read(chatControllerProvider.notifier)
+          .markConversationReadOptimistic('99');
+      expect(container.read(chatControllerProvider).unreadCount, 3);
+
+      // 3. Even if a debounced silentRefresh fires and gets stale unreadCount = 4
+      // before markRead settles on the server, in-flight guard stops badge bounce-back.
+      await container.read(chatControllerProvider.notifier).silentRefresh();
+      expect(container.read(chatControllerProvider).unreadCount, 3);
+
+      // 4. Once POST /conversations/99/read finishes on server, final sync locks in 3.
+      repo.unreadCount = 3;
+      repo.items = [
+        _conv('1', 3, 'Hello'),
+        _conv('99', 0, 'Brand new incoming chat'),
+      ];
+      await container
+          .read(chatControllerProvider.notifier)
+          .onServerMarkReadComplete('99');
+      expect(container.read(chatControllerProvider).unreadCount, 3);
+    });
   });
 
   group('WhatsApp unread badge widget tests', () {

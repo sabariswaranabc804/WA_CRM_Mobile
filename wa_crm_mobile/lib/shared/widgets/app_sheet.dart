@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_spacing.dart';
 
 class AppSheetGrabber extends StatelessWidget {
@@ -7,13 +8,16 @@ class AppSheetGrabber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: Container(
         width: 40,
         height: 4,
         margin: const EdgeInsets.only(top: AppSpacing.md),
         decoration: BoxDecoration(
-          color: Colors.grey.withValues(alpha: 0.4),
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.24)
+              : AppColors.slate200,
           borderRadius: BorderRadius.circular(2),
         ),
       ),
@@ -100,44 +104,62 @@ class AppDraggableSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = AppColors.surface(context);
+    final titleColor = isDark ? Colors.white : AppColors.slate900;
+
     final sheet = DraggableScrollableSheet(
       expand: false,
       initialChildSize: initialSize,
       maxChildSize: maxSize,
       builder: (context, controller) {
-        return Column(
-          children: [
-            const AppSheetGrabber(),
-            if (title != null) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  AppSpacing.lg,
-                  AppSpacing.xl,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    if (titleIcon != null) ...[
-                      Icon(titleIcon, size: 20),
-                      const SizedBox(width: AppSpacing.md),
-                    ],
-                    Expanded(
-                      child: Text(
-                        title!,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
+        return Material(
+          color: sheetBg,
+          elevation: 12,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const AppSheetGrabber(),
+              if (title != null) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.md,
+                    AppSpacing.xl,
+                    AppSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      if (titleIcon != null) ...[
+                        Icon(
+                          titleIcon,
+                          size: 20,
+                          color: AppColors.accent(context),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                      ],
+                      Expanded(
+                        child: Text(
+                          title!,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: titleColor,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const Divider(height: 1),
+                Divider(height: 1, color: AppColors.border(context)),
+              ],
+              Expanded(child: builder(context, controller)),
             ],
-            Expanded(child: builder(context, controller)),
-          ],
+          ),
         );
       },
     );

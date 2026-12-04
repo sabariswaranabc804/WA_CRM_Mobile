@@ -15,6 +15,16 @@ class ChatController extends _$ChatController {
   Timer? _realtimeRefreshDebounce;
   int _requestId = 0;
 
+  /// Tracks unread increments for newly received chats not yet in page 1 list.
+  final Map<String, int> _ephemeralUnreadCounts = {};
+
+  /// Conversations currently executing POST /conversations/:id/read.
+  final Set<String> _inFlightReadIds = {};
+
+  /// Short cooldown set after markRead completes to ignore out-of-order HTTP totals.
+  final Set<String> _recentlyReadIds = {};
+  final Map<String, Timer> _cooldownTimers = {};
+
   static const Set<String> _refreshEvents = {
     'message.received',
     'message.sent',
@@ -32,6 +42,10 @@ class ChatController extends _$ChatController {
     ref.onDispose(() {
       _searchDebounce?.cancel();
       _realtimeRefreshDebounce?.cancel();
+      for (final t in _cooldownTimers.values) {
+        t.cancel();
+      }
+      _cooldownTimers.clear();
     });
 
     ref.listen<AsyncValue<RealtimeEvent>>(realtimeEventsProvider, (_, next) {
@@ -57,6 +71,17 @@ class ChatController extends _$ChatController {
     final convId = event.conversationId;
     final activeId = ref.read(activeConversationIdProvider);
     final isCurrentlyOpen = convId != null && convId == activeId;
+
+    if (convId != null) {
+      if (isCurrentlyOpen) {
+        _inFlightReadIds.add(convId);
+        _ephemeralUnreadCounts.remove(convId);
+      } else {
+        // A newer message just arrived, so any prior read cooldown for this chat expires.
+        _recentlyReadIds.remove(convId);
+        _cooldownTimers.remove(convId)?.cancel();
+      }
+    }
 
     final rawMsg = event.data['message'] is Map
         ? Map<String, dynamic>.from(event.data['message'] as Map)
@@ -92,6 +117,9 @@ class ChatController extends _$ChatController {
           updatedItem,
           ...updatedList.where((c) => c.id != convId),
         ];
+      } else if (!isCurrentlyOpen) {
+        _ephemeralUnreadCounts[convId] =
+            (_ephemeralUnreadCounts[convId] ?? 0) + 1;
       }
     }
 
@@ -126,12 +154,19 @@ class ChatController extends _$ChatController {
     List<ChatConversationDataItem> items,
   ) {
     final activeId = ref.read(activeConversationIdProvider);
-    if (activeId == null) return items;
-    return items
-        .map((c) => c.id == activeId && c.unreadCount > 0
-            ? c.copyWith(unreadCount: 0)
-            : c)
-        .toList();
+    for (final item in items) {
+      _ephemeralUnreadCounts.remove(item.id);
+    }
+
+    return items.map((c) {
+      final shouldMaskZero = c.id == activeId ||
+          _inFlightReadIds.contains(c.id) ||
+          _recentlyReadIds.contains(c.id);
+      if (shouldMaskZero && c.unreadCount > 0) {
+        return c.copyWith(unreadCount: 0);
+      }
+      return c;
+    }).toList();
   }
 
   int _resolveTotalUnread(
@@ -139,9 +174,28 @@ class ChatController extends _$ChatController {
     List<ChatConversationDataItem> items,
   ) {
     final rowSum = items.fold<int>(0, (sum, c) => sum + c.unreadCount);
-    if (serverUnread == null) return rowSum > 0 ? rowSum : state.unreadCount;
+    final ephemeralSum =
+        _ephemeralUnreadCounts.values.fold<int>(0, (sum, v) => sum + v);
+    final localSum = rowSum + ephemeralSum;
+
+    if (serverUnread == null) {
+      return localSum > 0 ? localSum : state.unreadCount;
+    }
+
+    // While markRead is still in flight or within the brief cooldown window,
+    // never let a stale pre-read server total bounce the badge back up.
+    if (_inFlightReadIds.isNotEmpty || _recentlyReadIds.isNotEmpty) {
+      if (serverUnread > localSum && serverUnread > state.unreadCount) {
+        return state.unreadCount;
+      }
+      return serverUnread < state.unreadCount ? serverUnread : state.unreadCount;
+    }
+
     final activeId = ref.read(activeConversationIdProvider);
-    if (activeId != null && serverUnread == 0 && rowSum == 0) return 0;
+    if (activeId != null && localSum == 0 && serverUnread > state.unreadCount) {
+      return state.unreadCount;
+    }
+
     return serverUnread;
   }
 
@@ -212,7 +266,7 @@ class ChatController extends _$ChatController {
           ? state.conversations.where((c) => !freshIds.contains(c.id)).toList()
           : <ChatConversationDataItem>[];
 
-      final merged = [...freshItems, ...tailItems];
+      final merged = _maskActiveConversation([...freshItems, ...tailItems]);
       final pagination = response.pagination;
 
       state = state.copyWith(
@@ -230,24 +284,47 @@ class ChatController extends _$ChatController {
 
   /// Immediately clears a conversation's unread count & decrements global badge.
   void markConversationReadOptimistic(String conversationId) {
+    _inFlightReadIds.add(conversationId);
+    _recentlyReadIds.remove(conversationId);
+    _cooldownTimers.remove(conversationId)?.cancel();
+
     var removedUnread = 0;
-    var changed = false;
+    var rowUpdated = false;
 
     final updated = state.conversations.map((c) {
       if (c.id == conversationId && c.unreadCount > 0) {
         removedUnread = c.unreadCount;
-        changed = true;
+        rowUpdated = true;
         return c.copyWith(unreadCount: 0);
       }
       return c;
     }).toList();
 
-    if (!changed) return;
+    final ephemeralRemoved = _ephemeralUnreadCounts.remove(conversationId) ?? 0;
+    if (removedUnread == 0 && ephemeralRemoved > 0) {
+      removedUnread = ephemeralRemoved;
+    }
+
+    if (!rowUpdated && removedUnread == 0) return;
 
     state = state.copyWith(
       conversations: updated,
       unreadCount: (state.unreadCount - removedUnread).clamp(0, 999999),
     );
+  }
+
+  /// Called once POST /conversations/:id/read has finished on the backend.
+  Future<void> onServerMarkReadComplete(String conversationId) async {
+    _inFlightReadIds.remove(conversationId);
+    _ephemeralUnreadCounts.remove(conversationId);
+    _recentlyReadIds.add(conversationId);
+    _cooldownTimers.remove(conversationId)?.cancel();
+    _cooldownTimers[conversationId] = Timer(const Duration(seconds: 2), () {
+      _recentlyReadIds.remove(conversationId);
+      _cooldownTimers.remove(conversationId);
+    });
+
+    await silentRefresh();
   }
 
   /// Optimistically bumps conversation to top & updates snippet immediately on send.
