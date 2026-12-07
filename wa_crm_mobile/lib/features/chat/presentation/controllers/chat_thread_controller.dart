@@ -73,27 +73,14 @@ class ChatThreadController extends _$ChatThreadController {
     final isIncoming = event.event == 'message.received' &&
         event.conversationId == conversationId;
     if (isIncoming) {
-      ref
-          .read(chatControllerProvider.notifier)
-          .markConversationReadOptimistic(conversationId);
+      unawaited(
+        ref
+            .read(chatControllerProvider.notifier)
+            .commitConversationRead(conversationId),
+      );
     }
 
     await refreshLatest();
-    if (!ref.mounted) return;
-
-    if (isIncoming) {
-      try {
-        await _repository.markRead(conversationId);
-      } finally {
-        if (ref.mounted) {
-          unawaited(
-            ref
-                .read(chatControllerProvider.notifier)
-                .onServerMarkReadComplete(conversationId),
-          );
-        }
-      }
-    }
   }
 
   /// Seed conversation header info passed from ChatTile immediately.
@@ -109,9 +96,16 @@ class ChatThreadController extends _$ChatThreadController {
 
   Future<void> loadThread({bool refresh = false}) async {
     final requestId = ++_requestId;
+    final chatNotifier = ref.read(chatControllerProvider.notifier);
 
     if (refresh && state.entries.isEmpty) {
       state = state.copyWith(isLoading: true, errorMessage: null);
+    }
+
+    // Fire markRead immediately in parallel so fast back-navigation still
+    // persists the read state and decrements the Chats badge cleanly.
+    if (refresh) {
+      unawaited(chatNotifier.commitConversationRead(conversationId));
     }
 
     try {
@@ -143,22 +137,6 @@ class ChatThreadController extends _$ChatThreadController {
         isLoading: false,
         errorMessage: null,
       );
-
-      // Mark read on backend and reconcile Chats tab badge once committed.
-      ref
-          .read(chatControllerProvider.notifier)
-          .markConversationReadOptimistic(conversationId);
-      try {
-        await _repository.markRead(conversationId);
-      } finally {
-        if (ref.mounted) {
-          unawaited(
-            ref
-                .read(chatControllerProvider.notifier)
-                .onServerMarkReadComplete(conversationId),
-          );
-        }
-      }
     } catch (e) {
       if (requestId != _requestId) return;
       final msg = e is ApiException ? e.message : e.toString();
@@ -600,7 +578,9 @@ class ChatThreadController extends _$ChatThreadController {
       state = state.copyWith(
         conversation: conv?.copyWith(status: 'closed'),
       );
-      ref.read(chatControllerProvider.notifier).loadConversations(refresh: true);
+      final chatNotifier = ref.read(chatControllerProvider.notifier);
+      chatNotifier.markConversationReadOptimistic(conversationId);
+      await chatNotifier.silentRefresh();
       return true;
     } catch (e) {
       final msg = e is ApiException ? e.message : e.toString();

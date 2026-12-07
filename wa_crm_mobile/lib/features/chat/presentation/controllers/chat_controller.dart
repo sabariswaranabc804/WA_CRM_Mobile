@@ -20,6 +20,7 @@ class ChatController extends _$ChatController {
 
   /// Conversations currently executing POST /conversations/:id/read.
   final Set<String> _inFlightReadIds = {};
+  final Map<String, Future<void>> _inFlightReadFutures = {};
 
   /// Short cooldown set after markRead completes to ignore out-of-order HTTP totals.
   final Set<String> _recentlyReadIds = {};
@@ -46,6 +47,15 @@ class ChatController extends _$ChatController {
         t.cancel();
       }
       _cooldownTimers.clear();
+    });
+
+    // Clear stale in-flight flags if user exits a thread before realtime markRead ran.
+    ref.listen<String?>(activeConversationIdProvider, (prev, next) {
+      if (prev != null &&
+          prev != next &&
+          !_inFlightReadFutures.containsKey(prev)) {
+        _inFlightReadIds.remove(prev);
+      }
     });
 
     ref.listen<AsyncValue<RealtimeEvent>>(realtimeEventsProvider, (_, next) {
@@ -171,22 +181,31 @@ class ChatController extends _$ChatController {
 
   int _resolveTotalUnread(
     int? serverUnread,
-    List<ChatConversationDataItem> items,
-  ) {
+    List<ChatConversationDataItem> items, {
+    int? totalPages,
+  }) {
     final rowSum = items.fold<int>(0, (sum, c) => sum + c.unreadCount);
     final ephemeralSum =
         _ephemeralUnreadCounts.values.fold<int>(0, (sum, v) => sum + v);
     final localSum = rowSum + ephemeralSum;
+    final effectivePages = totalPages ?? state.totalPages;
+    final isCompleteDefaultView = state.selectedTab == 'all' &&
+        state.searchQuery.isEmpty &&
+        effectivePages <= 1;
 
     if (serverUnread == null) {
-      return localSum > 0 ? localSum : state.unreadCount;
+      if (localSum > 0) return localSum;
+      return isCompleteDefaultView ? 0 : state.unreadCount;
     }
 
     // While markRead is still in flight or within the brief cooldown window,
     // never let a stale pre-read server total bounce the badge back up.
     if (_inFlightReadIds.isNotEmpty || _recentlyReadIds.isNotEmpty) {
       if (serverUnread > localSum && serverUnread > state.unreadCount) {
-        return state.unreadCount;
+        return localSum > state.unreadCount ? localSum : state.unreadCount;
+      }
+      if (localSum > state.unreadCount && serverUnread >= localSum) {
+        return serverUnread;
       }
       return serverUnread < state.unreadCount ? serverUnread : state.unreadCount;
     }
@@ -226,13 +245,18 @@ class ChatController extends _$ChatController {
 
       final items = _maskActiveConversation(response.data);
       final pagination = response.pagination;
+      final nextTotalPages = pagination?.totalPages ?? 1;
 
       state = state.copyWith(
         conversations: items,
         currentPage: pagination?.page ?? 1,
-        totalPages: pagination?.totalPages ?? 1,
+        totalPages: nextTotalPages,
         totalCount: pagination?.total ?? items.length,
-        unreadCount: _resolveTotalUnread(serverUnread, items),
+        unreadCount: _resolveTotalUnread(
+          serverUnread,
+          items,
+          totalPages: nextTotalPages,
+        ),
         isLoading: false,
         isLoadingMore: false,
         errorMessage: null,
@@ -268,12 +292,17 @@ class ChatController extends _$ChatController {
 
       final merged = _maskActiveConversation([...freshItems, ...tailItems]);
       final pagination = response.pagination;
+      final nextTotalPages = pagination?.totalPages ?? state.totalPages;
 
       state = state.copyWith(
         conversations: merged,
-        totalPages: pagination?.totalPages ?? state.totalPages,
+        totalPages: nextTotalPages,
         totalCount: pagination?.total ?? freshItems.length,
-        unreadCount: _resolveTotalUnread(serverUnread, merged),
+        unreadCount: _resolveTotalUnread(
+          serverUnread,
+          merged,
+          totalPages: nextTotalPages,
+        ),
         isLoading: false,
         errorMessage: null,
       );
@@ -311,6 +340,31 @@ class ChatController extends _$ChatController {
       conversations: updated,
       unreadCount: (state.unreadCount - removedUnread).clamp(0, 999999),
     );
+  }
+
+  /// Immediately starts POST /conversations/:id/read tracked by ChatController
+  /// so navigating back quickly cannot cancel the server read or strand IDs.
+  Future<void> commitConversationRead(String conversationId) {
+    markConversationReadOptimistic(conversationId);
+
+    final existing = _inFlightReadFutures[conversationId];
+    if (existing != null) return existing;
+
+    final future = () async {
+      try {
+        await _repository.markRead(conversationId);
+      } finally {
+        _inFlightReadFutures.remove(conversationId);
+        if (ref.mounted) {
+          await onServerMarkReadComplete(conversationId);
+        } else {
+          _inFlightReadIds.remove(conversationId);
+        }
+      }
+    }();
+
+    _inFlightReadFutures[conversationId] = future;
+    return future;
   }
 
   /// Called once POST /conversations/:id/read has finished on the backend.

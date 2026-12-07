@@ -8,6 +8,7 @@ import 'logging_interceptor.dart';
 class DioClient {
   late final Dio dio;
   late final Dio refreshDio;
+  late final AuthInterceptor authInterceptor;
 
   DioClient({
     required TokenStorage tokenStorage,
@@ -30,14 +31,16 @@ class DioClient {
     // It does not contain AuthInterceptor.
     refreshDio = Dio(options);
 
+    authInterceptor = AuthInterceptor(
+      dio: dio,
+      refreshDio: refreshDio,
+      tokenStorage: tokenStorage,
+      refreshUrl: ApiEndpoints.refresh,
+      onSessionExpired: onSessionExpired,
+    );
+
     dio.interceptors.addAll([
-      AuthInterceptor(
-        dio: dio,
-        refreshDio: refreshDio,
-        tokenStorage: tokenStorage,
-        refreshUrl: ApiEndpoints.refresh,
-        onSessionExpired: onSessionExpired,
-      ),
+      authInterceptor,
       LoggingInterceptor(),
     ]);
 

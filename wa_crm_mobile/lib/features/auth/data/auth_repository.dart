@@ -59,6 +59,7 @@ class AuthRepository {
         );
       }
 
+      apiClient.resetAuthSession();
       await tokenStorage.saveTokens(
         accessToken: authModel.data.accessToken,
         refreshToken: authModel.data.refreshToken,
@@ -76,16 +77,81 @@ class AuthRepository {
     }
   }
 
+  /// Validates the persisted session via `GET /auth/me` (triggering token
+  /// refresh through `AuthInterceptor` if only the access token expired).
+  Future<AuthModel?> fetchCurrentSession() async {
+    try {
+      final response = await apiClient.getApiConnection(url: ApiEndpoints.me);
+      final Map<String, dynamic> resMap = response is Map<String, dynamic>
+          ? response
+          : (response is Map
+              ? Map<String, dynamic>.from(response)
+              : jsonDecode(response.toString()) as Map<String, dynamic>);
+
+      final dynamic rawData = resMap['data'];
+      final Map<String, dynamic> dataMap = rawData is Map<String, dynamic>
+          ? rawData
+          : (rawData is Map ? Map<String, dynamic>.from(rawData) : resMap);
+
+      final dynamic rawUser = dataMap['user'];
+      final AuthModelDataUser user = rawUser is Map
+          ? AuthModelDataUser.fromJson(Map<String, dynamic>.from(rawUser))
+          : AuthModelDataUser.fromJson(dataMap);
+
+      final dynamic rawTenant = dataMap['tenant'];
+      final AuthModelDataTenant? tenant = rawTenant is Map
+          ? AuthModelDataTenant.fromJson(Map<String, dynamic>.from(rawTenant))
+          : null;
+
+      final accessToken = await tokenStorage.getAccessToken() ?? '';
+      final refreshToken = await tokenStorage.getRefreshToken() ?? '';
+      if (accessToken.isEmpty && refreshToken.isEmpty) {
+        return null;
+      }
+
+      return AuthModel(
+        success: true,
+        message: 'Session active',
+        data: AuthModelData(
+          user: user,
+          tenant: tenant,
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+          sessionId: 0,
+        ),
+      );
+    } on ApiException {
+      rethrow;
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<void> logout() async {
+    final accessToken = await tokenStorage.getAccessToken();
     final refreshToken = await tokenStorage.getRefreshToken();
+
+    // Mark signed out & clear local credentials first so late in-flight 401s
+    // cannot trigger refresh or duplicate session-expired navigation to Login.
+    apiClient.markSignedOut();
+    await tokenStorage.clearTokens();
+
     if (refreshToken != null && refreshToken.isNotEmpty) {
       try {
-        await apiClient.postApiConnection(
-          url: ApiEndpoints.logout,
-          params: {'refreshToken': refreshToken},
+        await apiClient.dio.post(
+          ApiEndpoints.logout,
+          data: {'refreshToken': refreshToken},
+          options: Options(
+            sendTimeout: const Duration(seconds: 4),
+            receiveTimeout: const Duration(seconds: 4),
+            extra: const {'requiresAuth': false},
+            headers: {
+              if (accessToken != null && accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          ),
         );
       } catch (_) {}
     }
-    await tokenStorage.clearTokens();
   }
 }

@@ -13,6 +13,9 @@ class AuthInterceptor extends Interceptor {
   final Future<void> Function()? onSessionExpired;
 
   Future<String>? _refreshFuture;
+  Future<void>? _expiringFuture;
+  int _sessionEpoch = 0;
+  bool _signedOut = false;
 
   AuthInterceptor({
     required this.dio,
@@ -22,6 +25,26 @@ class AuthInterceptor extends Interceptor {
     this.onSessionExpired,
   });
 
+  /// Marks the client as intentionally signed out so late/in-flight 401s never
+  /// trigger token refresh or duplicate session-expired redirects to Login.
+  void markSignedOut() {
+    _signedOut = true;
+    _sessionEpoch++;
+    _refreshFuture = null;
+  }
+
+  /// Resets in-flight refresh state and advances the session epoch so stale
+  /// refreshes cannot write tokens after logout or session expiry.
+  void resetSession() {
+    _signedOut = false;
+    _sessionEpoch++;
+    _refreshFuture = null;
+  }
+
+  /// Refreshes and persists a fresh access token using the stored refresh token.
+  /// Safe to call directly (e.g. when SSE receives HTTP 401).
+  Future<String> refreshAccessToken() => _refreshAccessToken();
+
   // 1. Automatically attach Access Token
   @override
   Future<void> onRequest(
@@ -29,10 +52,16 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     try {
-      final requiresAuth =
-          options.extra['requiresAuth'] != false;
+      final requiresAuth = options.extra['requiresAuth'] != false;
 
       if (requiresAuth) {
+        final inFlight = _refreshFuture;
+        if (inFlight != null) {
+          try {
+            await inFlight;
+          } catch (_) {}
+        }
+
         final token = await tokenStorage.getAccessToken();
 
         if (token != null && token.isNotEmpty) {
@@ -59,20 +88,24 @@ class AuthInterceptor extends Interceptor {
   ) async {
     final request = err.requestOptions;
 
-    final requiresAuth =
-        request.extra['requiresAuth'] != false;
+    final requiresAuth = request.extra['requiresAuth'] != false;
 
-    final alreadyRetried =
-        request.extra['retried'] == true;
+    final alreadyRetried = request.extra['retried'] == true;
 
     if (err.response?.statusCode != 401 ||
         !requiresAuth ||
-        alreadyRetried) {
+        alreadyRetried ||
+        _signedOut) {
       return handler.next(err);
     }
 
+    final authHeader = request.headers['Authorization']?.toString() ?? '';
+    final failedToken = authHeader.startsWith('Bearer ')
+        ? authHeader.substring(7).trim()
+        : null;
+
     try {
-      final newToken = await _refreshAccessToken();
+      final newToken = await _refreshAccessToken(failedToken: failedToken);
 
       request.headers['Authorization'] = 'Bearer $newToken';
       request.extra['retried'] = true;
@@ -88,28 +121,48 @@ class AuthInterceptor extends Interceptor {
   }
 
   // 3. Single refresh request for concurrent 401 errors
-  Future<String> _refreshAccessToken() {
+  Future<String> _refreshAccessToken({String? failedToken}) {
     final existing = _refreshFuture;
 
     if (existing != null) {
       return existing;
     }
 
-    final future = _performRefresh();
+    final future = _performRefresh(failedToken: failedToken);
 
     _refreshFuture = future;
 
     return future.whenComplete(() {
-      _refreshFuture = null;
+      if (identical(_refreshFuture, future)) {
+        _refreshFuture = null;
+      }
     });
   }
 
   // 4. Call Refresh API
-  Future<String> _performRefresh() async {
+  Future<String> _performRefresh({String? failedToken}) async {
+    if (_signedOut) {
+      throw StateError('Session is signed out');
+    }
+    final epoch = _sessionEpoch;
+
+    // If another request already rotated accessToken in storage before this
+    // 401 entered _performRefresh, reuse it without burning the rotated refreshToken.
+    final latestAccess = await tokenStorage.getAccessToken();
+    if (latestAccess != null &&
+        latestAccess.isNotEmpty &&
+        failedToken != null &&
+        failedToken.isNotEmpty &&
+        latestAccess != failedToken) {
+      return latestAccess;
+    }
+
     final refreshToken = await tokenStorage.getRefreshToken();
 
     if (refreshToken == null || refreshToken.isEmpty) {
-      await _expireSession();
+      if (!_signedOut) {
+        await _expireSession();
+      }
       throw Exception('Refresh token unavailable');
     }
 
@@ -140,7 +193,13 @@ class AuthInterceptor extends Interceptor {
           refreshToken;
 
       if (newAccessToken.isEmpty) {
-        throw const FormatException('Empty access token returned by refresh endpoint');
+        throw const FormatException(
+          'Empty access token returned by refresh endpoint',
+        );
+      }
+
+      if (epoch != _sessionEpoch) {
+        throw StateError('Session reset during token refresh');
       }
 
       // Save both tokens, including rotated refresh token.
@@ -165,8 +224,21 @@ class AuthInterceptor extends Interceptor {
     }
   }
 
-  Future<void> _expireSession() async {
-    await tokenStorage.clearTokens();
-    await onSessionExpired?.call();
+  Future<void> _expireSession() {
+    if (_signedOut) return Future.value();
+    final active = _expiringFuture;
+    if (active != null) return active;
+
+    _signedOut = true;
+    _sessionEpoch++;
+    final future = () async {
+      await tokenStorage.clearTokens();
+      await onSessionExpired?.call();
+    }().whenComplete(() {
+      _expiringFuture = null;
+    });
+
+    _expiringFuture = future;
+    return future;
   }
 }

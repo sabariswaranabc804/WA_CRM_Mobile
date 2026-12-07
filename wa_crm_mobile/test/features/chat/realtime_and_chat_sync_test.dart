@@ -25,6 +25,7 @@ import 'package:wa_crm_mobile/shared/widgets/app_badge.dart';
 
 class _MockChatRepo extends ChatRepository {
   int unreadCount = 4;
+  bool failUnreadCount = false;
   List<ChatConversationDataItem> items;
 
   _MockChatRepo(this.items) : super(apiClient: ApiClient(Dio()));
@@ -46,7 +47,10 @@ class _MockChatRepo extends ChatRepository {
   }
 
   @override
-  Future<int> getUnreadCount() async => unreadCount;
+  Future<int> getUnreadCount() async {
+    if (failUnreadCount) throw Exception('transient failure');
+    return unreadCount;
+  }
 }
 
 class _StaticChatController extends ChatController {
@@ -291,6 +295,62 @@ void main() {
           .read(chatControllerProvider.notifier)
           .onServerMarkReadComplete('99');
       expect(container.read(chatControllerProvider).unreadCount, 3);
+    });
+
+    test(
+        '3 incoming pings decrement cleanly to 0 on commitConversationRead even if unread-count returns null afterward',
+        () async {
+      final sseController = StreamController<RealtimeEvent>.broadcast();
+      final repo = _MockChatRepo([
+        _conv('10', 0, 'Older msg'),
+      ])..unreadCount = 0;
+
+      final container = ProviderContainer(
+        overrides: [
+          chatRepositoryProvider.overrideWithValue(repo),
+          realtimeEventsProvider.overrideWith((ref) => sseController.stream),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await sseController.close();
+      });
+
+      final sub = container.listen(chatControllerProvider, (_, _) {});
+      addTearDown(sub.close);
+
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(container.read(chatControllerProvider).unreadCount, 0);
+
+      // 3 incoming SSE messages arrive -> badge climbs to 3
+      repo.unreadCount = 3;
+      repo.items = [_conv('10', 3, 'Ping 3')];
+      for (var i = 1; i <= 3; i++) {
+        sseController.add(
+          RealtimeEvent(
+            event: 'message.received',
+            data: {'conversation_id': '10', 'body': 'Ping $i'},
+          ),
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(container.read(chatControllerProvider).unreadCount, 3);
+
+      // User reads conversation '10' via commitConversationRead
+      repo.unreadCount = 0;
+      repo.items = [_conv('10', 0, 'Ping 3')];
+      await container
+          .read(chatControllerProvider.notifier)
+          .commitConversationRead('10');
+      expect(container.read(chatControllerProvider).unreadCount, 0);
+
+      // Even if a subsequent unread-count endpoint fails (tryGetUnreadCount -> null)
+      // while all conversations show 0 unread, badge stays at 0 (no stale 3 bounce)
+      repo.failUnreadCount = true;
+      repo.unreadCount = 3;
+      repo.items = [_conv('10', 0, 'Ping 3')];
+      await container.read(chatControllerProvider.notifier).silentRefresh();
+      expect(container.read(chatControllerProvider).unreadCount, 0);
     });
   });
 

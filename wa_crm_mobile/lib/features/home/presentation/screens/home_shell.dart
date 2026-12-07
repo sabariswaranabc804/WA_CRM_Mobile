@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
@@ -32,6 +34,7 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell>
     with WidgetsBindingObserver {
+  Timer? _unreadSyncTimer;
   final List<Widget> _destinations = const [
     ChatsScreen(),
     ContactsScreen(),
@@ -48,10 +51,20 @@ class _HomeShellState extends ConsumerState<HomeShell>
       if (!mounted) return;
       ref.read(realtimeServiceProvider).start();
     });
+    _startPeriodicSync();
+  }
+
+  void _startPeriodicSync() {
+    _unreadSyncTimer?.cancel();
+    _unreadSyncTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!mounted) return;
+      ref.read(chatControllerProvider.notifier).silentRefresh();
+    });
   }
 
   @override
   void dispose() {
+    _unreadSyncTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -62,6 +75,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
       ref.read(realtimeServiceProvider).ensureConnected();
       ref.read(chatControllerProvider.notifier).silentRefresh();
       ref.read(settingsControllerProvider.notifier).silentRefresh();
+      _startPeriodicSync();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _unreadSyncTimer?.cancel();
     }
   }
 

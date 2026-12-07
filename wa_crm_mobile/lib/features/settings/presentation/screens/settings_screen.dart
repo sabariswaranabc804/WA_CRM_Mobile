@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
+import 'package:wa_crm_mobile/core/constants/app_navigator.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/theme/theme_controller.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
@@ -131,17 +132,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (confirmed != true || !mounted) return;
 
+    final authNotifier = ref.read(authControllerProvider.notifier);
+    final rootNavigator =
+        appNavigatorKey.currentState ??
+        Navigator.of(context, rootNavigator: true);
+
     setState(() => _signingOut = true);
     try {
-      await ref.read(authControllerProvider.notifier).signOut();
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-        (_) => false,
-      );
+      await authNotifier.signOut();
+    } catch (_) {
+      // Sign out already cleared local tokens cleanly; still exit to Login.
     } finally {
       if (mounted) setState(() => _signingOut = false);
     }
+
+    rootNavigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
   }
 
   void _showAboutDialog(BuildContext context, SettingsState state) {

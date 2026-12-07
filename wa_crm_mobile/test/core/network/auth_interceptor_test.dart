@@ -194,5 +194,176 @@ void main() {
       expect(storage.access, isNull);
       expect(storage.refresh, isNull);
     });
+
+    test('Concurrent 401s share single refresh POST & resetSession prevents stale token save', () async {
+      final storage = MockTokenStorage(access: 'expired_access', refresh: 'valid_refresh');
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      final refreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+
+      final interceptor = AuthInterceptor(
+        dio: dio,
+        refreshDio: refreshDio,
+        tokenStorage: storage,
+        refreshUrl: '/auth/refresh',
+      );
+      dio.interceptors.add(interceptor);
+
+      int refreshCalls = 0;
+      dio.httpClientAdapter = MockHttpAdapter((options) async {
+        if (options.headers['Authorization'] == 'Bearer expired_access') {
+          return ResponseBody.fromString(
+            jsonEncode({'error': 'Unauthorized'}),
+            401,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        }
+        return ResponseBody.fromString(
+          jsonEncode({'ok': true}),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      refreshDio.httpClientAdapter = MockHttpAdapter((options) async {
+        refreshCalls++;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        return ResponseBody.fromString(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'accessToken': 'fresh_access',
+              'refreshToken': 'fresh_refresh',
+            },
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      final responses = await Future.wait([
+        dio.get('/a'),
+        dio.get('/b'),
+      ]);
+
+      expect(refreshCalls, equals(1));
+      expect(responses[0].statusCode, equals(200));
+      expect(responses[1].statusCode, equals(200));
+      expect(storage.access, equals('fresh_access'));
+      expect(storage.refresh, equals('fresh_refresh'));
+
+      // Now simulate logout (resetSession + clearTokens) while a refresh is in flight
+      storage.access = 'expired_2';
+      storage.refresh = 'refresh_2';
+      final refreshFuture = interceptor.refreshAccessToken();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      interceptor.resetSession();
+      await storage.clearTokens();
+
+      await expectLater(refreshFuture, throwsA(isA<StateError>()));
+      expect(storage.access, isNull);
+      expect(storage.refresh, isNull);
+    });
+
+    test('Concurrent 401s with expired refresh fire onSessionExpired once', () async {
+      final storage = MockTokenStorage(access: 'expired', refresh: 'expired_refresh');
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      final refreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+
+      int expiredCallbacks = 0;
+      dio.interceptors.add(
+        AuthInterceptor(
+          dio: dio,
+          refreshDio: refreshDio,
+          tokenStorage: storage,
+          refreshUrl: '/auth/refresh',
+          onSessionExpired: () async {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            expiredCallbacks++;
+          },
+        ),
+      );
+
+      dio.httpClientAdapter = MockHttpAdapter((_) async {
+        return ResponseBody.fromString(
+          jsonEncode({'error': 'Unauthorized'}),
+          401,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      refreshDio.httpClientAdapter = MockHttpAdapter((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        return ResponseBody.fromString(
+          jsonEncode({
+            'success': false,
+            'error': {'code': 'UNAUTHORIZED', 'message': 'Invalid refresh token'},
+          }),
+          401,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      await Future.wait([
+        dio.get('/one').catchError((_) => Response(requestOptions: RequestOptions(path: '/one'))),
+        dio.get('/two').catchError((_) => Response(requestOptions: RequestOptions(path: '/two'))),
+      ]);
+
+      expect(expiredCallbacks, equals(1));
+      expect(storage.access, isNull);
+      expect(storage.refresh, isNull);
+    });
+
+    test('After markSignedOut: late 401 responses never call refresh or onSessionExpired', () async {
+      final storage = MockTokenStorage(access: null, refresh: null);
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      final refreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+
+      int expiredCallbacks = 0;
+      int refreshCalls = 0;
+      final interceptor = AuthInterceptor(
+        dio: dio,
+        refreshDio: refreshDio,
+        tokenStorage: storage,
+        refreshUrl: '/auth/refresh',
+        onSessionExpired: () async {
+          expiredCallbacks++;
+        },
+      );
+      dio.interceptors.add(interceptor);
+
+      dio.httpClientAdapter = MockHttpAdapter((_) async {
+        return ResponseBody.fromString(
+          jsonEncode({'error': 'Unauthorized'}),
+          401,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      refreshDio.httpClientAdapter = MockHttpAdapter((_) async {
+        refreshCalls++;
+        return ResponseBody.fromString('{}', 401);
+      });
+
+      interceptor.markSignedOut();
+
+      try {
+        await dio.get('/in-flight-after-logout');
+      } catch (_) {}
+
+      expect(refreshCalls, equals(0));
+      expect(expiredCallbacks, equals(0));
+    });
   });
 }

@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/core/storage/token_storage.dart';
+import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:wa_crm_mobile/features/home/presentation/screens/home_shell.dart';
 import 'package:wa_crm_mobile/shared/widgets/app_logo.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  final TokenStorage _tokenStorage = TokenStorage();
-
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
@@ -23,26 +22,31 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _bootstrapApp() async {
-    // Wait minimum splash display duration for a smooth experience.
-    await Future.delayed(const Duration(milliseconds: 1200));
+    final minDelay = Future<void>.delayed(const Duration(milliseconds: 1000));
+    final statusFuture =
+        ref.read(authControllerProvider.notifier).restoreSession();
+
+    await minDelay;
+    final status = await statusFuture;
 
     if (!mounted) return;
 
-    // Check if token already exists.
-    final token = await _tokenStorage.getAccessToken();
-
-    if (!mounted) return;
-
-    if (token != null && token.isNotEmpty) {
-      // Session exists: Route directly to HomeShell.
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeShell()),
-      );
-    } else {
-      // No session: Route directly to LoginScreen.
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+    switch (status) {
+      case SessionRestoreStatus.authenticated:
+      case SessionRestoreStatus.offlineWithToken:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const HomeShell()),
+        );
+      case SessionRestoreStatus.expired:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const LoginScreen(sessionExpired: true),
+          ),
+        );
+      case SessionRestoreStatus.unauthenticated:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+        );
     }
   }
 

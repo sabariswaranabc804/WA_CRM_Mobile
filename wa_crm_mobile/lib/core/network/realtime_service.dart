@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
+import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
 import 'package:wa_crm_mobile/core/storage/token_storage_provider.dart';
 
 /// Represents an event payload received over the Server-Sent Events (SSE) stream.
@@ -77,6 +78,10 @@ class RealtimeService {
 
     final tokenStorage = _ref.read(tokenStorageProvider);
     final token = await tokenStorage.getAccessToken();
+    if (_disposed) {
+      _isConnecting = false;
+      return;
+    }
 
     if (token == null || token.isEmpty) {
       _isConnecting = false;
@@ -94,11 +99,46 @@ class RealtimeService {
       final uri =
           Uri.parse('${ApiEndpoints.baseUrl}${ApiEndpoints.realtimeStream}');
       final request = await _client!.getUrl(uri);
+      if (_disposed) {
+        _client?.close(force: true);
+        _client = null;
+        _isConnecting = false;
+        return;
+      }
       request.headers.set('Authorization', 'Bearer $token');
       request.headers.set('Accept', 'text/event-stream');
       request.headers.set('Cache-Control', 'no-cache');
 
       final response = await request.close();
+      if (_disposed) {
+        _client?.close(force: true);
+        _client = null;
+        _isConnecting = false;
+        return;
+      }
+
+      if (response.statusCode == 401) {
+        _client?.close(force: true);
+        _client = null;
+        _isConnecting = false;
+        developer.log(
+          'RealtimeService: SSE returned 401; attempting token refresh.',
+          name: 'REALTIME',
+        );
+        final refreshed =
+            await _ref.read(apiClientProvider).refreshAccessToken();
+        if (refreshed && !_disposed) {
+          _backoffSeconds = 3;
+          _reconnectTimer?.cancel();
+          _reconnectTimer = Timer(
+            const Duration(milliseconds: 250),
+            () => _connect(),
+          );
+        } else if (!_disposed) {
+          _scheduleReconnect();
+        }
+        return;
+      }
 
       if (response.statusCode != 200) {
         _isConnecting = false;

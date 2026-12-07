@@ -21,13 +21,20 @@ class NewChatScreen extends ConsumerStatefulWidget {
 }
 
 class _NewChatScreenState extends ConsumerState<NewChatScreen> {
+  static const int _pageSize = 40;
+
   final _searchController = TextEditingController();
   final _debouncer = Debouncer(const Duration(milliseconds: 320));
   List<Contact> _contacts = [];
+  int _totalContacts = 0;
+  int _requestId = 0;
   bool _loading = true;
+  bool _loadingMore = false;
   bool _opening = false;
   String? _error;
   String _search = '';
+
+  bool get _hasMore => _contacts.length < _totalContacts;
 
   @override
   void initState() {
@@ -43,30 +50,63 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
   }
 
   Future<void> _loadContacts() async {
+    final reqId = ++_requestId;
     setState(() {
       _loading = true;
+      _loadingMore = false;
       _error = null;
     });
 
     try {
       final paged = await ref.read(contactsRepositoryProvider).listContacts(
             ListContactsParams(
-              limit: 40,
+              limit: _pageSize,
               offset: 0,
               search: _search.isEmpty ? null : _search,
             ),
           );
-      if (!mounted) return;
+      if (!mounted || reqId != _requestId) return;
       setState(() {
         _contacts = paged.contacts;
+        _totalContacts = paged.total > 0 ? paged.total : paged.contacts.length;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || reqId != _requestId) return;
       setState(() {
         _error = e is ApiException ? e.message : 'Unable to load contacts.';
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _loadMoreContacts() async {
+    if (_loading || _loadingMore || !_hasMore) return;
+    final reqId = _requestId;
+    setState(() => _loadingMore = true);
+
+    try {
+      final paged = await ref.read(contactsRepositoryProvider).listContacts(
+            ListContactsParams(
+              limit: _pageSize,
+              offset: _contacts.length,
+              search: _search.isEmpty ? null : _search,
+            ),
+          );
+      if (!mounted || reqId != _requestId) return;
+
+      final existingIds = _contacts.map((c) => c.id).toSet();
+      final nextItems =
+          paged.contacts.where((c) => !existingIds.contains(c.id)).toList();
+
+      setState(() {
+        _contacts = [..._contacts, ...nextItems];
+        if (paged.total > 0) _totalContacts = paged.total;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted || reqId != _requestId) return;
+      setState(() => _loadingMore = false);
     }
   }
 
@@ -149,7 +189,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
             ),
             if (!_loading)
               Text(
-                '${_contacts.length} contacts',
+                '$_totalContacts contacts',
                 style: TextStyle(
                   fontSize: 12,
                   color: AppColors.subtitle(context),
@@ -229,6 +269,9 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                   items: _contacts,
                   error: _error,
                   onRetry: _loadContacts,
+                  onRefresh: _loadContacts,
+                  onLoadMore: _hasMore ? _loadMoreContacts : null,
+                  isLoadingMore: _loadingMore,
                   emptyState: const AppEmptyState(
                     icon: Icons.person_search_rounded,
                     title: 'No Contacts Found',

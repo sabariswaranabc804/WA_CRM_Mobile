@@ -21,7 +21,7 @@ final class ApiClientProvider
         argument: null,
         retry: null,
         name: r'apiClientProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -48,4 +48,4 @@ final class ApiClientProvider
   }
 }
 
-String _$apiClientHash() => r'1a862613da6e5fc3e4cc5a561afed67c612f6cc5';
+String _$apiClientHash() => r'ae294ccfc718076b5a9b5361a90f2ed1dad19453';

@@ -1,12 +1,33 @@
 import 'package:dio/dio.dart';
 import 'api_exception.dart';
+import 'auth_interceptor.dart';
 
 class ApiClient {
   final Dio _dio;
+  final AuthInterceptor? authInterceptor;
 
-  ApiClient(this._dio);
+  ApiClient(this._dio, {this.authInterceptor});
 
   Dio get dio => _dio;
+
+  void resetAuthSession() {
+    authInterceptor?.resetSession();
+  }
+
+  void markSignedOut() {
+    authInterceptor?.markSignedOut();
+  }
+
+  Future<bool> refreshAccessToken() async {
+    final interceptor = authInterceptor;
+    if (interceptor == null) return false;
+    try {
+      final token = await interceptor.refreshAccessToken();
+      return token.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<dynamic> getApiConnection({
     required String url,
