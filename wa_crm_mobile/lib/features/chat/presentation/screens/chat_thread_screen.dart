@@ -10,7 +10,7 @@ import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_contro
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_controller.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_state.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/state/chat_thread_state.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_contact_info_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_template_send_sheet.dart';

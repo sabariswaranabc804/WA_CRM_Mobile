@@ -4,7 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/realtime_service.dart';
 import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller_state.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/state/chat_controller_state.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_controller.dart';
 
 part 'chat_controller.g.dart';

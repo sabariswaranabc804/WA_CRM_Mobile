@@ -3,7 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/campaigns/data/campaigns_repository.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign_params.dart';
-import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/campaigns_controller_state.dart';
+import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/state/campaigns_controller_state.dart';
 
 part 'campaigns_controller.g.dart';
 

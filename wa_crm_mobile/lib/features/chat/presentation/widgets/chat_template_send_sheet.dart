@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/core/network/api_exception.dart';
-import 'package:wa_crm_mobile/features/templates/data/templates_repository.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_template_composer_controller.dart';
 import 'package:wa_crm_mobile/features/templates/domain/models/template.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
@@ -47,26 +46,12 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
   ];
 
   final TextEditingController _searchController = TextEditingController();
-  List<MessageTemplate> _templates = [];
-  bool _loading = true;
-  bool _uploadingMedia = false;
-  String? _error;
-  String _search = '';
-  String _category = 'all';
-
-  MessageTemplate? _selectedTemplate;
   final Map<int, TextEditingController> _varControllers = {};
   final TextEditingController _headerMediaUrlController =
       TextEditingController();
   final TextEditingController _headerFilenameController =
       TextEditingController();
   final TextEditingController _headerSampleController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _loadTemplates();
-  }
 
   @override
   void dispose() {
@@ -78,32 +63,6 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
     _headerFilenameController.dispose();
     _headerSampleController.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadTemplates() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      final items = await ref
-          .read(templatesRepositoryProvider)
-          .listTemplates(channel: 'whatsapp', status: 'approved');
-      if (!mounted) return;
-      setState(() {
-        _templates = items.where((t) => t.isApproved).toList();
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e is ApiException
-            ? e.message
-            : 'Unable to load approved WhatsApp templates.';
-        _loading = false;
-      });
-    }
   }
 
   void _selectTemplate(MessageTemplate tpl) {
@@ -124,7 +83,9 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
       _varControllers[idx] = TextEditingController(text: sample);
     }
 
-    setState(() => _selectedTemplate = tpl);
+    ref
+        .read(chatTemplateComposerControllerProvider.notifier)
+        .selectTemplate(tpl);
   }
 
   String _renderPreviewText(MessageTemplate tpl) {
@@ -155,48 +116,48 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
       return;
     }
 
-    setState(() => _uploadingMedia = true);
-    try {
-      final res = await ref
-          .read(templatesRepositoryProvider)
-          .uploadHeaderMedia(
-            headerType: headerType,
-            fileName: picked.name,
-            filePath: picked.path,
-          );
-      if (!mounted) return;
+    final controller =
+        ref.read(chatTemplateComposerControllerProvider.notifier);
+    final res = await controller.uploadHeaderMedia(
+      headerType: headerType,
+      fileName: picked.name,
+      filePath: picked.path,
+    );
+    if (!mounted) return;
+    if (res != null) {
       _headerMediaUrlController.text = res.url;
       if (headerType == 'DOCUMENT' &&
           _headerFilenameController.text.trim().isEmpty) {
         _headerFilenameController.text = res.fileName ?? picked.name;
       }
-      setState(() => _uploadingMedia = false);
+      setState(() {});
       showAppSnack(context, 'Header media uploaded');
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _uploadingMedia = false);
-      showAppSnack(
-        context,
-        e is ApiException ? e.message : 'Upload failed',
-        isError: true,
-      );
+    } else {
+      final err = ref.read(chatTemplateComposerControllerProvider).errorMessage;
+      showAppSnack(context, err ?? 'Upload failed', isError: true);
+      controller.clearError();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final tpl = _selectedTemplate;
+    final composerState = ref.watch(chatTemplateComposerControllerProvider);
+    final tpl = composerState.selectedTemplate;
     return AppDraggableSheet(
       title: tpl == null ? 'WhatsApp Templates' : 'Customize & Send',
       titleIcon: Icons.bookmark_added_rounded,
-      
       initialSize: 0.60,
       maxSize: 0.80,
       builder: (context, scrollController) {
         if (tpl != null) {
-          return _buildConfigureView(context, scrollController, tpl);
+          return _buildConfigureView(
+            context,
+            scrollController,
+            tpl,
+            composerState,
+          );
         }
-        return _buildPickerView(context, scrollController);
+        return _buildPickerView(context, scrollController, composerState);
       },
     );
   }
@@ -204,21 +165,15 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
   Widget _buildPickerView(
     BuildContext context,
     ScrollController scrollController,
+    ChatTemplateComposerState composerState,
   ) {
+    final controller =
+        ref.read(chatTemplateComposerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AppColors.accent(context);
     final primaryText = isDark ? Colors.white : AppColors.slate900;
     final canvasBg = isDark ? AppColors.gray950 : AppColors.slate50;
-    final filtered = _templates.where((t) {
-      if (_category != 'all' &&
-          t.category.toUpperCase() != _category.toUpperCase()) {
-        return false;
-      }
-      if (_search.isEmpty) return true;
-      return t.name.toLowerCase().contains(_search) ||
-          t.bodyText.toLowerCase().contains(_search) ||
-          t.headerText.toLowerCase().contains(_search);
-    }).toList();
+    final filtered = composerState.filteredTemplates;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,9 +220,7 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
                                   fontSize: 14,
                                   color: primaryText,
                                 ),
-                                onChanged: (v) => setState(
-                                  () => _search = v.trim().toLowerCase(),
-                                ),
+                                onChanged: (v) => controller.setSearch(v),
                                 decoration: InputDecoration(
                                   hintText: 'Search approved templates...',
                                   hintStyle: TextStyle(
@@ -283,11 +236,11 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
                                 ),
                               ),
                             ),
-                            if (_searchController.text.isNotEmpty)
+                            if (composerState.searchQuery.isNotEmpty)
                               GestureDetector(
                                 onTap: () {
                                   _searchController.clear();
-                                  setState(() => _search = '');
+                                  controller.setSearch('');
                                 },
                                 child: Icon(
                                   Icons.close_rounded,
@@ -302,7 +255,7 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
                     const SizedBox(width: AppSpacing.xs),
                     IconButton(
                       tooltip: 'Refresh templates',
-                      onPressed: _loadTemplates,
+                      onPressed: controller.loadTemplates,
                       icon: Icon(Icons.sync_rounded, color: accent),
                     ),
                   ],
@@ -311,8 +264,8 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
               const SizedBox(height: AppSpacing.xs),
               AppFilterBar(
                 options: _categories,
-                selected: _category,
-                onSelected: (cat) => setState(() => _category = cat),
+                selected: composerState.selectedCategory,
+                onSelected: controller.setCategory,
               ),
               const SizedBox(height: AppSpacing.xs),
             ],
@@ -325,10 +278,10 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
             child: AppAsyncListView<MessageTemplate>(
               controller: scrollController,
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              isLoading: _loading,
+              isLoading: composerState.isLoading,
               items: filtered,
-              error: _error,
-              onRetry: _loadTemplates,
+              error: composerState.errorMessage,
+              onRetry: controller.loadTemplates,
               emptyState: const AppEmptyState(
                 icon: Icons.bookmark_outline_rounded,
                 title: 'No Approved Templates',
@@ -350,7 +303,10 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
     BuildContext context,
     ScrollController scrollController,
     MessageTemplate tpl,
+    ChatTemplateComposerState composerState,
   ) {
+    final controller =
+        ref.read(chatTemplateComposerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AppColors.accent(context);
     final primaryText = isDark ? Colors.white : AppColors.slate900;
@@ -387,7 +343,7 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               TextButton.icon(
-                onPressed: () => setState(() => _selectedTemplate = null),
+                onPressed: () => controller.selectTemplate(null),
                 style: TextButton.styleFrom(
                   foregroundColor: accent,
                   padding: const EdgeInsets.symmetric(
@@ -749,10 +705,10 @@ class _ChatTemplateSendSheetState extends ConsumerState<ChatTemplateSendSheet> {
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           FilledButton.tonalIcon(
-                            onPressed: _uploadingMedia
+                            onPressed: composerState.isUploadingMedia
                                 ? null
                                 : () => _uploadHeaderMedia(headerType),
-                            icon: _uploadingMedia
+                            icon: composerState.isUploadingMedia
                                 ? const SizedBox(
                                     width: 14,
                                     height: 14,

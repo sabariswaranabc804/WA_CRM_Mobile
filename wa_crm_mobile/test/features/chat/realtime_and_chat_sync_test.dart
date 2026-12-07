@@ -7,20 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wa_crm_mobile/core/network/api_client.dart';
 import 'package:wa_crm_mobile/core/network/realtime_service.dart';
 import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/campaigns_controller.dart';
-import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/campaigns_controller_state.dart';
+import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/state/campaigns_controller_state.dart';
 import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller_state.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/state/chat_controller_state.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_controller.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_tile.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
-import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller_state.dart';
+import 'package:wa_crm_mobile/features/contacts/presentation/controllers/state/contacts_controller_state.dart';
 import 'package:wa_crm_mobile/features/home/presentation/screens/home_shell.dart';
 import 'package:wa_crm_mobile/features/segments/presentation/controllers/segments_controller.dart';
 import 'package:wa_crm_mobile/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/controllers/templates_controller.dart';
-import 'package:wa_crm_mobile/features/templates/presentation/controllers/templates_controller_state.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/controllers/state/templates_controller_state.dart';
 import 'package:wa_crm_mobile/shared/widgets/app_badge.dart';
 
 class _MockChatRepo extends ChatRepository {

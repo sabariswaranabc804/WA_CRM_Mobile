@@ -4,7 +4,7 @@ import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/templates/domain/models/template.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/controllers/templates_controller.dart';
-import 'package:wa_crm_mobile/features/templates/presentation/controllers/templates_controller_state.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/controllers/state/templates_controller_state.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/screens/template_editor_screen.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/widgets/template_card.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/widgets/template_detail_sheet.dart';

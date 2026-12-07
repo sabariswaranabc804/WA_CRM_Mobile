@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
@@ -6,6 +5,7 @@ import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/campaigns/data/campaigns_repository.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign.dart';
+import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/campaign_detail_controller.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class CampaignDetailScreen extends ConsumerStatefulWidget {
@@ -19,8 +19,6 @@ class CampaignDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
-  static const int _pageSize = 50;
-
   static const _recipientStatusOptions = <FilterOption>[
     FilterOption(name: 'All', value: 'all'),
     FilterOption(name: 'Pending', value: 'pending'),
@@ -31,97 +29,32 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     FilterOption(name: 'Failed', value: 'failed'),
   ];
 
-  late Campaign _campaign;
-  CampaignStats? _stats;
-  List<CampaignRecipient> _recipients = [];
-  bool _isLoading = true;
-  bool _isLoadingRecipients = false;
-  bool _isLoadingMoreRecipients = false;
-  bool _hasMoreRecipients = false;
-  bool _isActing = false;
-  String _recipientStatus = 'all';
-  String _recipientSearch = '';
-  int _recipientOffset = 0;
-  Timer? _pollTimer;
   final TextEditingController _searchController = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-    _campaign = widget.campaign;
-    _loadAll();
-  }
+  CampaignDetailState get _detailState =>
+      ref.read(campaignDetailControllerProvider(widget.campaign));
+  CampaignDetailController get _controller =>
+      ref.read(campaignDetailControllerProvider(widget.campaign).notifier);
+
+  bool get _isLoading => _detailState.isLoading;
+  bool get _isLoadingRecipients => _detailState.isLoadingRecipients;
+  bool get _isLoadingMoreRecipients => _detailState.isLoadingMoreRecipients;
+  bool get _hasMoreRecipients => _detailState.hasMoreRecipients;
+  bool get _isActing => _detailState.isActing;
+  String get _recipientStatus => _detailState.recipientStatus ?? 'all';
+  String get _recipientSearch => _detailState.searchQuery;
 
   @override
   void dispose() {
-    _pollTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  void _syncPolling() {
-    if (_campaign.isLive) {
-      _pollTimer ??= Timer.periodic(
-        const Duration(seconds: 5),
-        (_) => _refreshLiveMetrics(),
-      );
-    } else {
-      _pollTimer?.cancel();
-      _pollTimer = null;
-    }
-  }
-
-  Future<void> _refreshLiveMetrics() async {
-    try {
-      final repo = ref.read(campaignsRepositoryProvider);
-      final results = await Future.wait([
-        repo.getCampaign(_campaign.id),
-        repo.getStats(_campaign.id),
-      ]);
-      if (!mounted) return;
-      final freshCampaign = results[0] as Campaign;
-      final freshStats = results[1] as CampaignStats;
-      setState(() {
-        _campaign = freshCampaign;
-        _stats = freshStats;
-      });
-      _syncPolling();
-      await _loadRecipients(reset: true, silent: true);
-    } catch (_) {
-      // Keep existing view on background poll error
-    }
-  }
-
   Future<void> _loadAll() async {
-    setState(() => _isLoading = true);
-    final repo = ref.read(campaignsRepositoryProvider);
     try {
-      final results = await Future.wait([
-        repo.getCampaign(_campaign.id),
-        repo.getStats(_campaign.id),
-        repo.getRecipients(
-          _campaign.id,
-          limit: _pageSize,
-          offset: 0,
-          status: _recipientStatus,
-        ),
-      ]);
-      if (!mounted) return;
-      final freshCampaign = results[0] as Campaign;
-      final freshStats = results[1] as CampaignStats;
-      final freshRecipients = results[2] as List<CampaignRecipient>;
-      setState(() {
-        _campaign = freshCampaign;
-        _stats = freshStats;
-        _recipients = freshRecipients;
-        _recipientOffset = freshRecipients.length;
-        _hasMoreRecipients = freshRecipients.length >= _pageSize;
-        _isLoading = false;
-      });
-      _syncPolling();
+      await _controller.loadAll();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
       showAppSnack(
         context,
         e is ApiException ? e.message : 'Failed to refresh campaign details',
@@ -134,43 +67,15 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     bool reset = true,
     bool silent = false,
   }) async {
-    if (reset) {
-      if (!silent) setState(() => _isLoadingRecipients = true);
-      _recipientOffset = 0;
-    } else {
-      if (_isLoadingMoreRecipients || !_hasMoreRecipients) return;
-      setState(() => _isLoadingMoreRecipients = true);
-    }
-
     try {
-      final repo = ref.read(campaignsRepositoryProvider);
-      final items = await repo.getRecipients(
-        _campaign.id,
-        limit: _pageSize,
-        offset: reset ? 0 : _recipientOffset,
-        status: _recipientStatus,
-      );
-      if (!mounted) return;
-      setState(() {
-        _recipients = reset ? items : [..._recipients, ...items];
-        _recipientOffset = _recipients.length;
-        _hasMoreRecipients = items.length >= _pageSize;
-        _isLoadingRecipients = false;
-        _isLoadingMoreRecipients = false;
-      });
+      await _controller.loadRecipients(reset: reset, silent: silent);
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoadingRecipients = false;
-        _isLoadingMoreRecipients = false;
-      });
-      if (!silent) {
-        showAppSnack(
-          context,
-          e is ApiException ? e.message : 'Failed to load recipients',
-          isError: true,
-        );
-      }
+      if (!mounted || silent) return;
+      showAppSnack(
+        context,
+        e is ApiException ? e.message : 'Failed to load recipients',
+        isError: true,
+      );
     }
   }
 
@@ -179,17 +84,13 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     String successMessage, {
     bool popAfter = false,
   }) async {
-    setState(() => _isActing = true);
     try {
-      final repo = ref.read(campaignsRepositoryProvider);
-      await action(repo);
+      await _controller.runAction(action, reloadAfter: !popAfter);
       if (!mounted) return;
       showAppSnack(context, successMessage);
       if (popAfter) {
         Navigator.of(context).pop(true);
-        return;
       }
-      await _loadAll();
     } catch (e) {
       if (!mounted) return;
       showAppSnack(
@@ -197,35 +98,25 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
         e is ApiException ? e.message : 'Action failed',
         isError: true,
       );
-    } finally {
-      if (mounted) setState(() => _isActing = false);
     }
-  }
-
-  List<CampaignRecipient> get _visibleRecipients {
-    final q = _recipientSearch.trim().toLowerCase();
-    if (q.isEmpty) return _recipients;
-    return _recipients.where((r) {
-      return r.displayName.toLowerCase().contains(q) ||
-          r.displayTarget.toLowerCase().contains(q) ||
-          (r.errorMessage ?? '').toLowerCase().contains(q) ||
-          (r.messageId ?? '').toLowerCase().contains(q);
-    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = _campaign;
-    final total = _stats?.effectiveTotal ?? c.effectiveTotal;
-    final sent = _stats?.effectiveSent ?? c.effectiveSent;
-    final delivered = _stats?.effectiveDelivered ?? c.effectiveDelivered;
-    final read = _stats?.effectiveRead ?? 0;
-    final failed = _stats?.effectiveFailed ?? c.effectiveFailed;
+    final detailState =
+        ref.watch(campaignDetailControllerProvider(widget.campaign));
+    final c = detailState.campaign;
+    final stats = detailState.stats;
+    final total = stats?.effectiveTotal ?? c.effectiveTotal;
+    final sent = stats?.effectiveSent ?? c.effectiveSent;
+    final delivered = stats?.effectiveDelivered ?? c.effectiveDelivered;
+    final read = stats?.effectiveRead ?? 0;
+    final failed = stats?.effectiveFailed ?? c.effectiveFailed;
     final processed = (sent + delivered + read + failed).clamp(0, total);
     final progress = total > 0 ? (processed / total).clamp(0.0, 1.0) : 0.0;
     final statusStyle = AppColors.statusColor(c.status);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final visibleRecipients = _visibleRecipients;
+    final visibleRecipients = detailState.visibleRecipients;
 
     return Scaffold(
       backgroundColor: AppColors.background(context),
@@ -549,7 +440,7 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
                           child: TextField(
                             controller: _searchController,
                             onChanged: (v) =>
-                                setState(() => _recipientSearch = v),
+                                _controller.setSearchQuery(v),
                             style: TextStyle(
                               fontSize: 14,
                               color: isDark ? Colors.white : AppColors.slate900,
@@ -573,7 +464,7 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
                           GestureDetector(
                             onTap: () {
                               _searchController.clear();
-                              setState(() => _recipientSearch = '');
+                              _controller.setSearchQuery('');
                             },
                             child: Icon(
                               Icons.close_rounded,
@@ -590,7 +481,7 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
                     options: _recipientStatusOptions,
                     selected: _recipientStatus,
                     onSelected: (status) {
-                      setState(() => _recipientStatus = status);
+                      _controller.setRecipientStatus(status);
                       _loadRecipients(reset: true);
                     },
                   ),

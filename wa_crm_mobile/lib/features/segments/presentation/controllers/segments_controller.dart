@@ -1,30 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/features/segments/data/segments_repository.dart';
 import 'package:wa_crm_mobile/features/segments/domain/models/contact_list.dart';
+import 'package:wa_crm_mobile/features/segments/presentation/controllers/state/segments_state.dart';
 
-class SegmentsState {
-  final List<ContactList> segments;
-  final bool isLoading;
-  final String? errorMessage;
-
-  const SegmentsState({
-    this.segments = const [],
-    this.isLoading = true,
-    this.errorMessage,
-  });
-
-  SegmentsState copyWith({
-    List<ContactList>? segments,
-    bool? isLoading,
-    String? errorMessage,
-  }) {
-    return SegmentsState(
-      segments: segments ?? this.segments,
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-    );
-  }
-}
+export 'package:wa_crm_mobile/features/segments/presentation/controllers/state/segments_state.dart';
 
 class SegmentsNotifier extends Notifier<SegmentsState> {
   @override
@@ -60,9 +39,31 @@ class SegmentsNotifier extends Notifier<SegmentsState> {
       return false;
     }
   }
+
+  Future<void> createSegment({
+    required String name,
+    required String type,
+    String? description,
+    Map<String, dynamic>? filterRules,
+    List<dynamic>? contactIds,
+  }) async {
+    await _repo.createSegment(
+      name: name,
+      type: type,
+      description: description,
+      filterRules: filterRules,
+      contactIds: contactIds,
+    );
+    await loadSegments();
+  }
 }
 
 final segmentsControllerProvider =
     NotifierProvider<SegmentsNotifier, SegmentsState>(
   SegmentsNotifier.new,
 );
+
+final segmentPreviewProvider =
+    FutureProvider.autoDispose.family<SegmentPreview, int>((ref, segmentId) {
+  return ref.read(segmentsRepositoryProvider).previewSegment(segmentId);
+});

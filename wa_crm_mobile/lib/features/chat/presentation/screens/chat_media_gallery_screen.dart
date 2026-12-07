@@ -5,33 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
 import 'package:wa_crm_mobile/core/network/media_cache.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/crm_document.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_controller.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
-
-class _CrmDocItem {
-  final String id;
-  final String name;
-  final String? url;
-  final String? mimeType;
-  final int? sizeBytes;
-  final String? createdAt;
-
-  const _CrmDocItem({
-    required this.id,
-    required this.name,
-    this.url,
-    this.mimeType,
-    this.sizeBytes,
-    this.createdAt,
-  });
-}
 
 class ChatMediaGalleryScreen extends ConsumerStatefulWidget {
   final String conversationId;
@@ -52,62 +33,6 @@ class ChatMediaGalleryScreen extends ConsumerStatefulWidget {
 
 class _ChatMediaGalleryScreenState
     extends ConsumerState<ChatMediaGalleryScreen> {
-  List<_CrmDocItem> _crmDocs = [];
-  bool _loadingCrmDocs = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCrmDocs();
-  }
-
-  Future<void> _loadCrmDocs() async {
-    try {
-      final client = ref.read(apiClientProvider);
-      final response = await client.getApiConnection(
-        url: ApiEndpoints.crmDocuments,
-        queryParameters: {'contact_id': widget.contactId, 'limit': 50},
-      );
-      List<dynamic> raw = const [];
-      if (response is Map && response['data'] is List) {
-        raw = response['data'] as List;
-      } else if (response is Map &&
-          response['data'] is Map &&
-          response['data']['documents'] is List) {
-        raw = response['data']['documents'] as List;
-      } else if (response is List) {
-        raw = response;
-      }
-
-      final docs = <_CrmDocItem>[];
-      for (final item in raw) {
-        if (item is! Map) continue;
-        final map = Map<String, dynamic>.from(item);
-        docs.add(
-          _CrmDocItem(
-            id: map['id']?.toString() ?? '',
-            name: (map['file_name'] ??
-                    map['filename'] ??
-                    map['name'] ??
-                    'CRM Document')
-                .toString(),
-            url: map['url']?.toString() ?? map['file_url']?.toString(),
-            mimeType: map['mime_type']?.toString(),
-            sizeBytes: int.tryParse(map['file_size']?.toString() ?? ''),
-            createdAt: map['created_at']?.toString(),
-          ),
-        );
-      }
-
-      if (!mounted) return;
-      setState(() {
-        _crmDocs = docs;
-        _loadingCrmDocs = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _loadingCrmDocs = false);
-    }
-  }
 
   Future<void> _openOrShareChatDoc(
     ChatThreadEntry entry, {
@@ -145,6 +70,9 @@ class _ChatMediaGalleryScreenState
   Widget build(BuildContext context) {
     final threadState =
         ref.watch(chatThreadControllerProvider(widget.conversationId));
+    final crmDocsAsync = ref.watch(crmDocumentsProvider(widget.contactId));
+    final crmDocs = crmDocsAsync.asData?.value ?? const <CrmDocument>[];
+    final loadingCrmDocs = crmDocsAsync.isLoading;
     final entries = threadState.entries;
 
     final mediaEntries = entries
@@ -184,7 +112,7 @@ class _ChatMediaGalleryScreenState
             unselectedLabelColor: AppColors.subtitle(context),
             tabs: [
               Tab(text: 'Media (${mediaEntries.length})'),
-              Tab(text: 'Docs (${docEntries.length + _crmDocs.length})'),
+              Tab(text: 'Docs (${docEntries.length + crmDocs.length})'),
               Tab(text: 'Links (${linkItems.length})'),
             ],
           ),
@@ -192,7 +120,7 @@ class _ChatMediaGalleryScreenState
         body: TabBarView(
           children: [
             _buildMediaTab(mediaEntries),
-            _buildDocsTab(docEntries),
+            _buildDocsTab(docEntries, crmDocs, loadingCrmDocs),
             _buildLinksTab(linkItems),
           ],
         ),
@@ -330,8 +258,12 @@ class _ChatMediaGalleryScreenState
     );
   }
 
-  Widget _buildDocsTab(List<ChatThreadEntry> docEntries) {
-    if (docEntries.isEmpty && _crmDocs.isEmpty && !_loadingCrmDocs) {
+  Widget _buildDocsTab(
+    List<ChatThreadEntry> docEntries,
+    List<CrmDocument> crmDocs,
+    bool loadingCrmDocs,
+  ) {
+    if (docEntries.isEmpty && crmDocs.isEmpty && !loadingCrmDocs) {
       return const AppEmptyState(
         icon: Icons.insert_drive_file_outlined,
         title: 'No documents yet',
@@ -421,15 +353,15 @@ class _ChatMediaGalleryScreenState
             );
           }),
         ],
-        if (_loadingCrmDocs)
+        if (loadingCrmDocs)
           const Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
             child: AppLoader(),
           )
-        else if (_crmDocs.isNotEmpty) ...[
+        else if (crmDocs.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
-            'CRM DOCUMENTS (${_crmDocs.length})',
+            'CRM DOCUMENTS (${crmDocs.length})',
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -437,7 +369,7 @@ class _ChatMediaGalleryScreenState
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          ..._crmDocs.map((doc) {
+          ...crmDocs.map((doc) {
             final ext = doc.name.contains('.')
                 ? doc.name.split('.').last.toUpperCase()
                 : 'DOC';

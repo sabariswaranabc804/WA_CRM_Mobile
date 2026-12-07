@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/features/segments/data/segments_repository.dart';
-import 'package:wa_crm_mobile/features/segments/domain/models/contact_list.dart';
+import 'package:wa_crm_mobile/features/segments/presentation/controllers/segments_controller.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class SegmentPreviewScreen extends ConsumerStatefulWidget {
@@ -22,43 +21,20 @@ class SegmentPreviewScreen extends ConsumerStatefulWidget {
 }
 
 class _SegmentPreviewScreenState extends ConsumerState<SegmentPreviewScreen> {
-  SegmentPreview? _preview;
-  bool _loading = true;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPreview();
-  }
-
-  Future<void> _loadPreview() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      final repo = ref.read(segmentsRepositoryProvider);
-      final preview = await repo.previewSegment(widget.segmentId);
-      if (!mounted) return;
-      setState(() {
-        _preview = preview;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Failed to load preview: $e';
-        _loading = false;
-      });
-    }
+  void _refreshPreview() {
+    ref.invalidate(segmentPreviewProvider(widget.segmentId));
   }
 
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.accent(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final previewAsync = ref.watch(segmentPreviewProvider(widget.segmentId));
+    final loading = previewAsync.isLoading && !previewAsync.hasValue;
+    final error = previewAsync.hasError && !previewAsync.hasValue
+        ? 'Failed to load preview: ${previewAsync.error}'
+        : null;
+    final preview = previewAsync.value;
 
     return Scaffold(
       backgroundColor: AppColors.surface(context),
@@ -68,14 +44,14 @@ class _SegmentPreviewScreenState extends ConsumerState<SegmentPreviewScreen> {
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh Preview',
-            onPressed: _loadPreview,
+            onPressed: _refreshPreview,
           ),
         ],
       ),
-      body: _loading
+      body: loading
           ? const Center(child: AppLoader())
-          : _error != null
-              ? AppErrorState(message: _error!, onRetry: _loadPreview)
+          : error != null
+              ? AppErrorState(message: error, onRetry: _refreshPreview)
               : Column(
                   children: [
                     Container(
@@ -89,7 +65,7 @@ class _SegmentPreviewScreenState extends ConsumerState<SegmentPreviewScreen> {
                           Icon(Icons.people_outline, color: accent),
                           const SizedBox(width: AppSpacing.sm),
                           Text(
-                            'Total Matching Audience: ${_preview?.count ?? 0}',
+                            'Total Matching Audience: ${preview?.count ?? 0}',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -102,7 +78,7 @@ class _SegmentPreviewScreenState extends ConsumerState<SegmentPreviewScreen> {
                       ),
                     ),
                     Expanded(
-                      child: _preview?.recipients.isEmpty ?? true
+                      child: preview?.recipients.isEmpty ?? true
                           ? const AppEmptyState(
                               icon: Icons.people_outline_rounded,
                               title: 'No Recipients Matched',
@@ -113,11 +89,11 @@ class _SegmentPreviewScreenState extends ConsumerState<SegmentPreviewScreen> {
                               padding: const EdgeInsets.symmetric(
                                 vertical: AppSpacing.sm,
                               ),
-                              itemCount: _preview!.recipients.length,
+                              itemCount: preview!.recipients.length,
                               separatorBuilder: (_, _) =>
                                   const Divider(height: 1),
                               itemBuilder: (ctx, idx) {
-                                final r = _preview!.recipients[idx];
+                                final r = preview.recipients[idx];
                                 final name = r['full_name'] ??
                                     r['name'] ??
                                     r['first_name'] ??

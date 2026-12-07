@@ -4,10 +4,7 @@ import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
-import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
-import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
-import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/widgets/contact_form_sheet.dart';
@@ -24,48 +21,15 @@ class ContactDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
-  Contact? _contact;
-  bool _loading = true;
   bool _openingChat = false;
-  String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadContact();
-  }
-
-  Future<void> _loadContact() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      final repo = ref.read(contactsRepositoryProvider);
-      final contact = await repo.getContact(widget.contactId);
-      if (!mounted) return;
-      setState(() {
-        _contact = contact;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      final msg = e is ApiException ? e.message : e.toString();
-      setState(() {
-        _error = 'Failed to load contact details: $msg';
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _deleteContact() async {
+  Future<void> _deleteContact(Contact contact) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Contact'),
         content: Text(
-          'Are you sure you want to delete ${_contact?.displayName}? This action cannot be undone.',
+          'Are you sure you want to delete ${contact.displayName}? This action cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -93,47 +57,23 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     }
   }
 
-  Future<void> _startChat() async {
-    if (_contact == null || _openingChat) return;
+  Future<void> _startChat(Contact contact) async {
+    if (_openingChat) return;
     setState(() => _openingChat = true);
 
     try {
-      final chatRepo = ref.read(chatRepositoryProvider);
-      final convs = await chatRepo.listConversations(
-        params: {'channel': 'whatsapp', 'contact_id': _contact!.id},
-      );
-
-      final match =
-          convs.data.where((c) => c.contactId == _contact!.id).toList();
-
+      final conv = await ref
+          .read(contactsControllerProvider.notifier)
+          .findOrStartWhatsappChat(contact);
       if (!mounted) return;
-      if (match.isNotEmpty) {
+      if (conv != null) {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: match.first),
+            builder: (_) => ChatThreadScreen(conversation: conv),
           ),
         );
       } else {
-        final started = await chatRepo.startConversation(
-          StartConversationParams(
-            contactId: int.tryParse(_contact!.id),
-            phone: _contact!.phone,
-          ),
-        );
-        if (!mounted) return;
-        final convId = started['conversation_id']?.toString() ??
-            started['data']?['conversation_id']?.toString();
-        if (convId != null && convId.isNotEmpty) {
-          final conv = await chatRepo.getConversation(convId);
-          if (!mounted) return;
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ChatThreadScreen(conversation: conv),
-            ),
-          );
-        } else {
-          showAppSnack(context, 'Chat started successfully');
-        }
+        showAppSnack(context, 'Chat started successfully');
       }
     } catch (e) {
       if (mounted) {
@@ -145,40 +85,42 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     }
   }
 
-  Future<void> _editContact() async {
-    if (_contact == null) return;
+  Future<void> _editContact(Contact contact) async {
     final updated = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => ContactFormSheet(contact: _contact),
+      builder: (_) => ContactFormSheet(contact: contact),
     );
 
     if (updated == true) {
-      _loadContact();
+      ref.invalidate(contactDetailProvider(widget.contactId));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
+    final contactAsync = ref.watch(contactDetailProvider(widget.contactId));
+    if (contactAsync.isLoading && !contactAsync.hasValue) {
       return Scaffold(
         appBar: AppBar(),
         body: const Center(child: AppLoader()),
       );
     }
 
-    if (_error != null || _contact == null) {
+    if (contactAsync.hasError && !contactAsync.hasValue) {
+      final err = contactAsync.error;
+      final msg = err is ApiException ? err.message : err.toString();
       return Scaffold(
         appBar: AppBar(),
         body: AppErrorState(
-          message: _error ?? 'Contact not found',
-          onRetry: _loadContact,
+          message: 'Failed to load contact details: $msg',
+          onRetry: () => ref.invalidate(contactDetailProvider(widget.contactId)),
         ),
       );
     }
 
-    final c = _contact!;
+    final c = contactAsync.value!;
     final accent = AppColors.accent(context);
     final subtitleColor = AppColors.subtitle(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -194,12 +136,12 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit',
-            onPressed: _editContact,
+            onPressed: () => _editContact(c),
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
             tooltip: 'Delete',
-            onPressed: _deleteContact,
+            onPressed: () => _deleteContact(c),
           ),
         ],
       ),
@@ -238,7 +180,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _openingChat ? null : _startChat,
+                onPressed: _openingChat ? null : () => _startChat(c),
                 icon: _openingChat
                     ? const SizedBox(
                         width: 18,

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller_state.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/state/chat_controller_state.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/new_chat_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_tile.dart';

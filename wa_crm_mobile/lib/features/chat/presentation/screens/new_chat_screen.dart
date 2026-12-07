@@ -2,15 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/core/network/api_exception.dart';
-import 'package:wa_crm_mobile/core/utils/debouncer.dart';
-import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
-import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/new_chat_controller.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
-import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
-import 'package:wa_crm_mobile/features/contacts/domain/models/contact_params.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class NewChatScreen extends ConsumerStatefulWidget {
@@ -21,158 +15,47 @@ class NewChatScreen extends ConsumerStatefulWidget {
 }
 
 class _NewChatScreenState extends ConsumerState<NewChatScreen> {
-  static const int _pageSize = 40;
-
   final _searchController = TextEditingController();
-  final _debouncer = Debouncer(const Duration(milliseconds: 320));
-  List<Contact> _contacts = [];
-  int _totalContacts = 0;
-  int _requestId = 0;
-  bool _loading = true;
-  bool _loadingMore = false;
-  bool _opening = false;
-  String? _error;
-  String _search = '';
-
-  bool get _hasMore => _contacts.length < _totalContacts;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadContacts();
-  }
 
   @override
   void dispose() {
     _searchController.dispose();
-    _debouncer.dispose();
     super.dispose();
   }
 
-  Future<void> _loadContacts() async {
-    final reqId = ++_requestId;
-    setState(() {
-      _loading = true;
-      _loadingMore = false;
-      _error = null;
-    });
+  Future<void> _onContactTap(Contact contact) async {
+    final outcome =
+        await ref.read(newChatControllerProvider.notifier).startChat(contact);
+    if (!mounted || !outcome.succeeded) return;
 
-    try {
-      final paged = await ref.read(contactsRepositoryProvider).listContacts(
-            ListContactsParams(
-              limit: _pageSize,
-              offset: 0,
-              search: _search.isEmpty ? null : _search,
-            ),
-          );
-      if (!mounted || reqId != _requestId) return;
-      setState(() {
-        _contacts = paged.contacts;
-        _totalContacts = paged.total > 0 ? paged.total : paged.contacts.length;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted || reqId != _requestId) return;
-      setState(() {
-        _error = e is ApiException ? e.message : 'Unable to load contacts.';
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _loadMoreContacts() async {
-    if (_loading || _loadingMore || !_hasMore) return;
-    final reqId = _requestId;
-    setState(() => _loadingMore = true);
-
-    try {
-      final paged = await ref.read(contactsRepositoryProvider).listContacts(
-            ListContactsParams(
-              limit: _pageSize,
-              offset: _contacts.length,
-              search: _search.isEmpty ? null : _search,
-            ),
-          );
-      if (!mounted || reqId != _requestId) return;
-
-      final existingIds = _contacts.map((c) => c.id).toSet();
-      final nextItems =
-          paged.contacts.where((c) => !existingIds.contains(c.id)).toList();
-
-      setState(() {
-        _contacts = [..._contacts, ...nextItems];
-        if (paged.total > 0) _totalContacts = paged.total;
-        _loadingMore = false;
-      });
-    } catch (_) {
-      if (!mounted || reqId != _requestId) return;
-      setState(() => _loadingMore = false);
-    }
-  }
-
-  Future<void> _startChatWith(Contact contact) async {
-    if (_opening) return;
-    setState(() => _opening = true);
-
-    try {
-      final chatRepo = ref.read(chatRepositoryProvider);
-      final convs = await chatRepo.listConversations(
-        params: {'channel': 'whatsapp', 'contact_id': contact.id},
-      );
-      final match = convs.data.where((c) => c.contactId == contact.id).toList();
-
-      if (match.isNotEmpty) {
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: match.first),
-          ),
-        );
-        return;
-      }
-
-      final started = await chatRepo.startConversation(
-        StartConversationParams(
-          contactId: int.tryParse(contact.id),
-          phone: contact.phone,
+    if (outcome.conversation != null) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ChatThreadScreen(conversation: outcome.conversation!),
         ),
       );
-      final convId = started['conversation_id']?.toString() ??
-          started['data']?['conversation_id']?.toString() ??
-          started['data']?['id']?.toString() ??
-          started['id']?.toString();
-
-      if (convId != null && convId.isNotEmpty) {
-        final conv = await chatRepo.getConversation(convId);
-        ref.read(chatControllerProvider.notifier).silentRefresh();
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: conv),
-          ),
-        );
-      } else {
-        if (!mounted) return;
-        showAppSnack(context, 'Conversation created', isError: false);
-        ref.read(chatControllerProvider.notifier).silentRefresh();
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (!mounted) return;
-      showAppSnack(
-        context,
-        e is ApiException ? e.message : 'Unable to start chat',
-        isError: true,
-      );
-    } finally {
-      if (mounted) setState(() => _opening = false);
+    } else {
+      showAppSnack(context, 'Conversation created', isError: false);
+      Navigator.of(context).pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(newChatControllerProvider);
+    final controller = ref.read(newChatControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AppColors.accent(context);
+
+    ref.listen<NewChatState>(newChatControllerProvider, (prev, next) {
+      final err = next.errorMessage;
+      if (err != null && err.isNotEmpty && err != prev?.errorMessage) {
+        if (state.contacts.isNotEmpty) {
+          showAppSnack(context, err, isError: true);
+          controller.clearError();
+        }
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppColors.surface(context),
@@ -187,9 +70,9 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               'Select contact',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            if (!_loading)
+            if (!state.isLoading)
               Text(
-                '$_totalContacts contacts',
+                '${state.totalCount} contacts',
                 style: TextStyle(
                   fontSize: 12,
                   color: AppColors.subtitle(context),
@@ -229,11 +112,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                           controller: _searchController,
                           onChanged: (q) {
                             setState(() {});
-                            _debouncer.run(() {
-                              if (!mounted) return;
-                              setState(() => _search = q.trim());
-                              _loadContacts();
-                            });
+                            controller.search(q);
                           },
                           decoration: const InputDecoration(
                             hintText: 'Search contact name or phone...',
@@ -250,8 +129,8 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                         GestureDetector(
                           onTap: () {
                             _searchController.clear();
-                            setState(() => _search = '');
-                            _loadContacts();
+                            setState(() {});
+                            controller.search('', immediate: true);
                           },
                           child: Icon(
                             Icons.close_rounded,
@@ -265,23 +144,23 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               ),
               Expanded(
                 child: AppAsyncListView<Contact>(
-                  isLoading: _loading,
-                  items: _contacts,
-                  error: _error,
-                  onRetry: _loadContacts,
-                  onRefresh: _loadContacts,
-                  onLoadMore: _hasMore ? _loadMoreContacts : null,
-                  isLoadingMore: _loadingMore,
+                  isLoading: state.isLoading,
+                  items: state.contacts,
+                  error: state.errorMessage,
+                  onRetry: controller.loadContacts,
+                  onRefresh: controller.loadContacts,
+                  onLoadMore: state.hasMore ? controller.loadMore : null,
+                  isLoadingMore: state.isLoadingMore,
                   emptyState: const AppEmptyState(
                     icon: Icons.person_search_rounded,
                     title: 'No Contacts Found',
                     message: 'Add a contact first or try a different search.',
                   ),
                   itemBuilder: (context, contact, index) {
-                    final seed = int.tryParse(contact.id) ??
-                        contact.displayName.hashCode;
+                    final seed =
+                        int.tryParse(contact.id) ?? contact.displayName.hashCode;
                     return ListTile(
-                      onTap: () => _startChatWith(contact),
+                      onTap: () => _onContactTap(contact),
                       leading: AppAvatar(
                         name: contact.displayName,
                         id: seed,
@@ -308,10 +187,10 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               ),
             ],
           ),
-          if (_opening)
-            ColoredBox(
+          if (state.isOpening)
+            const ColoredBox(
               color: Colors.black26,
-              child: const Center(child: AppLoader()),
+              child: Center(child: AppLoader()),
             ),
         ],
       ),

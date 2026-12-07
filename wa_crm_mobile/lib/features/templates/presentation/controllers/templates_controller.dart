@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/templates/data/templates_repository.dart';
-import 'package:wa_crm_mobile/features/templates/presentation/controllers/templates_controller_state.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/controllers/state/templates_controller_state.dart';
 
 part 'templates_controller.g.dart';
 

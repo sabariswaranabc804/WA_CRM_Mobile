@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
-import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact_params.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
@@ -76,7 +75,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     setState(() => _saving = true);
 
     try {
-      final repo = ref.read(contactsRepositoryProvider);
+      final notifier = ref.read(contactsControllerProvider.notifier);
       final tags = _collectTags();
 
       if (isEditing) {
@@ -87,7 +86,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           instagramHandle: _instagramController.text.trim(),
           tags: tags,
         );
-        await repo.updateContact(widget.contact!.id, params);
+        await notifier.updateContact(widget.contact!.id, params);
         if (!mounted) return;
         showAppSnack(context, 'Contact updated successfully');
       } else {
@@ -102,14 +101,11 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
               : _instagramController.text.trim(),
           tags: tags,
         );
-        await repo.createContact(params);
+        await notifier.createContact(params);
         if (!mounted) return;
         showAppSnack(context, 'Contact created successfully');
       }
 
-      final notifier = ref.read(contactsControllerProvider.notifier);
-      await notifier.loadContacts(refresh: true);
-      await notifier.loadTags();
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {

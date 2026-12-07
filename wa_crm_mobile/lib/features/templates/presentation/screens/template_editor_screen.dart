@@ -1,94 +1,12 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
-import 'package:wa_crm_mobile/core/network/api_exception.dart';
-import 'package:wa_crm_mobile/features/templates/data/templates_repository.dart';
 import 'package:wa_crm_mobile/features/templates/domain/models/template.dart';
 import 'package:wa_crm_mobile/features/templates/domain/models/template_params.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/controllers/template_editor_controller.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/widgets/whatsapp_template_preview.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
-
-class _EditableVariable {
-  final int index;
-  final TextEditingController nameCtrl;
-  final TextEditingController sampleCtrl;
-
-  _EditableVariable({
-    required this.index,
-    required String name,
-    required String sample,
-  })  : nameCtrl = TextEditingController(text: name),
-        sampleCtrl = TextEditingController(text: sample);
-
-  void dispose() {
-    nameCtrl.dispose();
-    sampleCtrl.dispose();
-  }
-}
-
-class _EditableButton {
-  String type;
-  final TextEditingController textCtrl;
-  final TextEditingController urlCtrl;
-  final TextEditingController urlExampleCtrl;
-  final TextEditingController phoneCtrl;
-  final TextEditingController copyCodeCtrl;
-  String? flowId;
-  String flowAction;
-  final TextEditingController navigateScreenCtrl;
-
-  _EditableButton({
-    required this.type,
-    String text = '',
-    String url = '',
-    String urlExample = '',
-    String phone = '',
-    String copyCode = '',
-    this.flowId,
-    this.flowAction = 'navigate',
-    String navigateScreen = '',
-  })  : textCtrl = TextEditingController(text: text),
-        urlCtrl = TextEditingController(text: url),
-        urlExampleCtrl = TextEditingController(text: urlExample),
-        phoneCtrl = TextEditingController(text: phone),
-        copyCodeCtrl = TextEditingController(text: copyCode),
-        navigateScreenCtrl = TextEditingController(text: navigateScreen);
-
-  factory _EditableButton.fromModel(TemplateButton b) => _EditableButton(
-        type: b.upperType,
-        text: b.text,
-        url: b.url ?? '',
-        urlExample: b.urlExample ?? '',
-        phone: b.phoneNumber ?? '',
-        copyCode: b.example ?? '',
-        flowId: b.flowId,
-        flowAction: b.flowAction ?? 'navigate',
-        navigateScreen: b.navigateScreen ?? '',
-      );
-
-  TemplateButton toModel() => TemplateButton(
-        type: type,
-        text: textCtrl.text.trim(),
-        url: type == 'URL' ? urlCtrl.text.trim() : null,
-        urlExample: type == 'URL' ? urlExampleCtrl.text.trim() : null,
-        phoneNumber: type == 'PHONE_NUMBER' ? phoneCtrl.text.trim() : null,
-        example: type == 'COPY_CODE' ? copyCodeCtrl.text.trim() : null,
-        flowId: type == 'FLOW' ? flowId : null,
-        flowAction: type == 'FLOW' ? flowAction : null,
-        navigateScreen: type == 'FLOW' ? navigateScreenCtrl.text.trim() : null,
-      );
-
-  void dispose() {
-    textCtrl.dispose();
-    urlCtrl.dispose();
-    urlExampleCtrl.dispose();
-    phoneCtrl.dispose();
-    copyCodeCtrl.dispose();
-    navigateScreenCtrl.dispose();
-  }
-}
 
 class TemplateEditorScreen extends ConsumerStatefulWidget {
   final MessageTemplate? template;
@@ -110,17 +28,22 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
   final _bodyCtrl = TextEditingController();
   final _footerCtrl = TextEditingController();
 
-  String _channel = 'whatsapp';
-  String _category = 'MARKETING';
-  String _headerType = 'NONE';
-  bool _showLivePreview = false;
-  bool _isUploadingMedia = false;
-  bool _isSubmitting = false;
+  final List<EditableTemplateVariable> _variables = [];
+  final List<EditableTemplateButton> _buttons = [];
 
-  final List<_EditableVariable> _variables = [];
-  final List<_EditableButton> _buttons = [];
-  List<WhatsappFlowOption> _flows = [];
-  bool _loadingFlows = false;
+  TemplateEditorState get _editorState =>
+      ref.read(templateEditorControllerProvider);
+  TemplateEditorController get _controller =>
+      ref.read(templateEditorControllerProvider.notifier);
+
+  String get _channel => _editorState.channel;
+  String get _category => _editorState.category;
+  String get _headerType => _editorState.headerType;
+  bool get _showLivePreview => _editorState.showLivePreview;
+  bool get _isUploadingMedia => _editorState.isUploadingMedia;
+  bool get _isSubmitting => _editorState.isSubmitting;
+  List<WhatsappFlowOption> get _flows => _editorState.flows;
+  bool get _loadingFlows => _editorState.loadingFlows;
 
   bool get _isEdit => widget.template != null;
   bool get _isWhatsApp => _channel == 'whatsapp';
@@ -131,23 +54,20 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
     super.initState();
     final t = widget.template;
     if (t != null) {
-      _channel = t.normalizedChannel;
-      _category = t.category.isNotEmpty ? t.category.toUpperCase() : 'MARKETING';
+      Future.microtask(() => _controller.initFromTemplate(t));
       _nameCtrl.text = t.name;
       _langCtrl.text = t.language.isNotEmpty ? t.language : 'en';
       _subjectCtrl.text = t.subject ?? '';
-      _headerType = t.effectiveHeaderType ?? 'NONE';
       _headerTextCtrl.text = t.headerText;
       _headerSampleCtrl.text = t.headerSample ?? '';
       _headerMediaCtrl.text = t.headerMediaUrl ?? '';
       _bodyCtrl.text = t.bodyText;
       _footerCtrl.text = t.footerText;
       for (final b in t.effectiveButtons) {
-        _buttons.add(_EditableButton.fromModel(b));
+        _buttons.add(EditableTemplateButton.fromModel(b));
       }
       _syncVariablesFromBody(initialMeta: t.variables);
     }
-    _loadFlows();
   }
 
   @override
@@ -169,66 +89,16 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
     super.dispose();
   }
 
-  Future<void> _loadFlows() async {
-    setState(() => _loadingFlows = true);
-    try {
-      final items =
-          await ref.read(templatesRepositoryProvider).listWhatsappFlows();
-      if (!mounted) return;
-      setState(() {
-        _flows = items;
-        _loadingFlows = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _loadingFlows = false);
-    }
-  }
-
-  List<int> _extractBodyIndices(String text) {
-    final set = <int>{};
-    for (final m in RegExp(r'\{\{(\d+)\}\}').allMatches(text)) {
-      final n = int.tryParse(m.group(1) ?? '');
-      if (n != null && n > 0) set.add(n);
-    }
-    final list = set.toList()..sort();
-    return list;
-  }
-
   void _syncVariablesFromBody({List<TemplateVariable>? initialMeta}) {
-    final indices = _extractBodyIndices(_bodyCtrl.text);
-    final existingByIndex = <int, _EditableVariable>{
-      for (final v in _variables) v.index: v,
-    };
-
-    final next = <_EditableVariable>[];
-    for (final idx in indices) {
-      if (existingByIndex.containsKey(idx)) {
-        next.add(existingByIndex.remove(idx)!);
-      } else {
-        final meta = (initialMeta != null && idx - 1 < initialMeta.length)
-            ? initialMeta[idx - 1]
-            : null;
-        next.add(
-          _EditableVariable(
-            index: idx,
-            name: (meta?.name.isNotEmpty ?? false) ? meta!.name : 'var_$idx',
-            sample: meta?.sample ?? '',
-          ),
-        );
-      }
-    }
-
-    for (final unused in existingByIndex.values) {
-      unused.dispose();
-    }
-
-    _variables
-      ..clear()
-      ..addAll(next);
+    _controller.syncVariablesFromBody(
+      bodyText: _bodyCtrl.text,
+      variables: _variables,
+      initialMeta: initialMeta,
+    );
   }
 
   void _insertNextVariable() {
-    final indices = _extractBodyIndices(_bodyCtrl.text);
+    final indices = _controller.extractBodyIndices(_bodyCtrl.text);
     final nextNum = indices.isEmpty ? 1 : (indices.last + 1);
     final token = '{{$nextNum}}';
     final sel = _bodyCtrl.selection;
@@ -245,61 +115,25 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
   }
 
   Future<void> _pickAndUploadHeaderMedia() async {
-    final extensions = switch (_headerType) {
-      'IMAGE' => ['jpg', 'jpeg', 'png'],
-      'VIDEO' => ['mp4', '3gp'],
-      'DOCUMENT' => ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'],
-      _ => <String>[],
-    };
-
-    final picked = await FilePicker.pickFile(
-      type: extensions.isEmpty ? FileType.any : FileType.custom,
-      allowedExtensions: extensions.isEmpty ? null : extensions,
-    );
-    if (picked == null || picked.path == null || picked.path!.isEmpty || !mounted) {
-      return;
-    }
-
-    setState(() => _isUploadingMedia = true);
-    try {
-      final uploaded =
-          await ref.read(templatesRepositoryProvider).uploadHeaderMedia(
-                headerType: _headerType,
-                fileName: picked.name,
-                filePath: picked.path,
-              );
-      if (!mounted) return;
-      _headerMediaCtrl.text = uploaded.url;
-      setState(() => _isUploadingMedia = false);
-      showAppSnack(context, 'Uploaded ${picked.name}');
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isUploadingMedia = false);
-      showAppSnack(
-        context,
-        e is ApiException ? e.message : 'Media upload failed',
-        isError: true,
-      );
+    final result = await _controller.pickAndUploadHeaderMedia(_headerType);
+    if (!mounted) return;
+    if (result != null) {
+      _headerMediaCtrl.text = result.url;
+      showAppSnack(context, 'Uploaded ${result.fileName}');
+    } else if (_editorState.errorMessage != null) {
+      showAppSnack(context, _editorState.errorMessage!, isError: true);
     }
   }
 
   void _addButton(String type) {
-    if (_buttons.length >= 10) {
-      showAppSnack(context, 'Maximum 10 buttons allowed', isError: true);
-      return;
-    }
-    if (type == 'URL' && _buttons.where((b) => b.type == 'URL').length >= 2) {
-      showAppSnack(context, 'Maximum 2 URL buttons allowed', isError: true);
-      return;
-    }
-    if ((type == 'PHONE_NUMBER' || type == 'COPY_CODE' || type == 'FLOW') &&
-        _buttons.any((b) => b.type == type)) {
-      showAppSnack(context, 'Only 1 $type button allowed', isError: true);
+    final error = _controller.validateAddButton(type, _buttons);
+    if (error != null) {
+      showAppSnack(context, error, isError: true);
       return;
     }
     setState(() {
       _buttons.add(
-        _EditableButton(
+        EditableTemplateButton(
           type: type,
           text: type == 'COPY_CODE' ? 'Copy code' : '',
           flowId: type == 'FLOW' && _flows.isNotEmpty ? _flows.first.id : null,
@@ -308,149 +142,43 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
     });
   }
 
-  List<String> _validate() {
-    final errors = <String>[];
-    final name = _isWhatsApp
-        ? TemplateUpsertParams.normalizeWhatsAppName(_nameCtrl.text)
-        : _nameCtrl.text.trim();
-    if (name.isEmpty) errors.add('Template name is required.');
-    if (_langCtrl.text.trim().isEmpty) errors.add('Language code is required.');
-    if (_isEmail && _subjectCtrl.text.trim().isEmpty) {
-      errors.add('Email subject is required.');
-    }
-    if (_bodyCtrl.text.trim().isEmpty) errors.add('Body content is required.');
+  List<String> _validate() => _controller.validateForm(
+        name: _nameCtrl.text,
+        channel: _channel,
+        language: _langCtrl.text,
+        subject: _subjectCtrl.text,
+        body: _bodyCtrl.text,
+        headerType: _headerType,
+        headerText: _headerTextCtrl.text,
+        headerSample: _headerSampleCtrl.text,
+        headerMediaUrl: _headerMediaCtrl.text,
+        footerText: _footerCtrl.text,
+        variables: _variables,
+        buttons: _buttons,
+      );
 
-    // Check sequential {{1}}..{{n}} variables
-    final indices = _extractBodyIndices(_bodyCtrl.text);
-    for (var i = 0; i < indices.length; i++) {
-      if (indices[i] != i + 1) {
-        errors.add('Body variables must be sequential starting at {{1}}.');
-        break;
-      }
-    }
+  TemplateUpsertParams _buildParams() => _controller.buildParams(
+        name: _nameCtrl.text,
+        channel: _channel,
+        category: _category,
+        language: _langCtrl.text,
+        body: _bodyCtrl.text,
+        subject: _subjectCtrl.text,
+        headerType: _headerType,
+        headerText: _headerTextCtrl.text,
+        headerSample: _headerSampleCtrl.text,
+        headerMediaUrl: _headerMediaCtrl.text,
+        footerText: _footerCtrl.text,
+        variables: _variables,
+        buttons: _buttons,
+      );
 
-    for (final v in _variables) {
-      if (v.nameCtrl.text.trim().isEmpty) {
-        errors.add('Variable {{${v.index}}} field name cannot be empty.');
-      }
-      if (_isWhatsApp && v.sampleCtrl.text.trim().isEmpty) {
-        errors.add('Sample value for {{${v.index}}} is required.');
-      }
-    }
-
-    if (_isWhatsApp) {
-      if (_headerType == 'TEXT') {
-        final ht = _headerTextCtrl.text.trim();
-        if (ht.isEmpty) {
-          errors.add('Text header content cannot be empty.');
-        } else {
-          final matches = RegExp(r'\{\{(\d+)\}\}').allMatches(ht).toList();
-          if (matches.length > 1 ||
-              (matches.length == 1 && matches.first.group(1) != '1')) {
-            errors.add('Header text supports at most one variable: {{1}}.');
-          }
-          if (matches.isNotEmpty && _headerSampleCtrl.text.trim().isEmpty) {
-            errors.add('Sample value for header variable {{1}} is required.');
-          }
-        }
-      } else if (_headerType == 'IMAGE' ||
-          _headerType == 'VIDEO' ||
-          _headerType == 'DOCUMENT') {
-        final url = _headerMediaCtrl.text.trim();
-        if (url.isEmpty) {
-          errors.add('$_headerType header media upload or URL is required.');
-        } else if (!(url.startsWith('http://') ||
-            url.startsWith('https://') ||
-            url.startsWith('4::'))) {
-          errors.add('Header media URL must start with http://, https://, or 4::.');
-        }
-      }
-
-      if (RegExp(r'\{\{\d+\}\}').hasMatch(_footerCtrl.text)) {
-        errors.add('Footer text cannot contain variables.');
-      }
-
-      for (var i = 0; i < _buttons.length; i++) {
-        final b = _buttons[i];
-        if (b.textCtrl.text.trim().isEmpty) {
-          errors.add('Button #${i + 1} label is required.');
-        }
-        if (b.type == 'URL') {
-          final url = b.urlCtrl.text.trim();
-          if (!RegExp(r'^https?://.+').hasMatch(url)) {
-            errors.add('Button "${b.textCtrl.text}" URL must start with http(s)://.');
-          }
-          if (RegExp(r'\{\{\d+\}\}').hasMatch(url) &&
-              b.urlExampleCtrl.text.trim().isEmpty) {
-            errors.add('URL example value required for button "${b.textCtrl.text}".');
-          }
-        } else if (b.type == 'PHONE_NUMBER' &&
-            b.phoneCtrl.text.trim().isEmpty) {
-          errors.add('Phone number required for Call button.');
-        } else if (b.type == 'FLOW' && (b.flowId ?? '').isEmpty) {
-          errors.add('Select a WhatsApp Flow for the Flow button.');
-        }
-      }
-    }
-
-    return errors;
-  }
-
-  TemplateUpsertParams _buildParams() {
-    return TemplateUpsertParams(
-      name: _nameCtrl.text,
-      channel: _channel,
-      category: _isWhatsApp ? _category : null,
-      language: _langCtrl.text,
-      body: _bodyCtrl.text,
-      subject: _isEmail ? _subjectCtrl.text : null,
-      variables: _variables
-          .map(
-            (v) => TemplateVariable(
-              name: v.nameCtrl.text.trim(),
-              type: 'text',
-              sample: v.sampleCtrl.text.trim(),
-            ),
-          )
-          .toList(),
-      headerType: _isWhatsApp && _headerType != 'NONE' ? _headerType : null,
-      headerText: _isWhatsApp && _headerType == 'TEXT'
-          ? _headerTextCtrl.text
-          : null,
-      headerSample: _isWhatsApp && _headerType == 'TEXT'
-          ? _headerSampleCtrl.text
-          : null,
-      headerMediaUrl: (_isWhatsApp &&
-              (_headerType == 'IMAGE' ||
-                  _headerType == 'VIDEO' ||
-                  _headerType == 'DOCUMENT'))
-          ? _headerMediaCtrl.text
-          : null,
-      footerText: _isWhatsApp ? _footerCtrl.text : null,
-      buttons: _isWhatsApp ? _buttons.map((b) => b.toModel()).toList() : const [],
-    );
-  }
-
-  MessageTemplate _buildPreviewModel() {
-    final p = _buildParams();
-    return MessageTemplate(
-      id: widget.template?.id ?? 0,
-      name: p.name.isEmpty ? 'template_preview' : p.name,
-      channel: _channel,
-      category: _isWhatsApp ? _category : '',
-      language: p.language,
-      status: widget.template?.status ?? 'draft',
-      body: p.body,
-      subject: p.subject,
-      variables: p.variables,
-      headerType: p.headerType,
-      rawHeaderText: p.headerText,
-      headerSample: p.headerSample,
-      headerMediaUrl: p.headerMediaUrl,
-      rawFooterText: p.footerText,
-      buttons: p.buttons,
-    );
-  }
+  MessageTemplate _buildPreviewModel() => _controller.buildPreviewModel(
+        existingTemplate: widget.template,
+        params: _buildParams(),
+        channel: _channel,
+        category: _category,
+      );
 
   Future<void> _save({required bool submitAfter}) async {
     final errors = _validate();
@@ -459,19 +187,15 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
-    try {
-      final repo = ref.read(templatesRepositoryProvider);
-      final params = _buildParams();
-      final saved = _isEdit
-          ? await repo.updateTemplate(widget.template!.id, params)
-          : await repo.createTemplate(params);
-
-      if (submitAfter && _isWhatsApp) {
-        await repo.submitTemplate(saved.id);
-      }
-
-      if (!mounted) return;
+    final params = _buildParams();
+    final saved = await _controller.saveTemplate(
+      editingTemplateId: _isEdit ? widget.template!.id : null,
+      params: params,
+      submitAfter: submitAfter,
+      isWhatsApp: _isWhatsApp,
+    );
+    if (!mounted) return;
+    if (saved != null) {
       showAppSnack(
         context,
         submitAfter
@@ -479,20 +203,14 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
             : (_isEdit ? 'Template updated' : 'Template saved as draft'),
       );
       Navigator.of(context).pop(true);
-    } catch (e) {
-      if (!mounted) return;
-      showAppSnack(
-        context,
-        e is ApiException ? e.message : 'Failed to save template',
-        isError: true,
-      );
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+    } else if (_editorState.errorMessage != null) {
+      showAppSnack(context, _editorState.errorMessage!, isError: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(templateEditorControllerProvider);
     final errors = _validate();
     final accent = AppColors.accent(context);
     final headerHasVar = _headerType == 'TEXT' &&
@@ -517,7 +235,7 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
                   : Icons.visibility_outlined,
               color: accent,
             ),
-            onPressed: () => setState(() => _showLivePreview = !_showLivePreview),
+            onPressed: _controller.toggleLivePreview,
           ),
         ],
       ),
@@ -576,7 +294,7 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
                         onChanged: _isEdit
                             ? null
                             : (val) {
-                                if (val != null) setState(() => _channel = val);
+                                if (val != null) _controller.setChannel(val);
                               },
                       ),
 
@@ -634,7 +352,7 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
                                 ],
                                 onChanged: (val) {
                                   if (val != null) {
-                                    setState(() => _category = val);
+                                    _controller.setCategory(val);
                                   }
                                 },
                               ),
@@ -692,7 +410,7 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
                                   label: Text(type),
                                   selected: _headerType == type,
                                   onSelected: (_) =>
-                                      setState(() => _headerType = type),
+                                      _controller.setHeaderType(type),
                                 ),
                               )
                               .toList(),
@@ -1049,7 +767,7 @@ class _TemplateEditorScreenState extends ConsumerState<TemplateEditorScreen> {
 }
 
 class _ButtonEditorTile extends StatelessWidget {
-  final _EditableButton button;
+  final EditableTemplateButton button;
   final int index;
   final List<WhatsappFlowOption> flows;
   final bool loadingFlows;

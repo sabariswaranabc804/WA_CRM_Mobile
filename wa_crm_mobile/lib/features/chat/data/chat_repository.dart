@@ -10,6 +10,7 @@ import 'package:wa_crm_mobile/features/chat/domain/models/chat_contact_info.dart
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/crm_document.dart';
 
 part 'chat_repository.g.dart';
 
@@ -280,6 +281,62 @@ class ChatRepository {
       developer.log("Error in startConversation: $e");
       rethrow;
     }
+  }
+
+  /// Resolves an existing WhatsApp conversation for [contactId] or creates a new one.
+  Future<ChatConversationDataItem?> findOrStartWhatsappConversation({
+    required String contactId,
+    required String phone,
+  }) async {
+    final existing = await listConversations(
+      params: {'channel': 'whatsapp', 'contact_id': contactId},
+    );
+    final match = existing.data.where((c) => c.contactId == contactId).toList();
+    if (match.isNotEmpty) {
+      return match.first;
+    }
+
+    final started = await startConversation(
+      StartConversationParams(
+        contactId: int.tryParse(contactId),
+        phone: phone,
+      ),
+    );
+    final convId = started['conversation_id']?.toString() ??
+        started['data']?['conversation_id']?.toString() ??
+        started['data']?['id']?.toString() ??
+        started['id']?.toString();
+    if (convId != null && convId.isNotEmpty) {
+      return getConversation(convId);
+    }
+    return null;
+  }
+
+  /// Lists CRM documents associated with [contactId] (`GET /crm/documents`).
+  Future<List<CrmDocument>> listCrmDocuments({
+    required String contactId,
+    int limit = 50,
+  }) async {
+    final response = await apiClient.getApiConnection(
+      url: ApiEndpoints.crmDocuments,
+      queryParameters: {'contact_id': contactId, 'limit': limit},
+    );
+
+    List<dynamic> raw = const [];
+    if (response is Map && response['data'] is List) {
+      raw = response['data'] as List;
+    } else if (response is Map &&
+        response['data'] is Map &&
+        response['data']['documents'] is List) {
+      raw = response['data']['documents'] as List;
+    } else if (response is List) {
+      raw = response;
+    }
+
+    return raw
+        .whereType<Map>()
+        .map((m) => CrmDocument.fromJson(Map<String, dynamic>.from(m)))
+        .toList();
   }
 
   Future<int?> tryGetUnreadCount() async {

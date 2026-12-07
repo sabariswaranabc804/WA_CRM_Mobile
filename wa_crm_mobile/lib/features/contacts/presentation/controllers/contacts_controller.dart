@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
 import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
+import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact_params.dart';
-import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller_state.dart';
+import 'package:wa_crm_mobile/features/contacts/presentation/controllers/state/contacts_controller_state.dart';
 
 part 'contacts_controller.g.dart';
 
@@ -150,7 +154,35 @@ class ContactsController extends _$ContactsController {
     }
   }
 
+  Future<bool> createContact(CreateContactParams params) async {
+    await _repository.createContact(params);
+    await loadContacts(refresh: true);
+    await loadTags();
+    return true;
+  }
+
+  Future<bool> updateContact(String id, UpdateContactParams params) async {
+    await _repository.updateContact(id, params);
+    await loadContacts(refresh: true);
+    await loadTags();
+    return true;
+  }
+
+  Future<ChatConversationDataItem?> findOrStartWhatsappChat(
+    Contact contact,
+  ) {
+    return ref.read(chatRepositoryProvider).findOrStartWhatsappConversation(
+          contactId: contact.id,
+          phone: contact.phone,
+        );
+  }
+
   void clearError() {
     state = state.copyWith(errorMessage: null);
   }
 }
+
+final contactDetailProvider =
+    FutureProvider.autoDispose.family<Contact, String>((ref, contactId) {
+  return ref.read(contactsRepositoryProvider).getContact(contactId);
+});

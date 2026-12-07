@@ -3,12 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
-import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
-import 'package:wa_crm_mobile/features/chat/domain/models/chat_params.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
-import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller_state.dart';
+import 'package:wa_crm_mobile/features/contacts/presentation/controllers/state/contacts_controller_state.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/screens/contact_detail_screen.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/widgets/contact_form_sheet.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/widgets/contact_tile.dart';
@@ -58,41 +56,18 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
 
   Future<void> _openMessage(Contact contact) async {
     try {
-      final chatRepo = ref.read(chatRepositoryProvider);
-      final convs = await chatRepo.listConversations(
-        params: {'channel': 'whatsapp', 'contact_id': contact.id},
-      );
-
-      final match = convs.data.where((c) => c.contactId == contact.id).toList();
-
+      final conv = await ref
+          .read(contactsControllerProvider.notifier)
+          .findOrStartWhatsappChat(contact);
       if (!mounted) return;
-      if (match.isNotEmpty) {
+      if (conv != null) {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: match.first),
+            builder: (_) => ChatThreadScreen(conversation: conv),
           ),
         );
       } else {
-        final started = await chatRepo.startConversation(
-          StartConversationParams(
-            contactId: int.tryParse(contact.id),
-            phone: contact.phone,
-          ),
-        );
-        if (!mounted) return;
-        final convId = started['conversation_id']?.toString() ??
-            started['data']?['conversation_id']?.toString();
-        if (convId != null && convId.isNotEmpty) {
-          final conv = await chatRepo.getConversation(convId);
-          if (!mounted) return;
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ChatThreadScreen(conversation: conv),
-            ),
-          );
-        } else {
-          showAppSnack(context, 'Chat started successfully');
-        }
+        showAppSnack(context, 'Chat started successfully');
       }
     } catch (e) {
       if (mounted) {

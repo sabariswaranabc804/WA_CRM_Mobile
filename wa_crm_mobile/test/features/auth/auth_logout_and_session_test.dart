@@ -14,16 +14,16 @@ import 'package:wa_crm_mobile/features/auth/domain/models/auth_model.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/campaigns_controller.dart';
-import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/campaigns_controller_state.dart';
+import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/state/campaigns_controller_state.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller_state.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/state/chat_controller_state.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
-import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller_state.dart';
+import 'package:wa_crm_mobile/features/contacts/presentation/controllers/state/contacts_controller_state.dart';
 import 'package:wa_crm_mobile/features/segments/presentation/controllers/segments_controller.dart';
 import 'package:wa_crm_mobile/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:wa_crm_mobile/features/settings/presentation/screens/settings_screen.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/controllers/templates_controller.dart';
-import 'package:wa_crm_mobile/features/templates/presentation/controllers/templates_controller_state.dart';
+import 'package:wa_crm_mobile/features/templates/presentation/controllers/state/templates_controller_state.dart';
 
 class _InMemoryTokenStorage extends TokenStorage {
   String? access = 'valid_access';

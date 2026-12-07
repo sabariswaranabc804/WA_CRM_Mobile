@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
-import 'package:wa_crm_mobile/features/campaigns/data/campaigns_repository.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign_params.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign_template.dart';
+import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/create_campaign_controller.dart';
 import 'package:wa_crm_mobile/features/segments/domain/models/contact_list.dart';
 import 'package:wa_crm_mobile/features/segments/presentation/controllers/segments_controller.dart';
 import 'package:wa_crm_mobile/features/settings/domain/models/channel_account.dart';
@@ -29,19 +29,11 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
       TextEditingController();
 
   int _step = 0;
-  final String _channel = 'whatsapp';
 
   // Step 2: Approved templates
-  List<CampaignTemplateOption> _templates = [];
-  bool _loadingTemplates = true;
-  String? _templatesError;
   CampaignTemplateOption? _selectedTemplate;
 
-  // Step 3: Sender Accounts + Contact Segments
-  List<ChannelAccount> _accounts = [];
-  bool _loadingAccounts = true;
-  String? _accountsError;
-  ChannelAccount? _selectedAccount;
+  // Step 3: Contact Segments
   ContactList? _selectedSegment;
 
   // Step 4: Variables, button params, schedule
@@ -49,13 +41,25 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
   final Map<int, TextEditingController> _buttonControllers = {};
   bool _scheduleEnabled = false;
   DateTime? _scheduledDateTime;
-  bool _isSubmitting = false;
+
+  CreateCampaignState get _wizardState =>
+      ref.read(createCampaignControllerProvider);
+  CreateCampaignController get _controller =>
+      ref.read(createCampaignControllerProvider.notifier);
+
+  String get _channel => _wizardState.channel;
+  List<CampaignTemplateOption> get _templates => _wizardState.templates;
+  bool get _loadingTemplates => _wizardState.loadingTemplates;
+  String? get _templatesError => _wizardState.templatesError;
+  List<ChannelAccount> get _accounts => _wizardState.accounts;
+  bool get _loadingAccounts => _wizardState.loadingAccounts;
+  String? get _accountsError => _wizardState.accountsError;
+  ChannelAccount? get _selectedAccount => _wizardState.selectedAccount;
+  bool get _isSubmitting => _wizardState.isSubmitting;
 
   @override
   void initState() {
     super.initState();
-    _loadTemplates();
-    _loadAccounts();
     Future.microtask(() {
       final segState = ref.read(segmentsControllerProvider);
       if (segState.segments.isEmpty && !segState.isLoading) {
@@ -80,60 +84,9 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
     super.dispose();
   }
 
-  Future<void> _loadTemplates() async {
-    setState(() {
-      _loadingTemplates = true;
-      _templatesError = null;
-    });
-    try {
-      final repo = ref.read(campaignsRepositoryProvider);
-      final items = await repo.getApprovedTemplates(
-        channel: _channel,
-        status: 'approved',
-      );
-      if (!mounted) return;
-      setState(() {
-        _templates = items;
-        _loadingTemplates = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loadingTemplates = false;
-        _templatesError =
-            e is ApiException ? e.message : 'Failed to load templates';
-      });
-    }
-  }
+  Future<void> _loadTemplates() => _controller.loadTemplates();
 
-  Future<void> _loadAccounts() async {
-    setState(() {
-      _loadingAccounts = true;
-      _accountsError = null;
-    });
-    try {
-      final repo = ref.read(campaignsRepositoryProvider);
-      final items = await repo.getChannelAccounts(channel: _channel);
-      if (!mounted) return;
-      final connected = items.where((a) => a.isConnected).toList();
-      setState(() {
-        _accounts = items;
-        _loadingAccounts = false;
-        if (_selectedAccount == null && connected.isNotEmpty) {
-          _selectedAccount = connected.first;
-        } else if (_selectedAccount == null && items.isNotEmpty) {
-          _selectedAccount = items.first;
-        }
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loadingAccounts = false;
-        _accountsError =
-            e is ApiException ? e.message : 'Failed to load sender accounts';
-      });
-    }
-  }
+  Future<void> _loadAccounts() => _controller.loadAccounts();
 
   void _selectTemplate(CampaignTemplateOption template) {
     for (final c in _varControllers.values) {
@@ -301,10 +254,8 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
         ? _scheduledDateTime!.toUtc().toIso8601String()
         : null;
 
-    setState(() => _isSubmitting = true);
     try {
-      final repo = ref.read(campaignsRepositoryProvider);
-      final created = await repo.createCampaign(
+      await _controller.submitCampaign(
         CreateCampaignParams(
           name: _nameController.text.trim(),
           channel: _channel,
@@ -315,11 +266,8 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
           templateParams: templateParams,
           scheduledAt: scheduledIso,
         ),
+        launchNow: launchNow,
       );
-
-      if (launchNow) {
-        await repo.launchCampaign(created.id);
-      }
 
       if (!mounted) return;
       showAppSnack(
@@ -338,8 +286,6 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
         e is ApiException ? e.message : 'Failed to create campaign',
         isError: true,
       );
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -357,6 +303,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(createCampaignControllerProvider);
     final accent = AppColors.accent(context);
     final stepTitles = const [
       'Campaign Name',
@@ -765,7 +712,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
                 ),
               ),
               child: ListTile(
-                onTap: () => setState(() => _selectedAccount = acc),
+                onTap: () => _controller.selectAccount(acc),
                 leading: CircleAvatar(
                   backgroundColor: accent.withValues(alpha: 0.12),
                   child: Icon(Icons.phone_android_rounded, color: accent),

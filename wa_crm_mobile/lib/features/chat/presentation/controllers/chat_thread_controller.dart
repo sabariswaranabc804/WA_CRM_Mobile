@@ -6,8 +6,9 @@ import 'package:wa_crm_mobile/core/network/realtime_service.dart';
 import 'package:wa_crm_mobile/features/chat/data/chat_repository.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
+import 'package:wa_crm_mobile/features/chat/domain/models/crm_document.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
-import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_state.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/controllers/state/chat_thread_state.dart';
 
 part 'chat_thread_controller.g.dart';
 
@@ -26,6 +27,18 @@ final activeConversationIdProvider =
     NotifierProvider<ActiveConversationIdNotifier, String?>(
   ActiveConversationIdNotifier.new,
 );
+
+/// Fetches CRM documents for a contact via [ChatRepository].
+final crmDocumentsProvider = FutureProvider.autoDispose
+    .family<List<CrmDocument>, String>((ref, contactId) async {
+  try {
+    return await ref
+        .read(chatRepositoryProvider)
+        .listCrmDocuments(contactId: contactId);
+  } catch (_) {
+    return const <CrmDocument>[];
+  }
+});
 
 @riverpod
 class ChatThreadController extends _$ChatThreadController {
