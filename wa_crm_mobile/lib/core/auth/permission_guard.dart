@@ -9,7 +9,7 @@ import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_contro
 /// - The user's direct permissions list contains [permission], OR
 /// - The user's role_permissions list contains [permission].
 bool can(WidgetRef ref, String permission) {
-  final authState = ref.read(authControllerProvider);
+  final authState = ref.watch(authControllerProvider);
   final user = authState.authModel?.data.user;
   if (user == null) return false;
 
@@ -64,6 +64,27 @@ class PermissionGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasAccess = can(ref, permission);
+    return hasAccess ? child : fallback;
+  }
+}
+
+/// Reusable permission gating widget that renders [child] if the user holds
+/// ANY of [permissions], otherwise renders [fallback].
+class PermissionAnyGate extends ConsumerWidget {
+  final List<String> permissions;
+  final Widget child;
+  final Widget fallback;
+
+  const PermissionAnyGate({
+    super.key,
+    required this.permissions,
+    required this.child,
+    this.fallback = const SizedBox.shrink(),
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasAccess = canAny(ref, permissions);
     return hasAccess ? child : fallback;
   }
 }

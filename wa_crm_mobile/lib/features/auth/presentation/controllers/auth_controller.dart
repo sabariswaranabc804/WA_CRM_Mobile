@@ -115,6 +115,19 @@ class AuthController extends _$AuthController {
     clearSessionStateOnly();
   }
 
+  /// Silently refreshes `/auth/me` to sync live permission/role changes
+  /// made by an admin without disrupting active screens.
+  Future<void> refreshPermissions() async {
+    if (state.authModel == null) return;
+    try {
+      final me = await ref.read(authRepositoryProvider).fetchCurrentSession();
+      if (!ref.mounted || state.authModel == null || me == null) return;
+      state = state.copyWith(authModel: me);
+    } catch (_) {
+      // 401 is handled by AuthInterceptor; ignore transient network errors.
+    }
+  }
+
   /// Clears auth state and resets navigation/selection helpers cleanly without
   /// invalidating still-mounted autoDispose feature controllers (which would
   /// otherwise rebuild during the route transition and fire unauthenticated

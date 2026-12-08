@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign.dart';
@@ -154,7 +155,9 @@ class _CampaignsScreenState extends ConsumerState<CampaignsScreen> {
           const SizedBox(width: AppSpacing.xs),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: PermissionGate(
+        permission: 'campaign.create',
+        child: FloatingActionButton.extended(
         heroTag: 'new_campaign_fab',
         onPressed: _openCreateWizard,
         backgroundColor: accent,
@@ -164,6 +167,7 @@ class _CampaignsScreenState extends ConsumerState<CampaignsScreen> {
           'New Campaign',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
+      ),
       ),
       body: Column(
         children: [

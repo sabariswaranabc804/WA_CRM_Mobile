@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/network/realtime_service.dart';
+import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/campaigns/presentation/screens/campaigns_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chats_screen.dart';
@@ -35,13 +37,7 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell>
     with WidgetsBindingObserver {
   Timer? _unreadSyncTimer;
-  final List<Widget> _destinations = const [
-    ChatsScreen(),
-    ContactsScreen(),
-    CampaignsScreen(),
-    TemplatesScreen(),
-    SettingsScreen(),
-  ];
+  DateTime? _lastPermissionSync;
 
   @override
   void initState() {
@@ -69,12 +65,24 @@ class _HomeShellState extends ConsumerState<HomeShell>
     super.dispose();
   }
 
+  void _syncPermissionsIfNeeded({bool force = false}) {
+    final now = DateTime.now();
+    if (!force &&
+        _lastPermissionSync != null &&
+        now.difference(_lastPermissionSync!) < const Duration(seconds: 30)) {
+      return;
+    }
+    _lastPermissionSync = now;
+    ref.read(authControllerProvider.notifier).refreshPermissions();
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(realtimeServiceProvider).ensureConnected();
       ref.read(chatControllerProvider.notifier).silentRefresh();
       ref.read(settingsControllerProvider.notifier).silentRefresh();
+      _syncPermissionsIfNeeded(force: true);
       _startPeriodicSync();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
@@ -91,15 +99,13 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final badgeBg = isDark ? AppColors.primary600 : AppColors.primary;
 
-    return Scaffold(
-      body: IndexedStack(index: currentIndex, children: _destinations),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: (idx) {
-          ref.read(homeTabIndexProvider.notifier).selectTab(idx);
-        },
-        destinations: [
-          NavigationDestination(
+    final hasUser = ref.watch(authControllerProvider).authModel != null;
+
+    final tabs = <({Widget screen, NavigationDestination destination})>[
+      if (!hasUser || can(ref, 'inbox.view'))
+        (
+          screen: const ChatsScreen(),
+          destination: NavigationDestination(
             icon: Badge(
               isLabelVisible: chatUnread > 0,
               label: Text(
@@ -128,35 +134,66 @@ class _HomeShellState extends ConsumerState<HomeShell>
             ),
             label: 'Chats',
           ),
-          const NavigationDestination(
+        ),
+      if (!hasUser || can(ref, 'contact.view'))
+        (
+          screen: const ContactsScreen(),
+          destination: const NavigationDestination(
             icon: Icon(Icons.badge_outlined),
             selectedIcon: Icon(Icons.badge_rounded),
             label: 'Contacts',
           ),
-          const NavigationDestination(
+        ),
+      if (!hasUser || can(ref, 'campaign.view'))
+        (
+          screen: const CampaignsScreen(),
+          destination: const NavigationDestination(
             icon: Icon(Icons.campaign_outlined),
             selectedIcon: Icon(Icons.campaign_rounded),
             label: 'Campaigns',
           ),
-          const NavigationDestination(
+        ),
+      if (!hasUser || can(ref, 'template.view'))
+        (
+          screen: const TemplatesScreen(),
+          destination: const NavigationDestination(
             icon: Icon(Icons.description_outlined),
             selectedIcon: Icon(Icons.description_rounded),
             label: 'Templates',
           ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: notifUnread > 0,
-              backgroundColor: badgeBg,
-              child: const Icon(Icons.settings_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: notifUnread > 0,
-              backgroundColor: badgeBg,
-              child: const Icon(Icons.settings_rounded),
-            ),
-            label: 'Settings',
+        ),
+      (
+        screen: const SettingsScreen(),
+        destination: NavigationDestination(
+          icon: Badge(
+            isLabelVisible: notifUnread > 0,
+            backgroundColor: badgeBg,
+            child: const Icon(Icons.settings_outlined),
           ),
-        ],
+          selectedIcon: Badge(
+            isLabelVisible: notifUnread > 0,
+            backgroundColor: badgeBg,
+            child: const Icon(Icons.settings_rounded),
+          ),
+          label: 'Settings',
+        ),
+      ),
+    ];
+
+    final safeIndex = currentIndex.clamp(0, tabs.length - 1);
+
+    return Scaffold(
+      body: IndexedStack(
+        index: safeIndex,
+        children: tabs.map((t) => t.screen).toList(),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: safeIndex,
+        onDestinationSelected: (idx) {
+          ref.read(homeTabIndexProvider.notifier).selectTab(idx);
+          _syncPermissionsIfNeeded();
+        },
+        destinations: tabs.map((t) => t.destination).toList(),
       ),
     );
   }

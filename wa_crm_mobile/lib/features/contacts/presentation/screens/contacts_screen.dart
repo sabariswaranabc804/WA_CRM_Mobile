@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
@@ -153,7 +154,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
           const SizedBox(width: AppSpacing.xs),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: PermissionGate(
+        permission: 'contact.create',
+        child: FloatingActionButton(
         heroTag: _activeTabIndex == 0 ? 'add_contact' : 'add_segment',
         backgroundColor: accent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -173,6 +176,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               : Icons.group_add_rounded,
           color: Colors.white,
         ),
+      ),
       ),
       body: Column(
         children: [

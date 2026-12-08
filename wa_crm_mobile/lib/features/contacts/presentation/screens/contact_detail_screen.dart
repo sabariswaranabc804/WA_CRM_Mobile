@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
@@ -133,15 +134,21 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
       appBar: AppBar(
         title: const Text('Contact Details'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Edit',
-            onPressed: () => _editContact(c),
+          PermissionGate(
+            permission: 'contact.edit',
+            child: IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit',
+              onPressed: () => _editContact(c),
+            ),
           ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-            tooltip: 'Delete',
-            onPressed: () => _deleteContact(c),
+          PermissionGate(
+            permission: 'contact.delete',
+            child: IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+              tooltip: 'Delete',
+              onPressed: () => _deleteContact(c),
+            ),
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/templates/domain/models/template.dart';
@@ -207,7 +208,9 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
           const SizedBox(width: AppSpacing.xs),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: PermissionGate(
+        permission: 'template.create',
+        child: FloatingActionButton.extended(
         heroTag: 'new_template_fab',
         backgroundColor: accent,
         foregroundColor: Colors.white,
@@ -217,6 +220,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
           'Create Template',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
+      ),
       ),
       body: Column(
         children: [
