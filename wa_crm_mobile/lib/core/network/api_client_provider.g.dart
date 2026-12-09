@@ -48,4 +48,4 @@ final class ApiClientProvider
   }
 }
 
-String _$apiClientHash() => r'ae294ccfc718076b5a9b5361a90f2ed1dad19453';
+String _$apiClientHash() => r'63fb23029411f5a3388ab39a24e21e02054fee1b';

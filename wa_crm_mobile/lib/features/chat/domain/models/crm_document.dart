@@ -1,34 +1,31 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wa_crm_mobile/core/utils/json_utils.dart';
 
+part 'crm_document.freezed.dart';
+part 'crm_document.g.dart';
+
+Object? _readId(Map<dynamic, dynamic> json, String key) =>
+    (json['id'] ?? '').toString();
+
+Object? _readName(Map<dynamic, dynamic> json, String key) =>
+    (json['file_name'] ?? json['filename'] ?? json['name'] ?? 'CRM Document')
+        .toString();
+
+Object? _readUrl(Map<dynamic, dynamic> json, String key) =>
+    (json['url'] ?? json['file_url'])?.toString();
+
 /// CRM contact document metadata returned by `GET /crm/documents`.
-class CrmDocument {
-  final String id;
-  final String name;
-  final String? url;
-  final String? mimeType;
-  final int? sizeBytes;
-  final String? createdAt;
+@freezed
+abstract class CrmDocument with _$CrmDocument {
+  const factory CrmDocument({
+    @JsonKey(readValue: _readId) @Default('') String id,
+    @JsonKey(readValue: _readName) @Default('CRM Document') String name,
+    @JsonKey(readValue: _readUrl) String? url,
+    @JsonKey(name: 'mime_type') String? mimeType,
+    @JsonKey(name: 'file_size', fromJson: asIntOrNull) int? sizeBytes,
+    @JsonKey(name: 'created_at') String? createdAt,
+  }) = _CrmDocument;
 
-  const CrmDocument({
-    required this.id,
-    required this.name,
-    this.url,
-    this.mimeType,
-    this.sizeBytes,
-    this.createdAt,
-  });
-
-  factory CrmDocument.fromJson(Map<String, dynamic> map) {
-    return CrmDocument(
-      id: asString(map['id']),
-      name: asString(
-        map['file_name'] ?? map['filename'] ?? map['name'],
-        'CRM Document',
-      ),
-      url: asStringOrNull(map['url'] ?? map['file_url']),
-      mimeType: asStringOrNull(map['mime_type']),
-      sizeBytes: asIntOrNull(map['file_size']),
-      createdAt: asStringOrNull(map['created_at']),
-    );
-  }
+  factory CrmDocument.fromJson(Map<String, dynamic> json) =>
+      _$CrmDocumentFromJson(json);
 }

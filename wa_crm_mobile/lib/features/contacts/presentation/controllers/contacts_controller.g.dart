@@ -42,7 +42,7 @@ final class ContactsControllerProvider
 }
 
 String _$contactsControllerHash() =>
-    r'fac881baac44029fd46383ab103047bf64ef6712';
+    r'60a7b3054cbffa8b597ca81831b60685e5b91140';
 
 abstract class _$ContactsController extends $Notifier<ContactsControllerState> {
   ContactsControllerState build();

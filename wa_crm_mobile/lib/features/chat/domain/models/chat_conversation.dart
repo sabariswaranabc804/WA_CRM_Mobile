@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wa_crm_mobile/core/utils/json_utils.dart';
 
@@ -9,6 +11,9 @@ part 'chat_conversation.g.dart';
 String _stringFromJson(Object? value) => value?.toString() ?? '';
 
 String? _nullableStringFromJson(Object? value) => value?.toString();
+
+ChatConversation ChatConversationModelFromJson(String str) => ChatConversation.fromJson(json.decode(str));
+
 
 @freezed
 abstract class ChatConversation with _$ChatConversation {

@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../storage/token_storage.dart';
 
@@ -53,6 +54,12 @@ class AuthInterceptor extends Interceptor {
   ) async {
     try {
       final requiresAuth = options.extra['requiresAuth'] != false;
+      if (kDebugMode) {
+        final access = await tokenStorage.getAccessToken();
+        final refresh = await tokenStorage.getRefreshToken();
+        debugPrint('🔑 [${options.path}] Access: $access');
+        debugPrint('🔄 [${options.path}] Refresh: $refresh');
+      }
 
       if (requiresAuth) {
         final inFlight = _refreshFuture;
