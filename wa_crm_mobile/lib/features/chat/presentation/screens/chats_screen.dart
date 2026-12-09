@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
@@ -212,7 +213,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           Expanded(child: _buildBody(context, chatState)),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: PermissionGate(
+        permission: 'inbox.reply',
+        child: FloatingActionButton(
         heroTag: 'new_chat',
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
@@ -225,6 +228,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           );
         },
         child: const Icon(Icons.add_comment_rounded, color: Colors.white),
+      ),
       ),
     );
   }

@@ -479,6 +479,19 @@ class ChatController extends _$ChatController {
   // CLEAR ERROR
   // -----------------------------------------
 
+  void updateConversationLastMessageStatus(
+    String conversationId,
+    String? status,
+  ) {
+    if (status == null || status.isEmpty) return;
+    final idx =
+        state.conversations.indexWhere((c) => c.id == conversationId);
+    if (idx == -1) return;
+    final updated = List<ChatConversationDataItem>.from(state.conversations);
+    updated[idx] = updated[idx].copyWith(lastMessageStatus: status);
+    state = state.copyWith(conversations: updated);
+  }
+
   void clearError() {
     state = state.copyWith(errorMessage: null);
   }

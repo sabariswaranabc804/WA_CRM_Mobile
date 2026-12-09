@@ -112,6 +112,9 @@ abstract class ChatConversationDataItem
     @JsonKey(name: 'last_message_direction')
     String? lastMessageDirection,
 
+    @JsonKey(name: 'last_message_status')
+    String? lastMessageStatus,
+
     @JsonKey(name: 'message_count', fromJson: asInt)
     @Default(0) int messageCount,
 

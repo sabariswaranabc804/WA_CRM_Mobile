@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/segments/domain/models/contact_list.dart';
@@ -107,8 +108,10 @@ class SegmentsScreen extends ConsumerWidget {
                       );
                     },
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.danger),
+                  PermissionGate(
+                    permission: 'contact.delete',
+                    child: IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.danger),
                     tooltip: 'Delete',
                     onPressed: () async {
                       final confirm = await showDialog<bool>(
@@ -127,9 +130,23 @@ class SegmentsScreen extends ConsumerWidget {
                         ),
                       );
                       if (confirm == true) {
-                        ref.read(segmentsControllerProvider.notifier).deleteSegment(segment.id);
+                        final ok = await ref
+                            .read(segmentsControllerProvider.notifier)
+                            .deleteSegment(segment.id);
+                        if (context.mounted) {
+                          if (ok) {
+                            showAppSnack(context, 'Segment deleted');
+                          } else {
+                            final err = ref
+                                    .read(segmentsControllerProvider)
+                                    .errorMessage ??
+                                'Failed to delete segment';
+                            showAppSnack(context, err, isError: true);
+                          }
+                        }
                       }
                     },
+                  ),
                   ),
                 ],
               ),

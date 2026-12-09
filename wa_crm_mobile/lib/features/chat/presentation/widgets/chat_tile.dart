@@ -123,11 +123,7 @@ class ChatTile extends StatelessWidget {
                   Row(
                     children: [
                       if (isOutbound && !hasUnread) ...[
-                        Icon(
-                          Icons.done_all_rounded,
-                          size: 15,
-                          color: AppColors.tick,
-                        ),
+                        _buildOutboundTick(context),
                         const SizedBox(width: 4),
                       ],
                       if (mediaIcon != null) ...[
@@ -215,5 +211,36 @@ class ChatTile extends StatelessWidget {
       default:
         return null;
     }
+  }
+
+  Widget _buildOutboundTick(BuildContext context) {
+    final status = (conversation.lastMessageStatus ?? '').toLowerCase();
+    final muted = AppColors.subtitle(context);
+    if (status == 'failed') {
+      return const Icon(
+        Icons.error_outline_rounded,
+        size: 15,
+        color: AppColors.danger,
+      );
+    }
+    if (status == 'read') {
+      return const Icon(
+        Icons.done_all_rounded,
+        size: 15,
+        color: AppColors.tick,
+      );
+    }
+    if (status == 'delivered') {
+      return Icon(
+        Icons.done_all_rounded,
+        size: 15,
+        color: muted,
+      );
+    }
+    return Icon(
+      Icons.done_rounded,
+      size: 15,
+      color: muted,
+    );
   }
 }

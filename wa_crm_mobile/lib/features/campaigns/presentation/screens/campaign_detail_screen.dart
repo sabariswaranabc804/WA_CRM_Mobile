@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
@@ -174,81 +175,93 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
             onPressed: _isActing ? null : _loadAll,
           ),
           if (c.canLaunch)
-            IconButton(
-              tooltip: 'Launch campaign',
-              icon: Icon(Icons.play_arrow_rounded, color: AppColors.success700),
-              onPressed: _isActing
-                  ? null
-                  : () async {
-                      final ok = await showConfirmDialog(
-                        context,
-                        title: 'Launch Campaign?',
-                        message: 'Queue "${c.name}" for immediate sending?',
-                        confirmLabel: 'Launch Now',
-                      );
-                      if (ok) {
-                        _runAction(
-                          (repo) => repo.launchCampaign(c.id),
-                          'Campaign queued for delivery',
+            PermissionGate(
+              permission: 'campaign.launch',
+              child: IconButton(
+                tooltip: 'Launch campaign',
+                icon: Icon(Icons.play_arrow_rounded, color: AppColors.success700),
+                onPressed: _isActing
+                    ? null
+                    : () async {
+                        final ok = await showConfirmDialog(
+                          context,
+                          title: 'Launch Campaign?',
+                          message: 'Queue "${c.name}" for immediate sending?',
+                          confirmLabel: 'Launch Now',
                         );
-                      }
-                    },
+                        if (ok) {
+                          _runAction(
+                            (repo) => repo.launchCampaign(c.id),
+                            'Campaign queued for delivery',
+                          );
+                        }
+                      },
+              ),
             ),
           if (c.isSending)
-            IconButton(
-              tooltip: 'Pause campaign',
-              icon: Icon(Icons.pause_rounded, color: AppColors.warning700),
-              onPressed: _isActing
-                  ? null
-                  : () => _runAction(
-                        (repo) => repo.pauseCampaign(c.id),
-                        'Campaign paused',
-                      ),
+            PermissionGate(
+              permission: 'campaign.edit',
+              child: IconButton(
+                tooltip: 'Pause campaign',
+                icon: Icon(Icons.pause_rounded, color: AppColors.warning700),
+                onPressed: _isActing
+                    ? null
+                    : () => _runAction(
+                          (repo) => repo.pauseCampaign(c.id),
+                          'Campaign paused',
+                        ),
+              ),
             ),
           if (c.canCancel)
-            IconButton(
-              tooltip: 'Cancel campaign',
-              icon: Icon(Icons.cancel_outlined, color: AppColors.danger700),
-              onPressed: _isActing
-                  ? null
-                  : () async {
-                      final ok = await showConfirmDialog(
-                        context,
-                        title: 'Cancel Campaign?',
-                        message: 'Stop pending deliveries for "${c.name}"?',
-                        confirmLabel: 'Cancel Campaign',
-                        destructive: true,
-                      );
-                      if (ok) {
-                        _runAction(
-                          (repo) => repo.cancelCampaign(c.id),
-                          'Campaign cancelled',
+            PermissionGate(
+              permission: 'campaign.edit',
+              child: IconButton(
+                tooltip: 'Cancel campaign',
+                icon: Icon(Icons.cancel_outlined, color: AppColors.danger700),
+                onPressed: _isActing
+                    ? null
+                    : () async {
+                        final ok = await showConfirmDialog(
+                          context,
+                          title: 'Cancel Campaign?',
+                          message: 'Stop pending deliveries for "${c.name}"?',
+                          confirmLabel: 'Cancel Campaign',
+                          destructive: true,
                         );
-                      }
-                    },
+                        if (ok) {
+                          _runAction(
+                            (repo) => repo.cancelCampaign(c.id),
+                            'Campaign cancelled',
+                          );
+                        }
+                      },
+              ),
             ),
           if (c.canDelete)
-            IconButton(
-              tooltip: 'Delete draft',
-              icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger700),
-              onPressed: _isActing
-                  ? null
-                  : () async {
-                      final ok = await showConfirmDialog(
-                        context,
-                        title: 'Delete Draft Campaign?',
-                        message: 'Delete "${c.name}" permanently?',
-                        confirmLabel: 'Delete',
-                        destructive: true,
-                      );
-                      if (ok) {
-                        _runAction(
-                          (repo) => repo.deleteCampaign(c.id),
-                          'Campaign deleted',
-                          popAfter: true,
+            PermissionGate(
+              permission: 'campaign.delete',
+              child: IconButton(
+                tooltip: 'Delete draft',
+                icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger700),
+                onPressed: _isActing
+                    ? null
+                    : () async {
+                        final ok = await showConfirmDialog(
+                          context,
+                          title: 'Delete Draft Campaign?',
+                          message: 'Delete "${c.name}" permanently?',
+                          confirmLabel: 'Delete',
+                          destructive: true,
                         );
-                      }
-                    },
+                        if (ok) {
+                          _runAction(
+                            (repo) => repo.deleteCampaign(c.id),
+                            'Campaign deleted',
+                            popAfter: true,
+                          );
+                        }
+                      },
+              ),
             ),
         ],
       ),

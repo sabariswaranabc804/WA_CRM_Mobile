@@ -119,6 +119,13 @@ class ChatThreadController extends _$ChatThreadController {
     // persists the read state and decrements the Chats badge cleanly.
     if (refresh) {
       unawaited(chatNotifier.commitConversationRead(conversationId));
+      final lastMsg = state.entries.isNotEmpty ? state.entries.last : null;
+      if (lastMsg != null && lastMsg.isOutbound) {
+        chatNotifier.updateConversationLastMessageStatus(
+          conversationId,
+          lastMsg.status,
+        );
+      }
     }
 
     try {

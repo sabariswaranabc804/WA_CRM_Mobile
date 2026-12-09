@@ -64,6 +64,7 @@ _ChatConversationDataItem _$ChatConversationDataItemFromJson(
   lastMessageBody: json['last_message_body'] as String?,
   lastMessageContentType: json['last_message_content_type'] as String?,
   lastMessageDirection: json['last_message_direction'] as String?,
+  lastMessageStatus: json['last_message_status'] as String?,
   messageCount: json['message_count'] == null
       ? 0
       : asInt(json['message_count']),
@@ -113,6 +114,7 @@ Map<String, dynamic> _$ChatConversationDataItemToJson(
   'last_message_body': instance.lastMessageBody,
   'last_message_content_type': instance.lastMessageContentType,
   'last_message_direction': instance.lastMessageDirection,
+  'last_message_status': instance.lastMessageStatus,
   'message_count': instance.messageCount,
   'response_mode': instance.responseMode,
   'handoff_reason': instance.handoffReason,
