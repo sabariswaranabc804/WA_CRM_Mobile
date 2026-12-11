@@ -19,10 +19,7 @@ bool can(WidgetRef ref, String permission) {
     return true;
   }
 
-  if (user.permissions.contains(permission)) return true;
-  if (user.rolePermissions.contains(permission)) return true;
-
-  return false;
+  return user.permissions.contains(permission);
 }
 
 /// Checks if the user has ANY of the specified [permissions].
@@ -41,10 +38,7 @@ bool canWithRef(Ref ref, String permission) {
     return true;
   }
 
-  if (user.permissions.contains(permission)) return true;
-  if (user.rolePermissions.contains(permission)) return true;
-
-  return false;
+  return user.permissions.contains(permission);
 }
 
 /// Reusable permission gating widget that conditionally renders [child].

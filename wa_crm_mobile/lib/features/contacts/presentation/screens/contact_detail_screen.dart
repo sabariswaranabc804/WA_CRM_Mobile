@@ -52,9 +52,15 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
         .read(contactsControllerProvider.notifier)
         .deleteContact(widget.contactId);
 
-    if (success && mounted) {
-      showAppSnack(context, 'Contact deleted');
-      Navigator.of(context).pop();
+    if (mounted) {
+      if (success) {
+        showAppSnack(context, 'Contact deleted');
+        Navigator.of(context).pop();
+      } else {
+        final err = ref.read(contactsControllerProvider).errorMessage ??
+            'Failed to delete contact';
+        showAppSnack(context, err, isError: true);
+      }
     }
   }
 
