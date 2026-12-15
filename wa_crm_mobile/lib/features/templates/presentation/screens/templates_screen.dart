@@ -475,10 +475,17 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
           return TemplateCard(
             template: t,
             onTap: () => _openDetail(t),
-            onEdit: t.canEdit ? () => _openEditor(template: t) : null,
-            onDuplicate: () => _handleDuplicate(t),
-            onDelete: () => _handleDelete(t),
-            onSubmit: t.canSubmit ? () => _handleSubmit(t) : null,
+            onEdit: (t.canEdit && can(ref, 'template.edit'))
+                ? () => _openEditor(template: t)
+                : null,
+            onDuplicate: can(ref, 'template.create')
+                ? () => _handleDuplicate(t)
+                : null,
+            onDelete:
+                can(ref, 'template.delete') ? () => _handleDelete(t) : null,
+            onSubmit: (t.canSubmit && can(ref, 'template.edit'))
+                ? () => _handleSubmit(t)
+                : null,
             onCheckStatus: t.canCheckStatus ? () => _handleCheckStatus(t) : null,
           );
         },

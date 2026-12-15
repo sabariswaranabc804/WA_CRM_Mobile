@@ -27,6 +27,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
   final TextEditingController _headerMediaController = TextEditingController();
   final TextEditingController _headerFilenameController =
       TextEditingController();
+  final TextEditingController _rawNumbersController = TextEditingController();
 
   int _step = 0;
 
@@ -57,6 +58,27 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
   ChannelAccount? get _selectedAccount => _wizardState.selectedAccount;
   bool get _isSubmitting => _wizardState.isSubmitting;
 
+  final List<String> _rawNumbers = [];
+
+  List<String> get _parsedRawNumbers => _rawNumbers;
+
+  void _addRawNumbersFromInput([String? raw]) {
+    final text = raw ?? _rawNumbersController.text;
+    final parts = text
+        .split(RegExp(r'[,;\n]+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty);
+    if (parts.isEmpty) return;
+    setState(() {
+      for (final p in parts) {
+        if (!_rawNumbers.contains(p)) {
+          _rawNumbers.add(p);
+        }
+      }
+      _rawNumbersController.clear();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +97,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
     _headerTextController.dispose();
     _headerMediaController.dispose();
     _headerFilenameController.dispose();
+    _rawNumbersController.dispose();
     for (final c in _varControllers.values) {
       c.dispose();
     }
@@ -137,8 +160,12 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
           showAppSnack(context, 'Select a WhatsApp sender account', isError: true);
           return false;
         }
-        if (_selectedSegment == null) {
-          showAppSnack(context, 'Select a target audience segment', isError: true);
+        if (_selectedSegment == null && _parsedRawNumbers.isEmpty) {
+          showAppSnack(
+            context,
+            'Select a target segment or enter raw phone numbers',
+            isError: true,
+          );
           return false;
         }
         return true;
@@ -228,7 +255,12 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
     final template = _selectedTemplate;
     final account = _selectedAccount;
     final segment = _selectedSegment;
-    if (template == null || account == null || segment == null) return;
+    final rawNumbers = _parsedRawNumbers;
+    if (template == null ||
+        account == null ||
+        (segment == null && rawNumbers.isEmpty)) {
+      return;
+    }
 
     if (template.hasMediaHeader &&
         _headerMediaController.text.trim().isEmpty) {
@@ -261,7 +293,8 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
           channel: _channel,
           channelAccountId: account.id,
           templateId: template.id,
-          contactListId: segment.id,
+          contactListId: segment?.id,
+          recipientPhones: rawNumbers,
           templateVariables: orderedVars,
           templateParams: templateParams,
           scheduledAt: scheduledIso,
@@ -734,11 +767,102 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
         const SizedBox(height: AppSpacing.xl),
 
         // Section B: Target Segment
+        const Text(
+          'Raw Numbers (optional)',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        AppCard(
+          margin: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter phone numbers with country code separated by commas.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.subtitle(context),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _rawNumbersController,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.done,
+                      onChanged: (v) {
+                        if (v.contains(',') || v.contains('\n')) {
+                          _addRawNumbersFromInput(v);
+                        }
+                      },
+                      onSubmitted: (_) => _addRawNumbersFromInput(),
+                      decoration: InputDecoration(
+                        hintText: '919876543210',
+                        isDense: true,
+                        filled: true,
+                        fillColor: AppColors.surface(context),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              BorderSide(color: AppColors.border(context)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  FilledButton.icon(
+                    onPressed: _addRawNumbersFromInput,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Add'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_rawNumbers.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _rawNumbers
+                      .map(
+                        (numStr) => InputChip(
+                          label: Text(
+                            numStr,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          onDeleted: () =>
+                              setState(() => _rawNumbers.remove(numStr)),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '${_parsedRawNumbers.length} recipient${_parsedRawNumbers.length == 1 ? '' : 's'}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              'Target Contact Segment *',
+              'Target Contact Segment (optional)',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
             IconButton(

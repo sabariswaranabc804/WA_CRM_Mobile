@@ -609,6 +609,33 @@ class ChatThreadController extends _$ChatThreadController {
     }
   }
 
+  Future<String> assignConversation({
+    String? assignedTo,
+    String? owningTeamId,
+    String? expectedAssigneeId,
+    String? displayName,
+    bool isUnassign = false,
+  }) async {
+    final msg = await ref.read(chatRepositoryProvider).assignConversation(
+          conversationId,
+          assignedTo: assignedTo,
+          owningTeamId: owningTeamId,
+          expectedAssigneeId: expectedAssigneeId,
+          isUnassign: isUnassign,
+        );
+    final conv = state.conversation;
+    if (conv != null) {
+      state = state.copyWith(
+        conversation: conv.copyWith(
+          assignedTo: isUnassign ? null : (assignedTo ?? conv.assignedTo),
+          assignedToName: isUnassign ? null : displayName,
+          owningTeamId: isUnassign ? null : (owningTeamId ?? conv.owningTeamId),
+        ),
+      );
+    }
+    return msg;
+  }
+
   void toggleNoteMode() {
     state = state.copyWith(isNoteMode: !state.isNoteMode);
   }
@@ -635,3 +662,15 @@ class ChatThreadController extends _$ChatThreadController {
 
   String _entryKey(ChatThreadEntry entry) => '${entry.entryType}:${entry.id}';
 }
+
+final assignTargetsProvider = FutureProvider.autoDispose<
+    ({List<Map<String, dynamic>> users, List<Map<String, dynamic>> teams})>(
+  (ref) async {
+    final repo = ref.read(chatRepositoryProvider);
+    final results = await Future.wait([
+      repo.listUsers(),
+      repo.listTeams(),
+    ]);
+    return (users: results[0], teams: results[1]);
+  },
+);

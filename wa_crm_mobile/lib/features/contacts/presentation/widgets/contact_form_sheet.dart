@@ -79,10 +79,16 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
       final tags = _collectTags();
 
       if (isEditing) {
+        final rawPhone = _phoneController.text.trim();
+        final rawEmail = _emailController.text.trim();
         final params = UpdateContactParams(
           fullName: _fullNameController.text.trim(),
-          phone: _phoneController.text.trim(),
-          email: _emailController.text.trim(),
+          phone: (rawPhone.contains('•') || rawPhone.contains('*'))
+              ? null
+              : rawPhone,
+          email: (rawEmail.contains('•') || rawEmail.contains('*'))
+              ? null
+              : rawEmail,
           instagramHandle: _instagramController.text.trim(),
           tags: tags,
         );

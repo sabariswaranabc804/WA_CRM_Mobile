@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/templates/domain/models/template.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/widgets/whatsapp_template_preview.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
-enum TemplateDetailAction {
-  edit,
-  submit,
-  checkStatus,
-  duplicate,
-  delete,
-}
+enum TemplateDetailAction { edit, submit, checkStatus, duplicate, delete }
 
 Future<TemplateDetailAction?> showTemplateDetailSheet(
   BuildContext context, {
@@ -25,7 +20,8 @@ Future<TemplateDetailAction?> showTemplateDetailSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
     ),
     builder: (ctx) {
-      final hasRejection = template.isRejected &&
+      final hasRejection =
+          template.isRejected &&
           (template.rejectionReason ?? '').trim().isNotEmpty &&
           template.rejectionReason!.trim().toUpperCase() != 'NONE';
       final params = template.parameterEntries;
@@ -184,10 +180,8 @@ Future<TemplateDetailAction?> showTemplateDetailSheet(
                 children: [
                   if (template.canSubmit)
                     FilledButton.icon(
-                      onPressed: () => Navigator.pop(
-                        sheetCtx,
-                        TemplateDetailAction.submit,
-                      ),
+                      onPressed: () =>
+                          Navigator.pop(sheetCtx, TemplateDetailAction.submit),
                       icon: const Icon(Icons.send_rounded, size: 16),
                       label: const Text('Submit for review'),
                       style: FilledButton.styleFrom(
@@ -205,34 +199,32 @@ Future<TemplateDetailAction?> showTemplateDetailSheet(
                     ),
                   if (template.canEdit)
                     OutlinedButton.icon(
-                      onPressed: () => Navigator.pop(
-                        sheetCtx,
-                        TemplateDetailAction.edit,
-                      ),
+                      onPressed: () =>
+                          Navigator.pop(sheetCtx, TemplateDetailAction.edit),
                       icon: const Icon(Icons.edit_outlined, size: 16),
                       label: const Text('Edit'),
                     ),
                   OutlinedButton.icon(
-                    onPressed: () => Navigator.pop(
-                      sheetCtx,
-                      TemplateDetailAction.duplicate,
-                    ),
+                    onPressed: () =>
+                        Navigator.pop(sheetCtx, TemplateDetailAction.duplicate),
                     icon: const Icon(Icons.copy_all_outlined, size: 16),
                     label: const Text('Duplicate'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.pop(
-                      sheetCtx,
-                      TemplateDetailAction.delete,
-                    ),
-                    icon: Icon(
-                      Icons.delete_outline_rounded,
-                      size: 16,
-                      color: AppColors.danger700,
-                    ),
-                    label: Text(
-                      'Delete',
-                      style: TextStyle(color: AppColors.danger700),
+                  PermissionGate(
+                            permission: 'template.delete',
+
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          Navigator.pop(sheetCtx, TemplateDetailAction.delete),
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 16,
+                        color: AppColors.danger700,
+                      ),
+                      label: Text(
+                        'Delete',
+                        style: TextStyle(color: AppColors.danger700),
+                      ),
                     ),
                   ),
                 ],

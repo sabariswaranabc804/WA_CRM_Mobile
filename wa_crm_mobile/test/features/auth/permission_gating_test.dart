@@ -109,6 +109,11 @@ void main() {
                       permission: 'contact.create',
                       child: Text('Create Contact Allowed'),
                     ),
+                    PermissionGate(
+                      permission: 'campaign.view',
+                      fallback: NoAccessView(moduleName: 'Campaigns'),
+                      child: Text('Campaigns Allowed'),
+                    ),
                   ],
                 ),
               ),
@@ -127,6 +132,10 @@ void main() {
 
     expect(find.text('Inbox Allowed'), findsOneWidget);
     expect(find.text('Create Contact Allowed'), findsNothing);
+    expect(
+      find.text('Contact your admin for access to Campaigns.'),
+      findsOneWidget,
+    );
 
     // Admin grants 'contact.create' -> refreshPermissions() picks it up live
     await container.read(authControllerProvider.notifier).refreshPermissions();

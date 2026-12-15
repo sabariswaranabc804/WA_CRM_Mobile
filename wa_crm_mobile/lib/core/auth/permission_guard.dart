@@ -82,3 +82,50 @@ class PermissionAnyGate extends ConsumerWidget {
     return hasAccess ? child : fallback;
   }
 }
+
+/// Centered empty/restricted view shown when a user lacks `*.view` permission.
+class NoAccessView extends StatelessWidget {
+  final String moduleName;
+
+  const NoAccessView({super.key, required this.moduleName});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 36,
+              backgroundColor:
+                  theme.colorScheme.errorContainer.withValues(alpha: 0.35),
+              child: Icon(
+                Icons.lock_person_rounded,
+                size: 36,
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Access Restricted',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Contact your admin for access to $moduleName.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -30,7 +30,12 @@ _CreateCampaignParams _$CreateCampaignParamsFromJson(
   channel: json['channel'] as String? ?? 'whatsapp',
   channelAccountId: (json['channel_account_id'] as num).toInt(),
   templateId: (json['template_id'] as num).toInt(),
-  contactListId: (json['contact_list_id'] as num).toInt(),
+  contactListId: (json['contact_list_id'] as num?)?.toInt(),
+  recipientPhones:
+      (json['recipient_phones'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
   templateVariables:
       (json['template_variables'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -48,6 +53,7 @@ Map<String, dynamic> _$CreateCampaignParamsToJson(
   'channel_account_id': instance.channelAccountId,
   'template_id': instance.templateId,
   'contact_list_id': instance.contactListId,
+  'recipient_phones': instance.recipientPhones,
   'template_variables': instance.templateVariables,
   'template_params': instance.templateParams,
   'scheduled_at': instance.scheduledAt,

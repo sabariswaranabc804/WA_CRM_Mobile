@@ -55,6 +55,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     _unreadSyncTimer = Timer.periodic(const Duration(seconds: 20), (_) {
       if (!mounted) return;
       ref.read(chatControllerProvider.notifier).silentRefresh();
+      ref.read(authControllerProvider.notifier).refreshPermissions();
     });
   }
 
@@ -69,7 +70,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final now = DateTime.now();
     if (!force &&
         _lastPermissionSync != null &&
-        now.difference(_lastPermissionSync!) < const Duration(seconds: 30)) {
+        now.difference(_lastPermissionSync!) < const Duration(seconds: 3)) {
       return;
     }
     _lastPermissionSync = now;
@@ -102,66 +103,86 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final hasUser = ref.watch(authControllerProvider).authModel != null;
 
     final tabs = <({Widget screen, NavigationDestination destination})>[
-      if (!hasUser || can(ref, 'inbox.view'))
-        (
-          screen: const ChatsScreen(),
-          destination: NavigationDestination(
-            icon: Badge(
-              isLabelVisible: chatUnread > 0,
-              label: Text(
-                chatUnread > 99 ? '99+' : '$chatUnread',
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
+      (
+        screen: hasUser
+            ? const PermissionGate(
+                permission: 'inbox.view',
+                fallback: NoAccessView(moduleName: 'Chats'),
+                child: ChatsScreen(),
+              )
+            : const ChatsScreen(),
+        destination: NavigationDestination(
+          icon: Badge(
+            isLabelVisible: chatUnread > 0,
+            label: Text(
+              chatUnread > 99 ? '99+' : '$chatUnread',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
               ),
-              backgroundColor: badgeBg,
-              child: const Icon(Icons.chat_outlined),
             ),
-            selectedIcon: Badge(
-              isLabelVisible: chatUnread > 0,
-              label: Text(
-                chatUnread > 99 ? '99+' : '$chatUnread',
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
+            backgroundColor: badgeBg,
+            child: const Icon(Icons.chat_outlined),
+          ),
+          selectedIcon: Badge(
+            isLabelVisible: chatUnread > 0,
+            label: Text(
+              chatUnread > 99 ? '99+' : '$chatUnread',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
               ),
-              backgroundColor: badgeBg,
-              child: const Icon(Icons.chat_rounded),
             ),
-            label: 'Chats',
+            backgroundColor: badgeBg,
+            child: const Icon(Icons.chat_rounded),
           ),
+          label: 'Chats',
         ),
-      if (!hasUser || can(ref, 'contact.view'))
-        (
-          screen: const ContactsScreen(),
-          destination: const NavigationDestination(
-            icon: Icon(Icons.badge_outlined),
-            selectedIcon: Icon(Icons.badge_rounded),
-            label: 'Contacts',
-          ),
+      ),
+      (
+        screen: hasUser
+            ? const PermissionGate(
+                permission: 'contact.view',
+                fallback: NoAccessView(moduleName: 'Contacts'),
+                child: ContactsScreen(),
+              )
+            : const ContactsScreen(),
+        destination: const NavigationDestination(
+          icon: Icon(Icons.badge_outlined),
+          selectedIcon: Icon(Icons.badge_rounded),
+          label: 'Contacts',
         ),
-      if (!hasUser || can(ref, 'campaign.view'))
-        (
-          screen: const CampaignsScreen(),
-          destination: const NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign_rounded),
-            label: 'Campaigns',
-          ),
+      ),
+      (
+        screen: hasUser
+            ? const PermissionGate(
+                permission: 'campaign.view',
+                fallback: NoAccessView(moduleName: 'Campaigns'),
+                child: CampaignsScreen(),
+              )
+            : const CampaignsScreen(),
+        destination: const NavigationDestination(
+          icon: Icon(Icons.campaign_outlined),
+          selectedIcon: Icon(Icons.campaign_rounded),
+          label: 'Campaigns',
         ),
-      if (!hasUser || can(ref, 'template.view'))
-        (
-          screen: const TemplatesScreen(),
-          destination: const NavigationDestination(
-            icon: Icon(Icons.description_outlined),
-            selectedIcon: Icon(Icons.description_rounded),
-            label: 'Templates',
-          ),
+      ),
+      (
+        screen: hasUser
+            ? const PermissionGate(
+                permission: 'template.view',
+                fallback: NoAccessView(moduleName: 'Templates'),
+                child: TemplatesScreen(),
+              )
+            : const TemplatesScreen(),
+        destination: const NavigationDestination(
+          icon: Icon(Icons.description_outlined),
+          selectedIcon: Icon(Icons.description_rounded),
+          label: 'Templates',
         ),
+      ),
       (
         screen: const SettingsScreen(),
         destination: NavigationDestination(

@@ -1,0 +1,142 @@
+{
+  "info": {
+    "name": "BulkChat360 Mobile API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://bulkchat360.akilamtechnologynexus.com/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "conversationId", "value": "7" },
+    { "key": "contactId", "value": "1" },
+    { "key": "segmentId", "value": "1" },
+    { "key": "campaignId", "value": "1" },
+    { "key": "templateId", "value": "1" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Auto-saves tokens)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.accessToken) pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "if (res?.data?.refreshToken) pm.collectionVariables.set('refreshToken', res.data.refreshToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"info@akilamtechnology.com\",\n  \"password\": \"YOUR_PASSWORD\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Me (Permissions & User)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.accessToken) pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "if (res?.data?.refreshToken) pm.collectionVariables.set('refreshToken', res.data.refreshToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        { "name": "List Conversations", "request": { "method": "GET", "url": "{{baseUrl}}/conversations?channel=whatsapp&page=1" } },
+        { "name": "Get Thread", "request": { "method": "GET", "url": "{{baseUrl}}/conversations/{{conversationId}}/thread?page=1&limit=50" } },
+        { "name": "Unread Count", "request": { "method": "GET", "url": "{{baseUrl}}/conversations/unread-count" } },
+        { "name": "Mark Read", "request": { "method": "POST", "url": "{{baseUrl}}/conversations/{{conversationId}}/read" } },
+        {
+          "name": "Send Text Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"body\": \"Hello from Postman\",\n  \"content_type\": \"text\"\n}" },
+            "url": "{{baseUrl}}/conversations/{{conversationId}}/messages"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contacts & Segments",
+      "item": [
+        { "name": "List Contacts", "request": { "method": "GET", "url": "{{baseUrl}}/contacts?limit=20&offset=0" } },
+        {
+          "name": "Create Contact",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"full_name\": \"Test Contact\",\n  \"phone\": \"919876543210\"\n}" },
+            "url": "{{baseUrl}}/contacts"
+          }
+        },
+        {
+          "name": "Update Contact",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"full_name\": \"Updated Contact\"\n}" },
+            "url": "{{baseUrl}}/contacts/{{contactId}}"
+          }
+        },
+        { "name": "Delete Contact", "request": { "method": "DELETE", "url": "{{baseUrl}}/contacts/{{contactId}}" } },
+        { "name": "List Segments", "request": { "method": "GET", "url": "{{baseUrl}}/contacts/lists" } },
+        { "name": "Preview Segment", "request": { "method": "GET", "url": "{{baseUrl}}/contacts/lists/{{segmentId}}/preview" } },
+        { "name": "Delete Segment", "request": { "method": "DELETE", "url": "{{baseUrl}}/contacts/lists/{{segmentId}}" } }
+      ]
+    },
+    {
+      "name": "Campaigns & Templates",
+      "item": [
+        { "name": "List Campaigns", "request": { "method": "GET", "url": "{{baseUrl}}/campaigns" } },
+        { "name": "Launch Campaign", "request": { "method": "POST", "url": "{{baseUrl}}/campaigns/{{campaignId}}/launch" } },
+        { "name": "List Templates", "request": { "method": "GET", "url": "{{baseUrl}}/templates" } },
+        { "name": "Sync Templates", "request": { "method": "POST", "url": "{{baseUrl}}/templates/sync" } },
+        { "name": "Delete Template", "request": { "method": "DELETE", "url": "{{baseUrl}}/templates/{{templateId}}" } }
+      ]
+    }
+  ]
+}

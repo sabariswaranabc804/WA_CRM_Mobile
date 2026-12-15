@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_conversation.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/widgets/assign_conversation_sheet.dart';
 import 'package:wa_crm_mobile/features/chat/domain/models/chat_message.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_thread_controller.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/state/chat_thread_state.dart';
@@ -129,13 +131,15 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final contactName = conv.contactName?.trim().isNotEmpty == true
         ? conv.contactName!
         : (conv.contactPhone?.trim().isNotEmpty == true
-            ? conv.contactPhone!
-            : 'Unknown');
-    final avatarSeed = int.tryParse(conv.contactId) ??
+              ? conv.contactPhone!
+              : 'Unknown');
+    final avatarSeed =
+        int.tryParse(conv.contactId) ??
         conv.contactName?.hashCode ??
         conv.id.hashCode;
 
-    final isSessionClosed = conv.sessionWindow?.state == 'closed' ||
+    final isSessionClosed =
+        conv.sessionWindow?.state == 'closed' ||
         (conv.sessionWindow == null && !conv.withinSessionWindow);
     final secondsRemaining = conv.sessionWindow?.secondsRemaining ?? 0;
     final accent = AppColors.accent(context);
@@ -192,13 +196,104 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.xs),
-            child: Center(child: AppBadge.status(conv.status)),
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Container(
+                  //   padding: const EdgeInsets.symmetric(
+                  //     horizontal: 8,
+                  //     vertical: 4,
+                  //   ),
+                  //   decoration: BoxDecoration(
+                  //     color:
+                  //         (conv.assignedToName?.isNotEmpty == true
+                  //                 ? AppColors.accent(context)
+                  //                 : AppColors.warning700)
+                  //             .withValues(alpha: 0.12),
+                  //     borderRadius: BorderRadius.circular(12),
+                  //   ),
+
+                  //   child: Text(
+                  //     conv.assignedToName?.isNotEmpty == true
+                  //         ? conv.assignedToName!
+                  //         : 'Pending',
+                  //     style: TextStyle(
+                  //       fontSize: 11,
+                  //       fontWeight: FontWeight.w600,
+                  //       color: conv.assignedToName?.isNotEmpty == true
+                  //           ? AppColors.accent(context)
+                  //           : AppColors.warning700,
+                  //     ),
+                  //   ),
+                  // ),
+                  conv.assignedToName?.isNotEmpty == true
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accent(context)
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            conv.assignedToName!,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.accent(context),
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                  const SizedBox(width: 6),
+                  AppBadge.status(conv.status),
+                ],
+              ),
+            ),
           ),
-          IconButton(
-            tooltip: 'Contact info & shared docs',
-            icon: const Icon(Icons.info_outline_rounded),
-            onPressed: () => _openContactInfo(conv),
+          PermissionGate(
+            permission: 'inbox.assign',
+            child: IconButton(
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              tooltip: 'Assign',
+              onPressed: () async {
+                final selection = await showModalBottomSheet<AssignSelection>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => AssignConversationSheet(
+                    currentAssigneeId: conv.assignedTo,
+                    currentTeamId: conv.owningTeamId,
+                  ),
+                );
+                if (selection == null || !context.mounted) return;
+                try {
+                  final msg = await ref
+                      .read(chatThreadControllerProvider(conv.id).notifier)
+                      .assignConversation(
+                        assignedTo: selection.assignedTo,
+                        owningTeamId: selection.owningTeamId,
+                        expectedAssigneeId: conv.assignedTo,
+                        displayName: selection.displayName,
+                        isUnassign: selection.isUnassign,
+                      );
+                  if (!context.mounted) return;
+                  showAppSnack(context, msg);
+                } catch (e) {
+                  if (!context.mounted) return;
+                  showAppSnack(context, e.toString(), isError: true);
+                }
+              },
+            ),
           ),
+          // IconButton(
+          //   tooltip: 'Contact info & shared docs',
+          //   icon: const Icon(Icons.info_outline_rounded),
+          //   onPressed: () => _openContactInfo(conv),
+          // ),
           IconButton(
             tooltip: 'Sync thread',
             icon: const Icon(Icons.sync_rounded),
@@ -357,7 +452,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           final prevEntry = entryIdx > 0 ? state.entries[entryIdx - 1] : null;
 
           final showDayDivider = _shouldShowDayDivider(prevEntry, entry);
-          final isFirstInGroup = showDayDivider ||
+          final isFirstInGroup =
+              showDayDivider ||
               prevEntry == null ||
               prevEntry.isNote != entry.isNote ||
               prevEntry.isOutbound != entry.isOutbound;
@@ -365,9 +461,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           final quotedId = entry.quotedProviderMessageId;
           final quotedEntry = quotedId != null ? byProviderId[quotedId] : null;
           final canAssign = can(ref, 'inbox.assign');
-          final currentUserName =
-              ref.read(authControllerProvider).authModel?.data.user.name;
-          final canDeleteThisNote = entry.isNote &&
+          final currentUserName = ref
+              .read(authControllerProvider)
+              .authModel
+              ?.data
+              .user
+              .name;
+          final canDeleteThisNote =
+              entry.isNote &&
               !entry.isOptimistic &&
               (canAssign ||
                   (currentUserName != null &&
@@ -395,10 +496,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     );
   }
 
-  bool _shouldShowDayDivider(
-    ChatThreadEntry? prev,
-    ChatThreadEntry current,
-  ) {
+  bool _shouldShowDayDivider(ChatThreadEntry? prev, ChatThreadEntry current) {
     final currentDt = current.createdAt != null
         ? DateTime.tryParse(current.createdAt!)?.toLocal()
         : null;
@@ -423,8 +521,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color:
-                isDark ? AppColors.gray800 : Colors.white.withValues(alpha: 0.92),
+            color: isDark
+                ? AppColors.gray800
+                : Colors.white.withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(AppRadius.pill),
             boxShadow: [
               BoxShadow(
@@ -478,10 +577,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             },
             onRecorded: (path) async {
               if (mounted) setState(() => _isRecordingAudio = false);
-              await controller.sendMedia(
-                filePath: path,
-                contentType: 'audio',
-              );
+              await controller.sendMedia(filePath: path, contentType: 'audio');
             },
           ),
         ),
@@ -496,7 +592,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: isNote ? AppColors.noteBg(context) : AppColors.surface(context),
+          color: isNote
+              ? AppColors.noteBg(context)
+              : AppColors.surface(context),
           border: Border(
             top: BorderSide(
               color: isNote
@@ -546,8 +644,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           hintText: isNote
                               ? 'Add internal team note...'
                               : (disableFreeText
-                                  ? '24h window closed — use Template'
-                                  : 'Message'),
+                                    ? '24h window closed — use Template'
+                                    : 'Message'),
                           hintStyle: TextStyle(
                             fontSize: 14.5,
                             color: AppColors.subtitle(context),
@@ -556,8 +654,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           filled: false,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                          ),
                         ),
                       ),
                     ),
@@ -611,8 +710,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     tooltip: showMic
                         ? 'Record voice note'
                         : (disableFreeText
-                            ? 'Send template'
-                            : (isNote ? 'Save Note' : 'Send')),
+                              ? 'Send template'
+                              : (isNote ? 'Save Note' : 'Send')),
                     style: IconButton.styleFrom(
                       backgroundColor: isNote ? AppColors.warning : accent,
                       foregroundColor: Colors.white,
@@ -635,16 +734,16 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                               disableFreeText
                                   ? Icons.bookmark_added_rounded
                                   : (isNote
-                                      ? Icons.check_rounded
-                                      : (showMic
-                                          ? Icons.mic_rounded
-                                          : Icons.send_rounded)),
+                                        ? Icons.check_rounded
+                                        : (showMic
+                                              ? Icons.mic_rounded
+                                              : Icons.send_rounded)),
                               key: ValueKey<String>(
                                 disableFreeText
                                     ? 'tpl'
                                     : (isNote
-                                        ? 'note'
-                                        : (showMic ? 'mic' : 'send')),
+                                          ? 'note'
+                                          : (showMic ? 'mic' : 'send')),
                               ),
                               size: 21,
                             ),

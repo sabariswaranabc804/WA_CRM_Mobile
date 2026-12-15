@@ -114,6 +114,16 @@ class SettingsNotifier extends Notifier<SettingsState> {
     } catch (_) {}
   }
 
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) {
+    return _repo.changePassword(
+      oldPassword: oldPassword,
+      newPassword: newPassword,
+    );
+  }
+
   Future<void> markAllNotificationsRead() async {
     try {
       await _repo.markAllNotificationsRead();

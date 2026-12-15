@@ -25,7 +25,10 @@ abstract class CreateCampaignParams with _$CreateCampaignParams {
     @Default('whatsapp') String channel,
     @JsonKey(name: 'channel_account_id') required int channelAccountId,
     @JsonKey(name: 'template_id') required int templateId,
-    @JsonKey(name: 'contact_list_id') required int contactListId,
+    @JsonKey(name: 'contact_list_id') int? contactListId,
+    @JsonKey(name: 'recipient_phones')
+    @Default(<String>[])
+    List<String> recipientPhones,
     @JsonKey(name: 'template_variables')
     @Default([])
     List<String> templateVariables,
@@ -44,7 +47,8 @@ abstract class CreateCampaignParams with _$CreateCampaignParams {
       'channel': channel,
       'channel_account_id': channelAccountId,
       'template_id': templateId,
-      'contact_list_id': contactListId,
+      'contact_list_id': ?contactListId,
+      if (recipientPhones.isNotEmpty) 'recipient_phones': recipientPhones,
       'template_variables': templateVariables,
       'template_params': templateParams,
       'scheduled_at': ?scheduledAt,

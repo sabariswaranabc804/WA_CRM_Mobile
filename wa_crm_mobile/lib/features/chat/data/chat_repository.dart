@@ -381,6 +381,53 @@ class ChatRepository {
     return null;
   }
 
+  Future<List<Map<String, dynamic>>> listUsers() async {
+    final response = await apiClient.getApiConnection(url: ApiEndpoints.users);
+    final map = _toMap(response);
+    final data = map['data'];
+    if (data is Map && data['users'] is List) {
+      return (data['users'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<List<Map<String, dynamic>>> listTeams() async {
+    final response = await apiClient.getApiConnection(url: ApiEndpoints.teams);
+    final map = _toMap(response);
+    final data = map['data'];
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<String> assignConversation(
+    String conversationId, {
+    String? assignedTo,
+    String? owningTeamId,
+    String? expectedAssigneeId,
+    bool isUnassign = false,
+  }) async {
+    final body = <String, dynamic>{
+      'expected_assignee_id': expectedAssigneeId,
+      if (isUnassign) 'assigned_to': null,
+      if (!isUnassign && assignedTo != null) 'assigned_to': assignedTo,
+      if (!isUnassign && owningTeamId != null) 'owning_team_id': owningTeamId,
+    };
+    final response = await apiClient.postApiConnection(
+      url: '${ApiEndpoints.conversations}/$conversationId/assign',
+      params: body,
+    );
+    final map = _toMap(response);
+    return map['message']?.toString() ?? 'Conversation assignment updated';
+  }
+
   Map<String, dynamic> _toMap(dynamic response) {
     if (response is Map<String, dynamic>) return response;
     if (response is Map) return Map<String, dynamic>.from(response);

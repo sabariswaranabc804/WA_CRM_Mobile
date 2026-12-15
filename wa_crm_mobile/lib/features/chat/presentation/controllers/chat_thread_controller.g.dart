@@ -59,7 +59,7 @@ final class ChatThreadControllerProvider
 }
 
 String _$chatThreadControllerHash() =>
-    r'4053d17db92cada798a602e9149416295fe4f1a3';
+    r'dd6305058980e08e575ec5b426b2d87a3f1d772b';
 
 final class ChatThreadControllerFamily extends $Family
     with
