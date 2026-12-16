@@ -394,12 +394,24 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         _InfoRow('Channel', c.channel.toUpperCase()),
-                        if (c.channelAccountId != null)
+                        if (_detailState.senderAccount != null)
+                          _InfoRow(
+                            'Sender Account',
+                            _detailState.senderAccount!.displayPhone.isNotEmpty
+                                ? '${_detailState.senderAccount!.displayLabel} (${_detailState.senderAccount!.displayPhone})'
+                                : _detailState.senderAccount!.displayLabel,
+                          )
+                        else if (c.channelAccountId != null)
                           _InfoRow('Sender Account', '#${c.channelAccountId}'),
-                        if (c.templateId != null)
+                        if (_detailState.template != null &&
+                            _detailState.template!.name.isNotEmpty)
+                          _InfoRow('Template', _detailState.template!.name)
+                        else if (c.templateId != null)
                           _InfoRow('Template', '#${c.templateId}'),
                         if (c.contactListId != null)
                           _InfoRow('Segment / List', '#${c.contactListId}'),
+                        if (c.createdAt != null)
+                          _InfoRow('Created', _formatTimestamp(c.createdAt!)),
                         if (c.scheduledAt != null)
                           _InfoRow('Scheduled', _formatTimestamp(c.scheduledAt!)),
                         if (c.startedAt != null)

@@ -1,8 +1,12 @@
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign.dart';
+import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign_template.dart';
+import 'package:wa_crm_mobile/features/settings/domain/models/channel_account.dart';
 
 class CampaignDetailState {
   final Campaign campaign;
   final CampaignStats? stats;
+  final ChannelAccount? senderAccount;
+  final CampaignTemplateOption? template;
   final List<CampaignRecipient> recipients;
   final String? recipientStatus;
   final String searchQuery;
@@ -16,6 +20,8 @@ class CampaignDetailState {
   const CampaignDetailState({
     required this.campaign,
     this.stats,
+    this.senderAccount,
+    this.template,
     this.recipients = const [],
     this.recipientStatus,
     this.searchQuery = '',
@@ -41,6 +47,8 @@ class CampaignDetailState {
   CampaignDetailState copyWith({
     Campaign? campaign,
     CampaignStats? stats,
+    ChannelAccount? senderAccount,
+    CampaignTemplateOption? template,
     List<CampaignRecipient>? recipients,
     String? recipientStatus,
     bool clearRecipientStatus = false,
@@ -55,6 +63,8 @@ class CampaignDetailState {
     return CampaignDetailState(
       campaign: campaign ?? this.campaign,
       stats: stats ?? this.stats,
+      senderAccount: senderAccount ?? this.senderAccount,
+      template: template ?? this.template,
       recipients: recipients ?? this.recipients,
       recipientStatus: clearRecipientStatus
           ? null

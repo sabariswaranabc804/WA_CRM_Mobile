@@ -122,6 +122,26 @@ class CampaignsRepository {
         .toList();
   }
 
+  Future<CampaignTemplateOption?> getTemplateById(int id) async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: '${ApiEndpoints.templates}/$id',
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        final inner = data['data'] is Map<String, dynamic>
+            ? data['data'] as Map<String, dynamic>
+            : (data['template'] is Map<String, dynamic>
+                ? data['template'] as Map<String, dynamic>
+                : data);
+        return CampaignTemplateOption.fromJson(inner);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<CampaignTemplateOption>> getApprovedTemplates({
     String channel = 'whatsapp',
     String status = 'approved',

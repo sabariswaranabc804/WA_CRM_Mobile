@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/features/campaigns/data/campaigns_repository.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign.dart';
+import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign_template.dart';
+import 'package:wa_crm_mobile/features/settings/domain/models/channel_account.dart';
 import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/state/campaign_detail_state.dart';
 
 export 'package:wa_crm_mobile/features/campaigns/presentation/controllers/state/campaign_detail_state.dart';
@@ -73,9 +76,49 @@ class CampaignDetailController
       final freshCampaign = results[0] as Campaign;
       final freshStats = results[1] as CampaignStats;
       final freshRecipients = results[2] as List<CampaignRecipient>;
+
+      ChannelAccount? resolvedAccount = state.senderAccount;
+      CampaignTemplateOption? resolvedTemplate = state.template;
+      final metaFutures = <Future<void>>[];
+
+      if (freshCampaign.channelAccountId != null) {
+        metaFutures.add(
+          _repo
+              .getChannelAccounts()
+              .then((accounts) {
+                for (final acc in accounts) {
+                  if (acc.id == freshCampaign.channelAccountId) {
+                    resolvedAccount = acc;
+                    break;
+                  }
+                }
+              })
+              .catchError((_) {}),
+        );
+      }
+
+      if (freshCampaign.templateId != null) {
+        metaFutures.add(
+          _repo
+              .getTemplateById(freshCampaign.templateId!)
+              .then((tpl) {
+                if (tpl != null) resolvedTemplate = tpl;
+              })
+              .catchError((_) {}),
+        );
+      }
+
+      if (metaFutures.isNotEmpty) {
+        await Future.wait(metaFutures);
+      }
+        
+
+        log('afjwfn $resolvedTemplate');
       state = state.copyWith(
         campaign: freshCampaign,
         stats: freshStats,
+        senderAccount: resolvedAccount,
+        template: resolvedTemplate,
         recipients: freshRecipients,
         recipientOffset: freshRecipients.length,
         hasMoreRecipients: freshRecipients.length >= pageSize,

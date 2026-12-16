@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/utils/phone_parser.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign_params.dart';
 import 'package:wa_crm_mobile/features/campaigns/domain/models/campaign_template.dart';
 import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/create_campaign_controller.dart';
@@ -28,6 +29,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
   final TextEditingController _headerFilenameController =
       TextEditingController();
   final TextEditingController _rawNumbersController = TextEditingController();
+  final TextEditingController _bulkPasteController = TextEditingController();
 
   int _step = 0;
 
@@ -59,8 +61,13 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
   bool get _isSubmitting => _wizardState.isSubmitting;
 
   final List<String> _rawNumbers = [];
+  bool _isBulkPasteMode = true;
 
-  List<String> get _parsedRawNumbers => _rawNumbers;
+  BulkPhoneParseResult get _bulkResult =>
+      PhoneParser.parseBulk(_bulkPasteController.text);
+
+  List<String> get _parsedRawNumbers =>
+      _isBulkPasteMode ? _bulkResult.validNumbers : _rawNumbers;
 
   void _addRawNumbersFromInput([String? raw]) {
     final text = raw ?? _rawNumbersController.text;
@@ -98,6 +105,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
     _headerMediaController.dispose();
     _headerFilenameController.dispose();
     _rawNumbersController.dispose();
+    _bulkPasteController.dispose();
     for (final c in _varControllers.values) {
       c.dispose();
     }
@@ -158,6 +166,14 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
       case 2:
         if (_selectedAccount == null) {
           showAppSnack(context, 'Select a WhatsApp sender account', isError: true);
+          return false;
+        }
+        if (_isBulkPasteMode && _bulkResult.hasErrors) {
+          showAppSnack(
+            context,
+            'Fix invalid or duplicate phone numbers before continuing',
+            isError: true,
+          );
           return false;
         }
         if (_selectedSegment == null && _parsedRawNumbers.isEmpty) {
@@ -255,6 +271,14 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
     final template = _selectedTemplate;
     final account = _selectedAccount;
     final segment = _selectedSegment;
+    if (_isBulkPasteMode && _bulkResult.hasErrors) {
+      showAppSnack(
+        context,
+        'Fix invalid or duplicate phone numbers before submitting',
+        isError: true,
+      );
+      return;
+    }
     final rawNumbers = _parsedRawNumbers;
     if (template == null ||
         account == null ||
@@ -744,22 +768,25 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
                   width: selected ? 1.8 : 1,
                 ),
               ),
-              child: ListTile(
-                onTap: () => _controller.selectAccount(acc),
-                leading: CircleAvatar(
-                  backgroundColor: accent.withValues(alpha: 0.12),
-                  child: Icon(Icons.phone_android_rounded, color: accent),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  onTap: () => _controller.selectAccount(acc),
+                  leading: CircleAvatar(
+                    backgroundColor: accent.withValues(alpha: 0.12),
+                    child: Icon(Icons.phone_android_rounded, color: accent),
+                  ),
+                  title: Text(
+                    acc.displayLabel,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    acc.displayPhone.isNotEmpty
+                        ? acc.displayPhone
+                        : acc.channel.toUpperCase(),
+                  ),
+                  trailing: AppBadge.status(acc.status),
                 ),
-                title: Text(
-                  acc.displayLabel,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  acc.displayPhone.isNotEmpty
-                      ? acc.displayPhone
-                      : acc.channel.toUpperCase(),
-                ),
-                trailing: AppBadge.status(acc.status),
               ),
             );
           }),
@@ -767,9 +794,35 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
         const SizedBox(height: AppSpacing.xl),
 
         // Section B: Target Segment
-        const Text(
-          'Raw Numbers (optional)',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Flexible(
+              child: Text(
+                'Raw Numbers (optional)',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: true, label: Text('Bulk Paste')),
+                ButtonSegment(value: false, label: Text('Chips')),
+              ],
+              selected: {_isBulkPasteMode},
+              onSelectionChanged: (s) =>
+                  setState(() => _isBulkPasteMode = s.first),
+              style: SegmentedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                selectedBackgroundColor: accent.withValues(alpha: 0.16),
+                selectedForegroundColor: accent,
+                side: BorderSide(color: AppColors.border(context)),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.xs),
         AppCard(
@@ -777,83 +830,164 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Enter phone numbers with country code separated by commas.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.subtitle(context),
+              if (!_isBulkPasteMode) ...[
+                Text(
+                  'Add numbers one by one or paste comma-separated numbers.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.subtitle(context),
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _rawNumbersController,
-                      keyboardType: TextInputType.phone,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (v) {
-                        if (v.contains(',') || v.contains('\n')) {
-                          _addRawNumbersFromInput(v);
-                        }
-                      },
-                      onSubmitted: (_) => _addRawNumbersFromInput(),
-                      decoration: InputDecoration(
-                        hintText: '919876543210',
-                        isDense: true,
-                        filled: true,
-                        fillColor: AppColors.surface(context),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide:
-                              BorderSide(color: AppColors.border(context)),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _rawNumbersController,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.done,
+                        onChanged: (v) {
+                          if (v.contains(',') || v.contains('\n')) {
+                            _addRawNumbersFromInput(v);
+                          }
+                        },
+                        onSubmitted: (_) => _addRawNumbersFromInput(),
+                        decoration: InputDecoration(
+                          hintText: '919876543210',
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppColors.surface(context),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                BorderSide(color: AppColors.border(context)),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  FilledButton.icon(
-                    onPressed: _addRawNumbersFromInput,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
+                    const SizedBox(width: AppSpacing.sm),
+                    FilledButton.icon(
+                      onPressed: _addRawNumbersFromInput,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                       ),
+                    ),
+                  ],
+                ),
+                if (_rawNumbers.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _rawNumbers
+                        .map(
+                          (numStr) => InputChip(
+                            label: Text(
+                              numStr,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            onDeleted: () =>
+                                setState(() => _rawNumbers.remove(numStr)),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '${_rawNumbers.length} recipient${_rawNumbers.length == 1 ? '' : 's'}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  'Paste from Excel (newlines/tabs) or type comma-separated Indian mobile numbers (+91..., 91..., or 10 digits).',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.subtitle(context),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextFormField(
+                  controller: _bulkPasteController,
+                  maxLines: 5,
+                  keyboardType: TextInputType.multiline,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: '+917654354659, 917634654356\n7656876537',
+                    filled: true,
+                    fillColor: AppColors.surface(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: AppColors.border(context)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(
+                        'Valid: ${_bulkResult.validNumbers.length}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (_bulkResult.invalidTokens.isNotEmpty)
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor:
+                            AppColors.danger.withValues(alpha: 0.12),
+                        label: Text(
+                          'Invalid: ${_bulkResult.invalidTokens.length}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.danger,
+                          ),
+                        ),
+                      ),
+                    if (_bulkResult.duplicateNumbers.isNotEmpty)
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor:
+                            AppColors.warning700.withValues(alpha: 0.12),
+                        label: Text(
+                          'Duplicates: ${_bulkResult.duplicateNumbers.length}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.warning700,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (_bulkResult.invalidTokens.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Invalid: ${_bulkResult.invalidTokens.take(3).join(', ')}${_bulkResult.invalidTokens.length > 3 ? '...' : ''}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.danger,
                     ),
                   ),
                 ],
-              ),
-              if (_rawNumbers.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: _rawNumbers
-                      .map(
-                        (numStr) => InputChip(
-                          label: Text(
-                            numStr,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          onDeleted: () =>
-                              setState(() => _rawNumbers.remove(numStr)),
-                        ),
-                      )
-                      .toList(),
-                ),
               ],
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '${_parsedRawNumbers.length} recipient${_parsedRawNumbers.length == 1 ? '' : 's'}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: accent,
-                ),
-              ),
             ],
           ),
         ),
@@ -898,28 +1032,31 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
                   width: selected ? 1.8 : 1,
                 ),
               ),
-              child: ListTile(
-                onTap: () => setState(() => _selectedSegment = seg),
-                leading: CircleAvatar(
-                  backgroundColor: accent.withValues(alpha: 0.12),
-                  child: Icon(
-                    seg.isDynamic
-                        ? Icons.auto_awesome_rounded
-                        : Icons.group_rounded,
-                    color: accent,
-                    size: 20,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  onTap: () => setState(() => _selectedSegment = seg),
+                  leading: CircleAvatar(
+                    backgroundColor: accent.withValues(alpha: 0.12),
+                    child: Icon(
+                      seg.isDynamic
+                          ? Icons.auto_awesome_rounded
+                          : Icons.group_rounded,
+                      color: accent,
+                      size: 20,
+                    ),
                   ),
+                  title: Text(
+                    seg.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${seg.type.toUpperCase()} • ${seg.recipientCount} recipients',
+                  ),
+                  trailing: selected
+                      ? Icon(Icons.check_circle_rounded, color: accent)
+                      : null,
                 ),
-                title: Text(
-                  seg.name,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  '${seg.type.toUpperCase()} • ${seg.recipientCount} recipients',
-                ),
-                trailing: selected
-                    ? Icon(Icons.check_circle_rounded, color: accent)
-                    : null,
               ),
             );
           }),

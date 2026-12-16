@@ -365,5 +365,53 @@ void main() {
       expect(refreshCalls, equals(0));
       expect(expiredCallbacks, equals(0));
     });
+
+    test(
+      'Transient 500 on /auth/refresh does not trigger onSessionExpired or clear tokens',
+      () async {
+        final storage = MockTokenStorage(
+          access: 'expired_access',
+          refresh: 'valid_refresh',
+        );
+        final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+        final refreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+
+        int expiredCallbacks = 0;
+        final interceptor = AuthInterceptor(
+          dio: dio,
+          refreshDio: refreshDio,
+          tokenStorage: storage,
+          refreshUrl: '/auth/refresh',
+          onSessionExpired: () async {
+            expiredCallbacks++;
+          },
+        );
+        dio.interceptors.add(interceptor);
+
+        dio.httpClientAdapter = MockHttpAdapter(
+          (_) async => ResponseBody.fromString(
+            jsonEncode({'error': 'Unauthorized'}),
+            401,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          ),
+        );
+
+        refreshDio.httpClientAdapter = MockHttpAdapter(
+          (_) async => ResponseBody.fromString(
+            jsonEncode({'error': 'Internal Server Error'}),
+            500,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          ),
+        );
+
+        await expectLater(dio.get('/protected-resource'), throwsA(isA<DioException>()));
+        expect(expiredCallbacks, equals(0));
+        expect(await storage.getRefreshToken(), equals('valid_refresh'));
+      },
+    );
   });
 }
