@@ -27,7 +27,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         ref.read(authControllerProvider.notifier).restoreSession();
 
     await minDelay;
-    final status = await statusFuture;
+    SessionRestoreStatus status;
+    try {
+      status = await statusFuture;
+    } catch (_) {
+      status = SessionRestoreStatus.unauthenticated;
+    }
 
     if (!mounted) return;
 
