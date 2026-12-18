@@ -11,7 +11,7 @@
   <key>provisioningProfiles</key>
   <dict>
     <key>com.akilamtechnologynexus.bulkchat360</key>
-    <string>MyApp AppStore Profile</string>
+    <string>BulkChat360</string>
   </dict>
 </dict>
 </plist>
