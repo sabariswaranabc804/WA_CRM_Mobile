@@ -1,4 +1,4 @@
-package com.example.wa_crm_mobile
+package com.akilamtechnologynexus.wacrm
 
 import io.flutter.embedding.android.FlutterActivity
 
