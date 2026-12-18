@@ -374,6 +374,13 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_STYLE = Manual;
+
+  
+                    PRODUCT_BUNDLE_IDENTIFIER = com.akilamtechnologynexus.bulkchat360;
+
+  
+                    DEVELOPMENT_TEAM = KC25WV22G3 ;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -555,6 +562,13 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_STYLE = Manual;
+
+  
+                    PRODUCT_BUNDLE_IDENTIFIER = com.akilamtechnologynexus.bulkchat360;
+
+  
+                    DEVELOPMENT_TEAM = KC25WV22G3 ;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -577,6 +591,13 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_STYLE = Manual;
+
+  
+                    PRODUCT_BUNDLE_IDENTIFIER = com.akilamtechnologynexus.bulkchat360;
+
+  
+                    DEVELOPMENT_TEAM = KC25WV22G3 ;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
