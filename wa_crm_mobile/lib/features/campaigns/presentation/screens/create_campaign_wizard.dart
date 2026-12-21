@@ -855,30 +855,12 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: PhoneFormField(
+                      child: AppPhoneInput(
                         controller: _chipPhoneController,
-                        countrySelectorNavigator:
-                            const CountrySelectorNavigator.modalBottomSheet(),
-                        isCountrySelectionEnabled: true,
-                        isCountryButtonPersistent: true,
-                        countryButtonStyle: const CountryButtonStyle(
-                          showFlag: true,
-                          showDialCode: true,
-                          showIsoCode: false,
-                        ),
+                        hintText: '9876543210',
+                        isDense: true,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _addRawNumbersFromInput(),
-                        decoration: InputDecoration(
-                          hintText: '9876543210',
-                          isDense: true,
-                          filled: true,
-                          fillColor: AppColors.surface(context),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: AppColors.border(context)),
-                          ),
-                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),

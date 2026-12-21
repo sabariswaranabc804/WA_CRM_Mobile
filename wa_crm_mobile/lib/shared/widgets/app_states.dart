@@ -21,6 +21,20 @@ class AppLoader extends StatelessWidget {
           ),
         ),
       );
+
+  static Widget inline({
+    double size = 18,
+    double strokeWidth = 2,
+    Color? color,
+  }) =>
+      SizedBox(
+        width: size,
+        height: size,
+        child: CircularProgressIndicator(
+          strokeWidth: strokeWidth,
+          color: color,
+        ),
+      );
 }
 
 class AppEmptyState extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/network/realtime_service.dart';
+import 'package:wa_crm_mobile/core/services/app_version_service.dart';
 import 'package:wa_crm_mobile/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:wa_crm_mobile/features/campaigns/presentation/screens/campaigns_screen.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/controllers/chat_controller.dart';
@@ -13,6 +14,7 @@ import 'package:wa_crm_mobile/features/contacts/presentation/screens/contacts_sc
 import 'package:wa_crm_mobile/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:wa_crm_mobile/features/settings/presentation/screens/settings_screen.dart';
 import 'package:wa_crm_mobile/features/templates/presentation/screens/templates_screen.dart';
+import 'package:wa_crm_mobile/shared/widgets/app_update_dialog.dart';
 
 class HomeTabNotifier extends Notifier<int> {
   @override
@@ -47,7 +49,14 @@ class _HomeShellState extends ConsumerState<HomeShell>
       if (!mounted) return;
       ref.read(realtimeServiceProvider).start();
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAppUpdate());
     _startPeriodicSync();
+  }
+
+  Future<void> _checkAppUpdate() async {
+    final updateInfo = await AppVersionService.checkForUpdate();
+    if (!mounted || updateInfo == null) return;
+    await showAppUpdateDialog(context, info: updateInfo);
   }
 
   void _startPeriodicSync() {

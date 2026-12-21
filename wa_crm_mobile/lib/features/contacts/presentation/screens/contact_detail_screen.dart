@@ -25,25 +25,13 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
   bool _openingChat = false;
 
   Future<void> _deleteContact(Contact contact) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Contact'),
-        content: Text(
+    final confirm = await showConfirmDialog(
+      context,
+      title: 'Delete Contact',
+      message:
           'Are you sure you want to delete ${contact.displayName}? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
     if (confirm != true || !mounted) return;

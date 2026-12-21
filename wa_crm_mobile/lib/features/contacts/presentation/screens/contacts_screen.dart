@@ -557,29 +557,13 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                           ),
                           tooltip: 'Delete list',
                           onPressed: () async {
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: const Text('Delete List'),
-                                content: Text(
+                            final confirm = await showConfirmDialog(
+                              context,
+                              title: 'Delete List',
+                              message:
                                   'Delete "${segment.name}"? The contacts themselves are kept.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(ctx).pop(false),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  FilledButton(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: AppColors.danger,
-                                    ),
-                                    onPressed: () =>
-                                        Navigator.of(ctx).pop(true),
-                                    child: const Text('Delete'),
-                                  ),
-                                ],
-                              ),
+                              confirmLabel: 'Delete',
+                              destructive: true,
                             );
                             if (confirm == true) {
                               controller.deleteSegment(segment.id);

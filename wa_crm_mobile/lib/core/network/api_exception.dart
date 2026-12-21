@@ -123,3 +123,8 @@ class ApiException implements Exception {
   @override
   String toString() => message;
 }
+
+/// Extracts a user-facing error message from an [ApiException] or arbitrary error.
+String apiErrorMessage(Object error) {
+  return error is ApiException ? error.message : error.toString();
+}

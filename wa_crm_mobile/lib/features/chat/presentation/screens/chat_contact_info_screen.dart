@@ -607,23 +607,12 @@ class _ChatContactInfoScreenState extends ConsumerState<ChatContactInfoScreen> {
     String noteId,
     ChatThreadController controller,
   ) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Internal Note'),
-        content: const Text('Are you sure you want to delete this internal note?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirm = await showConfirmDialog(
+      context,
+      title: 'Delete Internal Note',
+      message: 'Are you sure you want to delete this internal note?',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
     if (confirm == true && mounted) {
       final ok = await controller.deleteNote(noteId);
@@ -634,25 +623,13 @@ class _ChatContactInfoScreenState extends ConsumerState<ChatContactInfoScreen> {
   }
 
   Future<void> _confirmCloseConversation(ChatThreadController controller) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Close Conversation'),
-        content: const Text(
+    final confirm = await showConfirmDialog(
+      context,
+      title: 'Close Conversation',
+      message:
           'Mark this conversation as closed? You can still view history later.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Close Chat'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Close Chat',
+      destructive: true,
     );
     if (confirm == true && mounted) {
       final ok = await controller.closeConversation();

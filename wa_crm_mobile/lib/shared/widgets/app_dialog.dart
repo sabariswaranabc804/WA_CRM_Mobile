@@ -10,12 +10,41 @@ Future<bool> showConfirmDialog(
   String confirmLabel = 'Confirm',
   String cancelLabel = 'Cancel',
   bool destructive = false,
+  IconData? icon,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      icon: icon == null
+          ? null
+          : Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: destructive
+                    ? AppColors.danger50
+                    : AppColors.accent(dialogContext).withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: destructive
+                    ? AppColors.danger
+                    : AppColors.accent(dialogContext),
+                size: 26,
+              ),
+            ),
+      title: Text(
+        title,
+        textAlign: icon == null ? TextAlign.start : TextAlign.center,
+      ),
+      content: Text(
+        message,
+        textAlign: icon == null ? TextAlign.start : TextAlign.center,
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
@@ -23,7 +52,10 @@ Future<bool> showConfirmDialog(
         ),
         FilledButton(
           style: destructive
-              ? FilledButton.styleFrom(backgroundColor: AppColors.dangerStrong)
+              ? FilledButton.styleFrom(
+                  backgroundColor: AppColors.dangerStrong,
+                  foregroundColor: Colors.white,
+                )
               : null,
           onPressed: () => Navigator.pop(dialogContext, true),
           child: Text(confirmLabel),

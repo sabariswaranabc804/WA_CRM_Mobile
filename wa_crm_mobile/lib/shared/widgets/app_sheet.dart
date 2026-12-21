@@ -175,3 +175,22 @@ class AppDraggableSheet extends StatelessWidget {
     );
   }
 }
+
+/// Opens a consistently styled modal bottom sheet with rounded top corners
+/// and keyboard-safe scroll support.
+Future<T?> showAppBottomSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool isScrollControlled = true,
+  Color? backgroundColor,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    backgroundColor: backgroundColor ?? AppColors.surface(context),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+    ),
+    builder: builder,
+  );
+}

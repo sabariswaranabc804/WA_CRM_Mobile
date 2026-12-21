@@ -141,7 +141,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      final msg = e is ApiException ? e.message : e.toString();
+      final msg = apiErrorMessage(e);
       showAppSnack(context, 'Failed to save contact: $msg', isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -206,43 +206,15 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   },
                 ),
                 const SizedBox(height: AppSpacing.md),
-                PhoneFormField(
+                AppPhoneInput(
                   controller: _phoneController,
-                  countrySelectorNavigator:
-                      const CountrySelectorNavigator.modalBottomSheet(),
-                  isCountrySelectionEnabled: true,
-                  isCountryButtonPersistent: true,
-                  countryButtonStyle: const CountryButtonStyle(
-                    showFlag: true,
-                    showDialCode: true,
-                    showIsoCode: false,
-                  ),
+                  labelText: 'Phone Number',
+                  helperText: isPhoneHidden
+                      ? 'Hidden for your role — leave blank to keep current value'
+                      : (isPhoneMasked
+                          ? 'Masked for security — type a new number to update'
+                          : null),
                   textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Phone Number',
-                    helperText: isPhoneHidden
-                        ? 'Hidden for your role — leave blank to keep current value'
-                        : (isPhoneMasked
-                            ? 'Masked for security — type a new number to update'
-                            : null),
-                    filled: true,
-                    fillColor: AppColors.surface(context),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border(context)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border(context)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(
-                        color: AppColors.accent(context),
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
                   validator: PhoneValidator.compose([
                     if (!isEditing) PhoneValidator.required(context),
                     if (!isEditing) PhoneValidator.validMobile(context),

@@ -114,20 +114,13 @@ class SegmentsScreen extends ConsumerWidget {
                       icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.danger),
                     tooltip: 'Delete',
                     onPressed: () async {
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Delete Segment'),
-                          content: Text('Are you sure you want to delete "${segment.name}"?'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-                            FilledButton(
-                              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-                              onPressed: () => Navigator.of(ctx).pop(true),
-                              child: const Text('Delete'),
-                            ),
-                          ],
-                        ),
+                      final confirm = await showConfirmDialog(
+                        context,
+                        title: 'Delete Segment',
+                        message:
+                            'Are you sure you want to delete "${segment.name}"?',
+                        confirmLabel: 'Delete',
+                        destructive: true,
                       );
                       if (confirm == true) {
                         final ok = await ref

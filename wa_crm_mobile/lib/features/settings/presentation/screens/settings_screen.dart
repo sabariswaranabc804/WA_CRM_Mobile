@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/services/app_version_service.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_navigator.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
@@ -154,66 +155,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   bool _deletingAccount = false;
+  bool _checkingUpdate = false;
+
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      final info = await AppVersionService.checkForUpdate();
+      if (!mounted) return;
+      if (info != null) {
+        await showAppUpdateDialog(context, info: info);
+      } else {
+        showAppSnack(context, "You're on the latest version");
+      }
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
 
   Future<void> _confirmAndDeleteAccount() async {
     if (_deletingAccount || _signingOut) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-        icon: Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.danger50,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.delete_forever_rounded,
-            color: AppColors.danger,
-            size: 26,
-          ),
-        ),
-        title: const Text(
-          'Delete Account?',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        content: Text(
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete Account?',
+      message:
           'This will permanently delete your account and sign you out of this device. This action cannot be undone.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13.5,
-            color: AppColors.subtitle(ctx),
-          ),
-        ),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: const Text('Cancel'),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.danger,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: const Text('Delete'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      destructive: true,
+      icon: Icons.delete_forever_rounded,
     );
 
     if (confirmed != true || !mounted) return;
@@ -234,7 +205,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      final msg = e is ApiException ? e.message : e.toString();
+      final msg = apiErrorMessage(e);
       showAppSnack(context, 'Failed to delete account: $msg', isError: true);
     } finally {
       if (mounted) setState(() => _deletingAccount = false);
@@ -608,9 +579,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       color: AppColors.subtitle(context),
                     ),
                     title: const Text('About Bulk Chat'),
-                    subtitle: const Text('Version 1.0.0 • Workspace & Server Info'),
+                    subtitle: Text(
+                      ref.watch(packageInfoProvider).when(
+                            data: (info) =>
+                                'Version ${info.version} (${info.buildNumber}) • Workspace & Server Info',
+                            loading: () => 'Workspace & Server Info',
+                            error: (_, _) => 'Workspace & Server Info',
+                          ),
+                    ),
                     trailing: const Icon(Icons.chevron_right, size: 20),
                     onTap: () => _showAboutDialog(context, state),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(
+                      Icons.system_update_rounded,
+                      color: AppColors.accent(context),
+                    ),
+                    title: const Text('Check for Updates'),
+                    trailing: _checkingUpdate
+                        ? AppLoader.inline(size: 16)
+                        : const Icon(Icons.chevron_right, size: 20),
+                    onTap: _checkingUpdate ? null : _checkForUpdates,
                   ),
                 ],
               ),
@@ -631,14 +621,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 icon: _signingOut
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.danger,
-                        ),
-                      )
+                    ? AppLoader.inline(size: 18, color: AppColors.danger)
                     : const Icon(Icons.logout_rounded),
                 label: Text(
                   _signingOut ? 'Signing Out...' : 'Sign Out',
@@ -660,14 +643,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 icon: _deletingAccount
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.danger,
-                        ),
-                      )
+                    ? AppLoader.inline(size: 16, color: AppColors.danger)
                     : const Icon(Icons.delete_outline_rounded, size: 20),
                 label: Text(
                   _deletingAccount ? 'Deleting Account...' : 'Delete Account',
@@ -678,6 +654,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     : _confirmAndDeleteAccount,
               ),
             ),
+            const SizedBox(height: AppSpacing.md),
+            ref.watch(packageInfoProvider).when(
+                  data: (info) => Center(
+                    child: Text(
+                      'BulkChat360 • v${info.version} (${info.buildNumber})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.subtitle(context),
+                      ),
+                    ),
+                  ),
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, _) => const SizedBox.shrink(),
+                ),
           ],
         ),
       ),

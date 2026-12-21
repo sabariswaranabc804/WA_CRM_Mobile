@@ -393,31 +393,31 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
-                        _InfoRow('Channel', c.channel.toUpperCase()),
+                        AppInfoRow('Channel', c.channel.toUpperCase()),
                         if (_detailState.senderAccount != null)
-                          _InfoRow(
+                          AppInfoRow(
                             'Sender Account',
                             _detailState.senderAccount!.displayPhone.isNotEmpty
                                 ? '${_detailState.senderAccount!.displayLabel} (${_detailState.senderAccount!.displayPhone})'
                                 : _detailState.senderAccount!.displayLabel,
                           )
                         else if (c.channelAccountId != null)
-                          _InfoRow('Sender Account', '#${c.channelAccountId}'),
+                          AppInfoRow('Sender Account', '#${c.channelAccountId}'),
                         if (_detailState.template != null &&
                             _detailState.template!.name.isNotEmpty)
-                          _InfoRow('Template', _detailState.template!.name)
+                          AppInfoRow('Template', _detailState.template!.name)
                         else if (c.templateId != null)
-                          _InfoRow('Template', '#${c.templateId}'),
+                          AppInfoRow('Template', '#${c.templateId}'),
                         if (c.contactListId != null)
-                          _InfoRow('Segment / List', '#${c.contactListId}'),
+                          AppInfoRow('Segment / List', '#${c.contactListId}'),
                         if (c.createdAt != null)
-                          _InfoRow('Created', _formatTimestamp(c.createdAt!)),
+                          AppInfoRow('Created', _formatTimestamp(c.createdAt!)),
                         if (c.scheduledAt != null)
-                          _InfoRow('Scheduled', _formatTimestamp(c.scheduledAt!)),
+                          AppInfoRow('Scheduled', _formatTimestamp(c.scheduledAt!)),
                         if (c.startedAt != null)
-                          _InfoRow('Started', _formatTimestamp(c.startedAt!)),
+                          AppInfoRow('Started', _formatTimestamp(c.startedAt!)),
                         if (c.completedAt != null)
-                          _InfoRow('Completed', _formatTimestamp(c.completedAt!)),
+                          AppInfoRow('Completed', _formatTimestamp(c.completedAt!)),
                       ],
                     ),
                   ),
@@ -607,42 +607,6 @@ class _MetricTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.subtitle(context),
-            ),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
