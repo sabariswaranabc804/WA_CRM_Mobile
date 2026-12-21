@@ -213,34 +213,56 @@ class ChatTile extends StatelessWidget {
     }
   }
 
+  Color _channelReadColor(String channel) {
+    switch (channel.toLowerCase()) {
+      case 'instagram':
+        return const Color(0xFFE1306C);
+      case 'sms':
+        return AppColors.success;
+      case 'email':
+        return const Color(0xFF6366F1);
+      case 'whatsapp':
+      default:
+        return AppColors.tick;
+    }
+  }
+
   Widget _buildOutboundTick(BuildContext context) {
     final status = (conversation.lastMessageStatus ?? '').toLowerCase();
     final muted = AppColors.subtitle(context);
-    if (status == 'failed') {
-      return const Icon(
-        Icons.error_outline_rounded,
-        size: 15,
-        color: AppColors.danger,
-      );
+    switch (status) {
+      case 'queued':
+      case 'pending':
+        return Icon(
+          Icons.access_time_rounded,
+          size: 14,
+          color: muted,
+        );
+      case 'failed':
+        return const Icon(
+          Icons.error_outline_rounded,
+          size: 15,
+          color: AppColors.danger,
+        );
+      case 'read':
+        return Icon(
+          Icons.done_all_rounded,
+          size: 15,
+          color: _channelReadColor(conversation.channel),
+        );
+      case 'delivered':
+        return Icon(
+          Icons.done_all_rounded,
+          size: 15,
+          color: muted,
+        );
+      case 'sent':
+      default:
+        return Icon(
+          Icons.done_rounded,
+          size: 15,
+          color: muted,
+        );
     }
-    if (status == 'read') {
-      return const Icon(
-        Icons.done_all_rounded,
-        size: 15,
-        color: AppColors.tick,
-      );
-    }
-    if (status == 'delivered') {
-      return Icon(
-        Icons.done_all_rounded,
-        size: 15,
-        color: muted,
-      );
-    }
-    return Icon(
-      Icons.done_rounded,
-      size: 15,
-      color: muted,
-    );
   }
 }

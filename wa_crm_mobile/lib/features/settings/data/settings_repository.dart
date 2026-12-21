@@ -69,6 +69,10 @@ class SettingsRepository {
     );
   }
 
+  Future<void> deleteAccount() async {
+    await apiClient.deleteApiConnection(url: ApiEndpoints.deleteAccount);
+  }
+
   Future<List<AppNotification>> getNotifications() async {
     try {
       final response = await apiClient.getApiConnection(

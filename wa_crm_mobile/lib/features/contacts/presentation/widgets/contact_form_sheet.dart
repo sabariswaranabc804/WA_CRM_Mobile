@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phone_form_field/phone_form_field.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
@@ -21,7 +22,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _fullNameController;
-  late final TextEditingController _phoneController;
+  late final PhoneController _phoneController;
   late final TextEditingController _emailController;
   late final TextEditingController _instagramController;
   late final TextEditingController _customTagsController;
@@ -31,6 +32,23 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
 
   bool get isEditing => widget.contact != null;
 
+  PhoneNumber _parseInitialPhone(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return const PhoneNumber(isoCode: IsoCode.IN, nsn: '');
+    }
+    try {
+      final candidate = trimmed.startsWith('+') ? trimmed : '+$trimmed';
+      return PhoneNumber.parse(candidate);
+    } catch (_) {
+      try {
+        return PhoneNumber.parse(trimmed, callerCountry: IsoCode.IN);
+      } catch (_) {
+        return const PhoneNumber(isoCode: IsoCode.IN, nsn: '');
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -38,9 +56,10 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     _fullNameController = TextEditingController(
       text: c == null ? '' : (c.fullName ?? c.name ?? ''),
     );
-    _phoneController = TextEditingController(
-      text: (c == null || c.isPhoneHidden) ? '' : c.phone,
-    );
+    final initialPhone = (c == null || c.isPhoneHidden || c.isPhoneMasked)
+        ? const PhoneNumber(isoCode: IsoCode.IN, nsn: '')
+        : _parseInitialPhone(c.phone);
+    _phoneController = PhoneController(initialValue: initialPhone);
     _emailController = TextEditingController(
       text: (c == null || c.isEmailHidden) ? '' : (c.email ?? ''),
     );
@@ -79,11 +98,16 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
       final tags = _collectTags();
 
       if (isEditing) {
-        final rawPhone = _phoneController.text.trim();
+        final phoneVal = _phoneController.value;
+        final rawPhone = phoneVal.nsn.trim().isEmpty
+            ? ''
+            : phoneVal.international;
         final rawEmail = _emailController.text.trim();
         final params = UpdateContactParams(
           fullName: _fullNameController.text.trim(),
-          phone: (rawPhone.contains('•') || rawPhone.contains('*'))
+          phone: (rawPhone.isEmpty ||
+                  rawPhone.contains('•') ||
+                  rawPhone.contains('*'))
               ? null
               : rawPhone,
           email: (rawEmail.contains('•') || rawEmail.contains('*'))
@@ -96,9 +120,10 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
         if (!mounted) return;
         showAppSnack(context, 'Contact updated successfully');
       } else {
+        final phoneVal = _phoneController.value;
         final params = CreateContactParams(
           fullName: _fullNameController.text.trim(),
-          phone: _phoneController.text.trim(),
+          phone: phoneVal.international,
           email: _emailController.text.trim().isEmpty
               ? null
               : _emailController.text.trim(),
@@ -181,23 +206,58 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   },
                 ),
                 const SizedBox(height: AppSpacing.md),
-                AppInput(
+                PhoneFormField(
                   controller: _phoneController,
-                  label: 'Phone Number (with Country Code)',
-                  prefixIcon: Icons.phone_outlined,
-                  keyboardType: TextInputType.phone,
+                  countrySelectorNavigator:
+                      const CountrySelectorNavigator.modalBottomSheet(),
+                  isCountrySelectionEnabled: true,
+                  isCountryButtonPersistent: true,
+                  countryButtonStyle: const CountryButtonStyle(
+                    showFlag: true,
+                    showDialCode: true,
+                    showIsoCode: false,
+                  ),
                   textInputAction: TextInputAction.next,
-                  helperText: isPhoneHidden
-                      ? 'Hidden for your role — leave blank to keep current value'
-                      : (isPhoneMasked
-                          ? 'Masked for security — type a new number to update'
-                          : null),
-                  validator: (v) {
-                    if (!isEditing && (v == null || v.trim().isEmpty)) {
-                      return 'Phone number is required';
-                    }
-                    return null;
-                  },
+                  decoration: InputDecoration(
+                    labelText: 'Phone Number',
+                    helperText: isPhoneHidden
+                        ? 'Hidden for your role — leave blank to keep current value'
+                        : (isPhoneMasked
+                            ? 'Masked for security — type a new number to update'
+                            : null),
+                    filled: true,
+                    fillColor: AppColors.surface(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: BorderSide(color: AppColors.border(context)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: BorderSide(color: AppColors.border(context)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: BorderSide(
+                        color: AppColors.accent(context),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                  validator: PhoneValidator.compose([
+                    if (!isEditing) PhoneValidator.required(context),
+                    if (!isEditing) PhoneValidator.validMobile(context),
+                    if (isEditing)
+                      (PhoneNumber? value) {
+                        if (value == null || value.nsn.trim().isEmpty) {
+                          return null;
+                        }
+                        if (!value.isValid(type: PhoneNumberType.mobile) &&
+                            !value.isValid()) {
+                          return 'Enter a valid phone number';
+                        }
+                        return null;
+                      },
+                  ]),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppInput(

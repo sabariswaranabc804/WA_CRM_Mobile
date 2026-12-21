@@ -11,6 +11,7 @@ class ApiEndpoints {
   static const String logout = '/auth/logout';
   static const String me = '/auth/me';
   static const String changePassword = '/auth/change-password';
+  static const String deleteAccount = '/auth/account';
 
   // Realtime
   static const String realtimeStream = '/realtime/stream';

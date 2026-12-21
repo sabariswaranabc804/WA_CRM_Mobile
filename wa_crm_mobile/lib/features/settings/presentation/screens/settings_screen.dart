@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
+import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_navigator.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
@@ -150,6 +151,94 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
     );
+  }
+
+  bool _deletingAccount = false;
+
+  Future<void> _confirmAndDeleteAccount() async {
+    if (_deletingAccount || _signingOut) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        icon: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: AppColors.danger50,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.delete_forever_rounded,
+            color: AppColors.danger,
+            size: 26,
+          ),
+        ),
+        title: const Text(
+          'Delete Account?',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          'This will permanently delete your account and sign you out of this device. This action cannot be undone.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: AppColors.subtitle(ctx),
+          ),
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Cancel'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.danger,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Delete'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final authNotifier = ref.read(authControllerProvider.notifier);
+    final rootNavigator =
+        appNavigatorKey.currentState ??
+        Navigator.of(context, rootNavigator: true);
+
+    setState(() => _deletingAccount = true);
+    try {
+      await ref.read(settingsControllerProvider.notifier).deleteAccount();
+      await authNotifier.signOut();
+      if (!mounted) return;
+      rootNavigator.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is ApiException ? e.message : e.toString();
+      showAppSnack(context, 'Failed to delete account: $msg', isError: true);
+    } finally {
+      if (mounted) setState(() => _deletingAccount = false);
+    }
   }
 
   void _showAboutDialog(BuildContext context, SettingsState state) {
@@ -555,7 +644,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _signingOut ? 'Signing Out...' : 'Sign Out',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                onPressed: _signingOut ? null : _confirmAndSignOut,
+                onPressed: _signingOut || _deletingAccount
+                    ? null
+                    : _confirmAndSignOut,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 6. Delete Account
+            SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.danger,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                icon: _deletingAccount
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.danger,
+                        ),
+                      )
+                    : const Icon(Icons.delete_outline_rounded, size: 20),
+                label: Text(
+                  _deletingAccount ? 'Deleting Account...' : 'Delete Account',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                onPressed: _deletingAccount || _signingOut
+                    ? null
+                    : _confirmAndDeleteAccount,
               ),
             ),
           ],

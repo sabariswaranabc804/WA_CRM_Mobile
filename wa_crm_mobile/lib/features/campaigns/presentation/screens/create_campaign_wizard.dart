@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phone_form_field/phone_form_field.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
@@ -28,7 +29,9 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
   final TextEditingController _headerMediaController = TextEditingController();
   final TextEditingController _headerFilenameController =
       TextEditingController();
-  final TextEditingController _rawNumbersController = TextEditingController();
+  final PhoneController _chipPhoneController = PhoneController(
+    initialValue: const PhoneNumber(isoCode: IsoCode.IN, nsn: ''),
+  );
   final TextEditingController _bulkPasteController = TextEditingController();
 
   int _step = 0;
@@ -69,20 +72,29 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
   List<String> get _parsedRawNumbers =>
       _isBulkPasteMode ? _bulkResult.validNumbers : _rawNumbers;
 
-  void _addRawNumbersFromInput([String? raw]) {
-    final text = raw ?? _rawNumbersController.text;
-    final parts = text
-        .split(RegExp(r'[,;\n]+'))
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty);
-    if (parts.isEmpty) return;
+  void _addRawNumbersFromInput() {
+    final value = _chipPhoneController.value;
+    if (value.nsn.trim().isEmpty) return;
+    final normalized = PhoneParser.normalizePhone(
+      value.international,
+      defaultCountryCode: '+${value.countryCode}',
+    );
+    if (normalized == null) {
+      showAppSnack(
+        context,
+        'Enter a valid phone number with country code',
+        isError: true,
+      );
+      return;
+    }
     setState(() {
-      for (final p in parts) {
-        if (!_rawNumbers.contains(p)) {
-          _rawNumbers.add(p);
-        }
+      if (!_rawNumbers.contains(normalized)) {
+        _rawNumbers.add(normalized);
       }
-      _rawNumbersController.clear();
+      _chipPhoneController.value = PhoneNumber(
+        isoCode: value.isoCode,
+        nsn: '',
+      );
     });
   }
 
@@ -104,7 +116,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
     _headerTextController.dispose();
     _headerMediaController.dispose();
     _headerFilenameController.dispose();
-    _rawNumbersController.dispose();
+    _chipPhoneController.dispose();
     _bulkPasteController.dispose();
     for (final c in _varControllers.values) {
       c.dispose();
@@ -832,7 +844,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
             children: [
               if (!_isBulkPasteMode) ...[
                 Text(
-                  'Add numbers one by one or paste comma-separated numbers.',
+                  'Select a country code and add numbers one by one, or switch to Bulk Paste.',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.subtitle(context),
@@ -840,20 +852,24 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: _rawNumbersController,
-                        keyboardType: TextInputType.phone,
+                      child: PhoneFormField(
+                        controller: _chipPhoneController,
+                        countrySelectorNavigator:
+                            const CountrySelectorNavigator.modalBottomSheet(),
+                        isCountrySelectionEnabled: true,
+                        isCountryButtonPersistent: true,
+                        countryButtonStyle: const CountryButtonStyle(
+                          showFlag: true,
+                          showDialCode: true,
+                          showIsoCode: false,
+                        ),
                         textInputAction: TextInputAction.done,
-                        onChanged: (v) {
-                          if (v.contains(',') || v.contains('\n')) {
-                            _addRawNumbersFromInput(v);
-                          }
-                        },
                         onSubmitted: (_) => _addRawNumbersFromInput(),
                         decoration: InputDecoration(
-                          hintText: '919876543210',
+                          hintText: '9876543210',
                           isDense: true,
                           filled: true,
                           fillColor: AppColors.surface(context),
@@ -910,7 +926,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
                 ),
               ] else ...[
                 Text(
-                  'Paste from Excel (newlines/tabs) or type comma-separated Indian mobile numbers (+91..., 91..., or 10 digits).',
+                  'Paste from Excel (newlines/tabs) or type comma-separated numbers with country code (e.g. +91..., +1..., +44..., or 10-digit local numbers).',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.subtitle(context),
@@ -923,7 +939,7 @@ class _CreateCampaignWizardState extends ConsumerState<CreateCampaignWizard> {
                   keyboardType: TextInputType.multiline,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: '+917654354659, 917634654356\n7656876537',
+                    hintText: '+917654354659, +14155552671\n+447911123456',
                     filled: true,
                     fillColor: AppColors.surface(context),
                     border: OutlineInputBorder(

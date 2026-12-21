@@ -37,6 +37,10 @@ void main() {
       );
     }
 
+    // queued -> clock icon
+    await pumpWithStatus('queued');
+    expect(find.byIcon(Icons.access_time_rounded), findsOneWidget);
+
     // sent -> single grey tick
     await pumpWithStatus('sent');
     expect(find.byIcon(Icons.done_rounded), findsOneWidget);
@@ -48,13 +52,46 @@ void main() {
         tester.widget<Icon>(find.byIcon(Icons.done_all_rounded));
     expect(deliveredIcon.color, isNot(AppColors.tick));
 
-    // read -> double blue tick
+    // read -> double blue tick (whatsapp)
     await pumpWithStatus('read');
     final readIcon = tester.widget<Icon>(find.byIcon(Icons.done_all_rounded));
     expect(readIcon.color, AppColors.tick);
 
+    // read -> channel accent color (instagram)
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatTile(
+            conversation: _makeOutboundConversation('read')
+                .copyWith(channel: 'instagram'),
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    final igReadIcon =
+        tester.widget<Icon>(find.byIcon(Icons.done_all_rounded));
+    expect(igReadIcon.color, const Color(0xFFE1306C));
+
     // failed -> error icon
     await pumpWithStatus('failed');
     expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+
+    // inbound -> no tick
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatTile(
+            conversation: _makeOutboundConversation('read')
+                .copyWith(lastMessageDirection: 'inbound'),
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.done_rounded), findsNothing);
+    expect(find.byIcon(Icons.done_all_rounded), findsNothing);
+    expect(find.byIcon(Icons.access_time_rounded), findsNothing);
+    expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
   });
 }

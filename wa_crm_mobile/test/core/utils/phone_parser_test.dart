@@ -26,4 +26,19 @@ void main() {
     expect(res.duplicateNumbers, ['+917654354659']);
     expect(res.hasErrors, isTrue);
   });
+
+  test('PhoneParser.parseBulk accepts international E.164 numbers', () {
+    final res = PhoneParser.parseBulk(
+      '+14155552671, +447911123456\n+971501234567\t6581234567',
+    );
+    expect(res.validNumbers, [
+      '+14155552671',
+      '+447911123456',
+      '+971501234567',
+      '+916581234567',
+    ]);
+    expect(res.invalidTokens, isEmpty);
+    expect(res.duplicateNumbers, isEmpty);
+    expect(res.hasErrors, isFalse);
+  });
 }
