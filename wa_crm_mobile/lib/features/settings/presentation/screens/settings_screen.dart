@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/services/app_version_service.dart';
+import 'package:wa_crm_mobile/features/crm/crm_hub_screen.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_navigator.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
@@ -556,6 +557,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Card(
               child: Column(
                 children: [
+                  ListTile(
+                    leading: Icon(
+                      Icons.hub_outlined,
+                      color: AppColors.accent(context),
+                    ),
+                    title: const Text('CRM Workspace'),
+                    subtitle: const Text('Dashboard, Leads, Deals & more'),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CrmHubScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
                   ListTile(
                     leading: const Icon(
                       Icons.lock_outline_rounded,

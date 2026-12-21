@@ -23,7 +23,8 @@ class ApiEndpoints {
   static const String startConversation = '/conversations/start';
   static String conversation(Object id) => '/conversations/$id';
   static String conversationThread(Object id) => '/conversations/$id/thread';
-  static String conversationMessages(Object id) => '/conversations/$id/messages';
+  static String conversationMessages(Object id) =>
+      '/conversations/$id/messages';
   static String conversationReply(Object id) => '/conversations/$id/reply';
   static String conversationNotes(Object id) => '/conversations/$id/notes';
   static String conversationNote(Object id, Object noteId) =>
@@ -78,4 +79,36 @@ class ApiEndpoints {
   static const String notificationsUnreadCount = '/notifications/unread-count';
   static const String notificationsReadAll = '/notifications/read-all';
   static String notificationRead(int id) => '/notifications/$id/read';
+
+  // CRM
+  static const String crmDashboard = '/crm/dashboard';
+  static const String crmLeads = '/crm/leads';
+  static const String crmLeadsStats = '/crm/leads/stats';
+  static const String crmLeadsImport = '/crm/leads/import';
+  static String crmLead(Object id) => '/crm/leads/$id';
+  static String crmLeadConvert(Object id) => '/crm/leads/$id/convert';
+  static const String crmSettings = '/crm/settings';
+  static const String crmDocumentsStats = '/crm/documents/stats';
+  static const String crmDocumentsTags = '/crm/documents/tags';
+  static const String crmReports = '/crm/reports';
+  static const String crmTasks = '/crm/activities/tasks';
+  static const String crmTasksSummary = '/crm/activities/tasks/summary';
+  static const String crmCalls = '/crm/activities/calls';
+
+  // Deals (Pipeline / Kanban) & Pipelines
+  static const String deals = '/leads';
+  static const String dealsBoard = '/leads/board';
+  static const String dealsStats = '/leads/stats';
+  static const String dealsWorkload = '/leads/workload';
+  static String deal(Object id) => '/leads/$id';
+  static String dealActivities(Object id) => '/leads/$id/activities';
+  static String dealTasks(Object id) => '/leads/$id/tasks';
+  static const String pipelines = '/pipelines';
+  static const String pipelineRules = '/pipelines/rules';
+  static const String appointments = '/appointments';
+
+  // Ads
+  static const String adsAnalytics = '/ads/analytics';
+  static const String adsCampaigns = '/ads/campaigns';
+  static const String adsConversations = '/ads/conversations';
 }
