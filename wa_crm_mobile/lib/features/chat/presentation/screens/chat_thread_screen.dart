@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
-import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
@@ -21,8 +20,13 @@ import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 class ChatThreadScreen extends ConsumerStatefulWidget {
   final ChatConversationDataItem conversation;
+  final bool openTemplatePickerOnStart;
 
-  const ChatThreadScreen({super.key, required this.conversation});
+  const ChatThreadScreen({
+    super.key,
+    required this.conversation,
+    this.openTemplatePickerOnStart = false,
+  });
 
   @override
   ConsumerState<ChatThreadScreen> createState() => _ChatThreadScreenState();
@@ -34,6 +38,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   final ImagePicker _imagePicker = ImagePicker();
 
   bool _didInitialScroll = false;
+  bool _didPromptTemplate = false;
   bool _isScrolledUp = false;
   bool _isRecordingAudio = false;
   int _unreadBelow = 0;
@@ -44,6 +49,21 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     _scrollController.addListener(_onScroll);
     Future.microtask(() {
       if (!mounted) return;
+      if (!_didPromptTemplate && widget.openTemplatePickerOnStart) {
+        _didPromptTemplate = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final current =
+              ref.read(chatThreadControllerProvider(widget.conversation.id));
+          if (!current.isLoading && current.entries.isEmpty) {
+            _openTemplatePicker(
+              ref.read(
+                chatThreadControllerProvider(widget.conversation.id).notifier,
+              ),
+            );
+          }
+        });
+      }
       ref
           .read(chatThreadControllerProvider(widget.conversation.id).notifier)
           .setInitialConversation(widget.conversation);

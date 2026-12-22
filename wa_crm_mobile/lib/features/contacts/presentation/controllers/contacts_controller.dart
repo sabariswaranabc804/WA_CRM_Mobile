@@ -168,6 +168,27 @@ class ContactsController extends _$ContactsController {
     return true;
   }
 
+  Future<ChatConversationDataItem?> findExistingWhatsappChat(Contact contact) {
+    return ref.read(chatRepositoryProvider).findExistingWhatsappConversation(
+          contactId: contact.id,
+        );
+  }
+
+  Future<ChatConversationDataItem?> startWhatsappChatWithTemplate({
+    required Contact contact,
+    required String templateId,
+    List<String>? templateBodyValues,
+    Map<String, dynamic>? templateParams,
+  }) {
+    return ref.read(chatRepositoryProvider).startWhatsappConversationWithTemplate(
+          contactId: contact.id,
+          phone: contact.phone,
+          templateId: templateId,
+          templateBodyValues: templateBodyValues,
+          templateParams: templateParams,
+        );
+  }
+
   Future<ChatConversationDataItem?> findOrStartWhatsappChat(
     Contact contact,
   ) {

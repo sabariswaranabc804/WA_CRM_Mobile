@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wa_crm_mobile/core/services/app_version_service.dart';
 import 'package:wa_crm_mobile/core/network/api_client.dart';
 import 'package:wa_crm_mobile/core/network/realtime_service.dart';
 import 'package:wa_crm_mobile/features/campaigns/presentation/controllers/campaigns_controller.dart';
@@ -394,6 +395,8 @@ void main() {
 
     testWidgets('HomeShell Chats icon shows badge when unread > 0 and hides at 0',
         (tester) async {
+      AppVersionService.autoCheckEnabled = false;
+      addTearDown(() => AppVersionService.autoCheckEnabled = true);
       final ctrl = _StaticChatController(
         ChatControllerState(
           isLoading: false,

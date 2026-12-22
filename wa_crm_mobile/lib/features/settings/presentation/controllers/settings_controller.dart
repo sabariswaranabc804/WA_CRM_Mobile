@@ -124,8 +124,14 @@ class SettingsNotifier extends Notifier<SettingsState> {
     );
   }
 
-  Future<void> deleteAccount() {
-    return _repo.deleteAccount();
+  Future<void> deleteAccount({
+    required String confirmSlug,
+    String? password,
+  }) {
+    return _repo.deleteAccount(
+      confirmSlug: confirmSlug,
+      password: password,
+    );
   }
 
   Future<void> markAllNotificationsRead() async {

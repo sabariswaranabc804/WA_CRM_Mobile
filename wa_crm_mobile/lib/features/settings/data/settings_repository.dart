@@ -69,8 +69,17 @@ class SettingsRepository {
     );
   }
 
-  Future<void> deleteAccount() async {
-    await apiClient.deleteApiConnection(url: ApiEndpoints.deleteAccount);
+  Future<void> deleteAccount({
+    required String confirmSlug,
+    String? password,
+  }) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.deleteAccount,
+      params: {
+        'confirmSlug': confirmSlug.trim(),
+        if (password != null && password.isNotEmpty) 'password': password,
+      },
+    );
   }
 
   Future<List<AppNotification>> getNotifications() async {

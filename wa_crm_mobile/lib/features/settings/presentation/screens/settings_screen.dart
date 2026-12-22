@@ -177,18 +177,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _confirmAndDeleteAccount() async {
     if (_deletingAccount || _signingOut) return;
 
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Delete Account?',
-      message:
-          'This will permanently delete your account and sign you out of this device. This action cannot be undone.',
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
-      destructive: true,
-      icon: Icons.delete_forever_rounded,
+    final s = ref.read(settingsControllerProvider);
+    final tenantName = s.tenant?.name.trim().isNotEmpty == true
+        ? s.tenant!.name.trim()
+        : 'your workspace';
+    final tenantSlug = s.tenant?.slug.trim() ?? '';
+    final isGoogle =
+        (s.user?.authProvider ?? '').toLowerCase() == 'google';
+
+    final creds = await showDialog<({String confirmSlug, String? password})>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => _DeleteBusinessAccountDialog(
+        tenantName: tenantName,
+        tenantSlug: tenantSlug,
+        isGoogleAccount: isGoogle,
+      ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (creds == null || !mounted) return;
 
     final authNotifier = ref.read(authControllerProvider.notifier);
     final rootNavigator =
@@ -197,7 +204,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     setState(() => _deletingAccount = true);
     try {
-      await ref.read(settingsControllerProvider.notifier).deleteAccount();
+      await ref.read(settingsControllerProvider.notifier).deleteAccount(
+            confirmSlug: creds.confirmSlug,
+            password: creds.password,
+          );
       await authNotifier.signOut();
       if (!mounted) return;
       rootNavigator.pushAndRemoveUntil(
@@ -557,22 +567,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Card(
               child: Column(
                 children: [
-                  ListTile(
-                    leading: Icon(
-                      Icons.hub_outlined,
-                      color: AppColors.accent(context),
-                    ),
-                    title: const Text('CRM Workspace'),
-                    subtitle: const Text('Dashboard, Leads, Deals & more'),
-                    trailing: const Icon(Icons.chevron_right, size: 20),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const CrmHubScreen(),
-                        ),
-                      );
-                    },
-                  ),
+                  // ListTile(
+                  //   leading: Icon(
+                  //     Icons.hub_outlined,
+                  //     color: AppColors.accent(context),
+                  //   ),
+                  //   title: const Text('CRM Workspace'),
+                  //   subtitle: const Text('Dashboard, Leads, Deals & more'),
+                  //   trailing: const Icon(Icons.chevron_right, size: 20),
+                  //   onTap: () {
+                  //     Navigator.of(context).push(
+                  //       MaterialPageRoute(
+                  //         builder: (_) => const CrmHubScreen(),
+                  //       ),
+                  //     );
+                  //   },
+                  // ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(
@@ -650,28 +660,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     : _confirmAndSignOut,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-
-            // 6. Delete Account
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.danger,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+            // 6. Delete Business Account (Admin / Super Admin only)
+            if ((state.user?.roles ?? const []).any((r) {
+              final role = r.toLowerCase();
+              return role == 'admin' || role == 'super_admin';
+            })) ...[
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  icon: _deletingAccount
+                      ? AppLoader.inline(size: 16, color: AppColors.danger)
+                      : const Icon(Icons.delete_outline_rounded, size: 20),
+                  label: Text(
+                    _deletingAccount
+                        ? 'Deleting Account...'
+                        : 'Delete business account',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onPressed: _deletingAccount || _signingOut
+                      ? null
+                      : _confirmAndDeleteAccount,
                 ),
-                icon: _deletingAccount
-                    ? AppLoader.inline(size: 16, color: AppColors.danger)
-                    : const Icon(Icons.delete_outline_rounded, size: 20),
-                label: Text(
-                  _deletingAccount ? 'Deleting Account...' : 'Delete Account',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                onPressed: _deletingAccount || _signingOut
-                    ? null
-                    : _confirmAndDeleteAccount,
               ),
-            ),
+            ],
             const SizedBox(height: AppSpacing.md),
             ref.watch(packageInfoProvider).when(
                   data: (info) => Center(
@@ -689,6 +705,164 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DeleteBusinessAccountDialog extends StatefulWidget {
+  final String tenantName;
+  final String tenantSlug;
+  final bool isGoogleAccount;
+
+  const _DeleteBusinessAccountDialog({
+    required this.tenantName,
+    required this.tenantSlug,
+    required this.isGoogleAccount,
+  });
+
+  @override
+  State<_DeleteBusinessAccountDialog> createState() =>
+      _DeleteBusinessAccountDialogState();
+}
+
+class _DeleteBusinessAccountDialogState
+    extends State<_DeleteBusinessAccountDialog> {
+  final TextEditingController _slugController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _slugController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  bool get _canConfirm {
+    final slugMatches = widget.tenantSlug.isEmpty
+        ? _slugController.text.trim().isNotEmpty
+        : _slugController.text.trim() == widget.tenantSlug;
+    final passwordOk = widget.isGoogleAccount ||
+        _passwordController.text.isNotEmpty;
+    return slugMatches && passwordOk;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      title: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.danger50,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.danger,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Delete business account?',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'This permanently deletes ${widget.tenantName} and every member. This action cannot be undone.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.normal,
+                    color: AppColors.subtitle(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.tenantSlug.isNotEmpty
+                ? 'Type the workspace slug "${widget.tenantSlug}" to confirm'
+                : 'Type the workspace slug to confirm',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _slugController,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: widget.tenantSlug.isNotEmpty
+                  ? widget.tenantSlug
+                  : 'workspace-slug',
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const Text(
+            'Current password',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _passwordController,
+            obscureText: true,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Leave blank only if you sign in with Google.',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: AppColors.subtitle(context),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.danger,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _canConfirm
+              ? () => Navigator.of(context).pop((
+                    confirmSlug: _slugController.text.trim(),
+                    password: _passwordController.text.isEmpty
+                        ? null
+                        : _passwordController.text,
+                  ))
+              : null,
+          child: const Text('Permanently delete'),
+        ),
+      ],
     );
   }
 }

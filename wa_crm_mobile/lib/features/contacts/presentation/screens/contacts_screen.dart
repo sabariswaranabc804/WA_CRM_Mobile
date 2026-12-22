@@ -5,6 +5,7 @@ import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:wa_crm_mobile/features/chat/presentation/widgets/chat_template_send_sheet.dart';
 import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/contacts_controller.dart';
 import 'package:wa_crm_mobile/features/contacts/presentation/controllers/state/contacts_controller_state.dart';
@@ -57,22 +58,50 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
 
   Future<void> _openMessage(Contact contact) async {
     try {
-      final conv = await ref
-          .read(contactsControllerProvider.notifier)
-          .findOrStartWhatsappChat(contact);
+      final ctrl = ref.read(contactsControllerProvider.notifier);
+      final existing = await ctrl.findExistingWhatsappChat(contact);
       if (!mounted) return;
-      if (conv != null) {
+
+      if (existing != null) {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => ChatThreadScreen(conversation: conv),
+            builder: (_) => ChatThreadScreen(
+              conversation: existing,
+              openTemplatePickerOnStart: existing.lastMessageAt == null ||
+                  existing.lastMessageAt!.isEmpty,
+            ),
+          ),
+        );
+        return;
+      }
+
+      // No existing conversation — ask user to select the initial WhatsApp template.
+      final selected = await showAppBottomSheet<SelectedTemplateSendPayload>(
+        context,
+        builder: (_) => const ChatTemplateSendSheet(),
+      );
+      if (selected == null || !mounted) return;
+
+      final created = await ctrl.startWhatsappChatWithTemplate(
+        contact: contact,
+        templateId: selected.templateId,
+        templateBodyValues: selected.bodyValues,
+        templateParams: selected.templateParams,
+      );
+      if (!mounted) return;
+
+      if (created != null) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChatThreadScreen(conversation: created),
           ),
         );
       } else {
-        showAppSnack(context, 'Chat started successfully');
+        showAppSnack(context, 'Template sent and chat started successfully');
       }
     } catch (e) {
       if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+        final msg = apiErrorMessage(e);
         showAppSnack(context, 'Unable to open chat: $msg', isError: true);
       }
     }

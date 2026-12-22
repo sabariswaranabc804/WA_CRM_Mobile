@@ -30,6 +30,7 @@ class AppVersionService {
 
   static const String androidPackageId = 'com.akilamtechnologynexus.wacrm';
   static const String iosAppStoreId = '6848962819';
+  static bool autoCheckEnabled = true;
 
   /// Default fallback store URLs when `upgrader` does not supply one.
   static String get fallbackStoreUrl {
@@ -42,7 +43,7 @@ class AppVersionService {
   /// Checks Google Play / Apple App Store for a newer published version.
   /// Returns `null` if already up to date, offline, or on Web.
   static Future<AppUpdateInfo?> checkForUpdate({String? minAppVersion}) async {
-    if (kIsWeb) return null;
+    if (kIsWeb || !autoCheckEnabled) return null;
     try {
       final upgrader = Upgrader(
         minAppVersion: minAppVersion,

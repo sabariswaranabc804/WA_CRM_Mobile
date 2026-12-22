@@ -272,9 +272,11 @@ class ChatRepository {
     StartConversationParams params,
   ) async {
     try {
+      final payload = Map<String, dynamic>.from(params.toJson())
+        ..removeWhere((_, v) => v == null);
       final response = await apiClient.postApiConnection(
         url: ApiEndpoints.startConversation,
-        params: params.toJson(),
+        params: payload,
       );
       return _toMap(response);
     } catch (e) {
@@ -283,10 +285,9 @@ class ChatRepository {
     }
   }
 
-  /// Resolves an existing WhatsApp conversation for [contactId] or creates a new one.
-  Future<ChatConversationDataItem?> findOrStartWhatsappConversation({
+  /// Finds an existing WhatsApp conversation for [contactId], or `null` if none exists.
+  Future<ChatConversationDataItem?> findExistingWhatsappConversation({
     required String contactId,
-    required String phone,
   }) async {
     final existing = await listConversations(
       params: {'channel': 'whatsapp', 'contact_id': contactId},
@@ -295,17 +296,121 @@ class ChatRepository {
     if (match.isNotEmpty) {
       return match.first;
     }
+    return null;
+  }
 
+  /// Resolves the default active WhatsApp channel account id from `GET /channel-accounts`.
+  Future<int?> getDefaultWhatsappChannelAccountId() async {
+    try {
+      final response = await apiClient.getApiConnection(
+        url: ApiEndpoints.channelAccounts,
+        queryParameters: const {'channel': 'whatsapp'},
+      );
+      List<dynamic> rawList = const [];
+      if (response is List) {
+        rawList = response;
+      } else {
+        final map = _toMap(response);
+        final inner = map['data'];
+        if (inner is List) {
+          rawList = inner;
+        } else if (inner is Map) {
+          final nested = inner['accounts'] ?? inner['items'];
+          if (nested is List) rawList = nested;
+        } else {
+          final top = map['accounts'] ?? map['items'];
+          if (top is List) rawList = top;
+        }
+      }
+
+      final accounts = rawList
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((m) {
+        final ch = (m['channel'] ?? 'whatsapp').toString().toLowerCase();
+        return ch == 'whatsapp';
+      }).toList();
+
+      if (accounts.isEmpty) return null;
+      final connected = accounts.where((m) {
+        final st = (m['status'] ?? '').toString().toLowerCase();
+        return st == 'connected' || st == 'active';
+      }).toList();
+      final chosen = connected.isNotEmpty ? connected.first : accounts.first;
+      return int.tryParse(chosen['id']?.toString() ?? '');
+    } catch (e) {
+      developer.log("Error in getDefaultWhatsappChannelAccountId: $e");
+      return null;
+    }
+  }
+
+  /// Starts a brand-new WhatsApp conversation with an initial approved template.
+  Future<ChatConversationDataItem?> startWhatsappConversationWithTemplate({
+    required String contactId,
+    required String phone,
+    required String templateId,
+    int? channelAccountId,
+    List<String>? templateBodyValues,
+    Map<String, dynamic>? templateParams,
+  }) async {
+    final resolvedChannelId =
+        channelAccountId ?? await getDefaultWhatsappChannelAccountId();
+    final parsedContactId = int.tryParse(contactId);
+    final parsedTemplateId = int.tryParse(templateId);
+
+    final payload = <String, dynamic>{
+      'contact_id': ?parsedContactId,
+      if (phone.trim().isNotEmpty) 'phone': phone.trim(),
+      'channel_account_id': ?resolvedChannelId,
+      'template_id': parsedTemplateId ?? templateId,
+      if (templateBodyValues != null && templateBodyValues.isNotEmpty)
+        'template_body_values': templateBodyValues,
+      if (templateParams != null && templateParams.isNotEmpty)
+        'template_params': templateParams,
+    };
+
+    final response = await apiClient.postApiConnection(
+      url: ApiEndpoints.startConversation,
+      params: payload,
+    );
+    final started = _toMap(response);
+    final convId = _extractConversationId(started);
+    if (convId != null && convId.isNotEmpty) {
+      return getConversation(convId);
+    }
+    return null;
+  }
+
+  String? _extractConversationId(Map<String, dynamic> started) {
+    final data = started['data'];
+    if (data is Map) {
+      final id = data['conversation_id']?.toString() ?? data['id']?.toString();
+      if (id != null && id.isNotEmpty) return id;
+    }
+    return started['conversation_id']?.toString() ?? started['id']?.toString();
+  }
+
+  /// Resolves an existing WhatsApp conversation for [contactId] or creates a new one.
+  Future<ChatConversationDataItem?> findOrStartWhatsappConversation({
+    required String contactId,
+    required String phone,
+  }) async {
+    final existing = await findExistingWhatsappConversation(
+      contactId: contactId,
+    );
+    if (existing != null) {
+      return existing;
+    }
+
+    final channelAccountId = await getDefaultWhatsappChannelAccountId();
     final started = await startConversation(
       StartConversationParams(
         contactId: int.tryParse(contactId),
         phone: phone,
+        channelAccountId: channelAccountId,
       ),
     );
-    final convId = started['conversation_id']?.toString() ??
-        started['data']?['conversation_id']?.toString() ??
-        started['data']?['id']?.toString() ??
-        started['id']?.toString();
+    final convId = _extractConversationId(started);
     if (convId != null && convId.isNotEmpty) {
       return getConversation(convId);
     }
