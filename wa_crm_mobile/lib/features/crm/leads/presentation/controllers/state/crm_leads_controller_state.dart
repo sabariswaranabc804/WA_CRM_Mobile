@@ -12,8 +12,10 @@ abstract class CrmLeadsControllerState with _$CrmLeadsControllerState {
     CrmLeadsStats? stats,
     @Default([]) List<String> availableSources,
     @Default([]) List<String> unqualifiedReasons,
+    @Default([]) List<CrmLeadOwnerOption> availableOwners,
     @Default('all') String statusFilter,
     String? sourceFilter,
+    String? ownerFilter,
     @Default('created_at') String sortBy,
     @Default('') String searchQuery,
     @Default(1) int page,
@@ -23,6 +25,20 @@ abstract class CrmLeadsControllerState with _$CrmLeadsControllerState {
     @Default(false) bool isMutating,
     String? errorMessage,
   }) = _CrmLeadsControllerState;
+
+  int get activeFilterCount {
+    var count = 0;
+    if (sourceFilter != null && sourceFilter!.isNotEmpty) count++;
+    if (ownerFilter != null && ownerFilter!.isNotEmpty) count++;
+    if (sortBy != 'created_at') count++;
+    return count;
+  }
+
+  bool get hasAnyFilter =>
+      statusFilter != 'all' ||
+      (sourceFilter != null && sourceFilter!.isNotEmpty) ||
+      (ownerFilter != null && ownerFilter!.isNotEmpty) ||
+      searchQuery.trim().isNotEmpty;
 
   factory CrmLeadsControllerState.initial() => const CrmLeadsControllerState();
 }

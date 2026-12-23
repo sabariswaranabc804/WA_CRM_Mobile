@@ -1,43 +1,42 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/crm/dashboard/data/crm_dashboard_repository.dart';
-import 'package:wa_crm_mobile/features/crm/dashboard/domain/models/crm_dashboard_model.dart';
+import 'package:wa_crm_mobile/features/crm/dashboard/presentation/controllers/state/crm_dashboard_controller_state.dart';
+import 'package:wa_crm_mobile/features/crm/deals/data/crm_deals_repository.dart';
+import 'package:wa_crm_mobile/features/crm/deals/domain/models/crm_deal_model.dart';
+import 'package:wa_crm_mobile/features/crm/leads/data/crm_leads_repository.dart';
+import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_model.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_formatters.dart';
 
-class CrmDashboardState {
-  final CrmPeriod period;
-  final CrmDashboardData? data;
-  final bool isLoading;
-  final String? errorMessage;
+export 'package:wa_crm_mobile/features/crm/dashboard/presentation/controllers/state/crm_dashboard_controller_state.dart';
 
-  const CrmDashboardState({
-    this.period = CrmPeriod.thisMonth,
-    this.data,
-    this.isLoading = true,
-    this.errorMessage,
-  });
+part 'crm_dashboard_controller.g.dart';
 
-  CrmDashboardState copyWith({
-    CrmPeriod? period,
-    CrmDashboardData? data,
-    bool? isLoading,
-    String? errorMessage,
-    bool clearError = false,
-  }) {
-    return CrmDashboardState(
-      period: period ?? this.period,
-      data: data ?? this.data,
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-    );
-  }
-}
+@riverpod
+class CrmDashboardController extends _$CrmDashboardController {
+  CrmDashboardRepository get _repo => ref.read(crmDashboardRepositoryProvider);
 
-class CrmDashboardController extends Notifier<CrmDashboardState> {
   @override
-  CrmDashboardState build() {
-    Future.microtask(() => load());
-    return const CrmDashboardState(isLoading: true);
+  CrmDashboardControllerState build() {
+    Future.microtask(() {
+      load();
+      loadLookups();
+    });
+    return CrmDashboardControllerState.initial();
+  }
+
+  Future<void> loadLookups() async {
+    try {
+      final results = await Future.wait([
+        ref.read(crmDealsRepositoryProvider).getPipelines(),
+        ref.read(crmLeadsRepositoryProvider).getOwners(),
+      ]);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        pipelines: results[0] as List<CrmPipeline>,
+        owners: results[1] as List<CrmLeadOwnerOption>,
+      );
+    } catch (_) {}
   }
 
   Future<void> setPeriod(CrmPeriod period) async {
@@ -46,13 +45,29 @@ class CrmDashboardController extends Notifier<CrmDashboardState> {
     await load();
   }
 
+  Future<void> applyFilters({
+    required CrmPeriod period,
+    required String? pipelineId,
+    required String? ownerId,
+  }) async {
+    state = state.copyWith(
+      period: period,
+      pipelineId: (pipelineId == null || pipelineId.isEmpty) ? null : pipelineId,
+      ownerId: (ownerId == null || ownerId.isEmpty) ? null : ownerId,
+    );
+    await load();
+  }
+
   Future<void> load() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final repo = ref.read(crmDashboardRepositoryProvider);
-      final data = await repo.getDashboard(period: state.period);
+      final data = await _repo.getDashboard(
+        period: state.period,
+        pipelineId: state.pipelineId,
+        ownerId: state.ownerId,
+      );
       if (!ref.mounted) return;
-      state = state.copyWith(data: data, isLoading: false, clearError: true);
+      state = state.copyWith(data: data, isLoading: false, errorMessage: null);
     } catch (e) {
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -62,8 +77,3 @@ class CrmDashboardController extends Notifier<CrmDashboardState> {
     }
   }
 }
-
-final crmDashboardControllerProvider =
-    NotifierProvider.autoDispose<CrmDashboardController, CrmDashboardState>(
-  CrmDashboardController.new,
-);

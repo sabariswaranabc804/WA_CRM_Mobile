@@ -43,6 +43,8 @@ abstract class CrmLead with _$CrmLead {
     @JsonKey(fromJson: _nullableStringFromJson) String? notes,
     @JsonKey(name: 'converted_deal_id', fromJson: _nullableStringFromJson)
     String? convertedDealId,
+    @JsonKey(name: 'converted_at', fromJson: _nullableStringFromJson)
+    String? convertedAt,
     @JsonKey(name: 'deal_title', fromJson: _nullableStringFromJson)
     String? dealTitle,
     @JsonKey(name: 'deal_status', fromJson: _nullableStringFromJson)
@@ -100,4 +102,11 @@ class CrmLeadMutationResult {
     required this.lead,
     this.duplicateCount = 0,
   });
+}
+
+class CrmLeadOwnerOption {
+  final String id;
+  final String name;
+
+  const CrmLeadOwnerOption({required this.id, required this.name});
 }

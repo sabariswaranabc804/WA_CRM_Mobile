@@ -48,6 +48,7 @@ class ApiEndpoints {
   static const String contactTags = '/contacts/tags';
   static const String contactLists = '/contacts/lists';
   static const String crmDocuments = '/crm/documents';
+  static String crmDocument(Object id) => '/crm/documents/$id';
   static String contact(Object id) => '/contacts/$id';
   static String contactList(Object id) => '/contacts/lists/$id';
   static String contactListPreview(Object id) => '/contacts/lists/$id/preview';
@@ -94,6 +95,7 @@ class ApiEndpoints {
   static const String crmTasks = '/crm/activities/tasks';
   static const String crmTasksSummary = '/crm/activities/tasks/summary';
   static const String crmCalls = '/crm/activities/calls';
+  static String crmTask(Object id) => '/crm/activities/tasks/$id';
 
   // Deals (Pipeline / Kanban) & Pipelines
   static const String deals = '/leads';
@@ -104,8 +106,13 @@ class ApiEndpoints {
   static String dealActivities(Object id) => '/leads/$id/activities';
   static String dealTasks(Object id) => '/leads/$id/tasks';
   static const String pipelines = '/pipelines';
+  static const String pipelinePresets = '/pipelines/presets';
+  static const String pipelineFromPreset = '/pipelines/from-preset';
   static const String pipelineRules = '/pipelines/rules';
+  static String pipeline(Object id) => '/pipelines/$id';
+  static String pipelineStages(Object id) => '/pipelines/$id/stages';
   static const String appointments = '/appointments';
+  static String appointment(Object id) => '/appointments/$id';
 
   // Ads
   static const String adsAnalytics = '/ads/analytics';

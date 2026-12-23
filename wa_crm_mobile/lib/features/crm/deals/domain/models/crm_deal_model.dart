@@ -35,6 +35,7 @@ class CrmPipelineStage {
 class CrmPipeline {
   final String id;
   final String name;
+  final String? industryKey;
   final bool isDefault;
   final int leadCount;
   final List<CrmPipelineStage> stages;
@@ -42,10 +43,15 @@ class CrmPipeline {
   const CrmPipeline({
     required this.id,
     required this.name,
+    this.industryKey,
     this.isDefault = false,
     this.leadCount = 0,
     this.stages = const [],
   });
+
+  bool get isFinance =>
+      (industryKey ?? '').toLowerCase() == 'finance' ||
+      name.toLowerCase().contains('finance');
 
   factory CrmPipeline.fromJson(Map<String, dynamic> json) {
     final rawStages = json['stages'];
@@ -58,6 +64,7 @@ class CrmPipeline {
     return CrmPipeline(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Pipeline',
+      industryKey: json['industry_key']?.toString(),
       isDefault: json['is_default'] == true,
       leadCount: asInt(json['lead_count']),
       stages: stages,
@@ -72,16 +79,21 @@ class CrmDeal {
   final String? contactName;
   final String? contactPhone;
   final String? contactEmail;
+  final String? pipelineId;
+  final String? pipelineName;
   final String? stageId;
   final String? stageName;
+  final String? stageType;
   final String status;
   final String? priority;
   final String? source;
   final String? ownerId;
   final String? ownerName;
   final int valuePaise;
+  final String? lostReason;
   final String? expectedCloseDate;
   final String? nextFollowUpAt;
+  final String? stageEnteredAt;
   final String? createdAt;
   final Map<String, dynamic> attributes;
 
@@ -92,16 +104,21 @@ class CrmDeal {
     this.contactName,
     this.contactPhone,
     this.contactEmail,
+    this.pipelineId,
+    this.pipelineName,
     this.stageId,
     this.stageName,
+    this.stageType,
     this.status = 'open',
     this.priority,
     this.source,
     this.ownerId,
     this.ownerName,
     this.valuePaise = 0,
+    this.lostReason,
     this.expectedCloseDate,
     this.nextFollowUpAt,
+    this.stageEnteredAt,
     this.createdAt,
     this.attributes = const {},
   });
@@ -121,19 +138,25 @@ class CrmDeal {
           json['contact_phone']?.toString() ?? json['phone']?.toString(),
       contactEmail:
           json['contact_email']?.toString() ?? json['email']?.toString(),
+      pipelineId: json['pipeline_id']?.toString(),
+      pipelineName: json['pipeline_name']?.toString(),
       stageId: json['stage_id']?.toString(),
       stageName: json['stage_name']?.toString(),
+      stageType: json['stage_type']?.toString(),
       status: json['status']?.toString() ?? 'open',
       priority: json['priority']?.toString(),
       source: json['source']?.toString(),
       ownerId: json['owner_id']?.toString(),
       ownerName: json['owner_name']?.toString(),
       valuePaise: asInt(json['value_paise'] ?? json['estimated_value_paise']),
+      lostReason: json['lost_reason']?.toString(),
       expectedCloseDate: json['expected_close_date']?.toString(),
-      nextFollowUpAt: json['next_follow_up_at']?.toString(),
+      nextFollowUpAt:
+          json['next_follow_up_at']?.toString() ??
+          json['next_action_at']?.toString(),
+      stageEnteredAt: json['stage_entered_at']?.toString(),
       createdAt: json['created_at']?.toString(),
-      attributes:
-          attrs is Map ? Map<String, dynamic>.from(attrs) : const {},
+      attributes: attrs is Map ? Map<String, dynamic>.from(attrs) : const {},
     );
   }
 }

@@ -6,13 +6,16 @@ import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/utils/debouncer.dart';
+import 'package:wa_crm_mobile/core/utils/formatters.dart';
 import 'package:wa_crm_mobile/features/crm/deals/presentation/screens/crm_deal_detail_screen.dart';
+import 'package:wa_crm_mobile/features/crm/documents/domain/models/crm_document_model.dart';
 import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_model.dart';
-import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_params.dart';
 import 'package:wa_crm_mobile/features/crm/leads/presentation/controllers/crm_leads_controller.dart';
 import 'package:wa_crm_mobile/features/crm/leads/presentation/widgets/convert_lead_sheet.dart';
+import 'package:wa_crm_mobile/features/crm/leads/presentation/widgets/crm_lead_card.dart';
+import 'package:wa_crm_mobile/features/crm/leads/presentation/widgets/crm_lead_detail_sheet.dart';
 import 'package:wa_crm_mobile/features/crm/leads/presentation/widgets/crm_lead_form_sheet.dart';
-import 'package:wa_crm_mobile/features/crm/shared/crm_formatters.dart';
+import 'package:wa_crm_mobile/features/crm/leads/presentation/widgets/crm_leads_filter_sheet.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_kpi_card.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
@@ -28,7 +31,7 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
   final Debouncer _debouncer = Debouncer(kSearchDebounce);
 
   static const _statuses = <(String key, String label)>[
-    ('all', 'All'),
+    ('all', 'All leads'),
     ('new', 'New'),
     ('contacted', 'Contacted'),
     ('qualified', 'Qualified'),
@@ -44,11 +47,72 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
     ('name', 'Name A–Z'),
   ];
 
+  static const _fallbackSources = <String>[
+    'whatsapp',
+    'website_form',
+    'facebook_ads',
+    'instagram',
+    'google_ads',
+    'referral',
+    'campaign',
+    'walk_in',
+    'phone',
+    'email',
+    'event',
+    'import',
+    'manual',
+    'other',
+    'chatbot',
+    'ctwa_ad',
+  ];
+
   @override
   void dispose() {
     _searchController.dispose();
     _debouncer.dispose();
     super.dispose();
+  }
+
+  String _formatDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    return dt == null ? raw : fullDateTime(dt);
+  }
+
+  String _sourceLabel(String? raw) {
+    if (raw == null || raw.isEmpty) return '—';
+    if (raw == 'ctwa_ad') return 'WhatsApp ad';
+    final cleaned = raw.replaceAll('_', ' ').trim();
+    return cleaned.isEmpty
+        ? '—'
+        : cleaned[0].toUpperCase() + cleaned.substring(1);
+  }
+
+  Future<void> _openFilterSheet() async {
+    final state = ref.read(crmLeadsControllerProvider);
+    final controller = ref.read(crmLeadsControllerProvider.notifier);
+    final sources = state.availableSources.isNotEmpty
+        ? state.availableSources
+        : _fallbackSources;
+
+    final picked = await showAppBottomSheet<LeadsFilterSelection>(
+      context,
+      builder: (_) => CrmLeadsFilterSheet(
+        initialSource: state.sourceFilter,
+        initialOwnerId: state.ownerFilter,
+        initialSort: state.sortBy,
+        availableSources: sources,
+        availableOwners: state.availableOwners,
+        sortOptions: _sorts,
+      ),
+    );
+    if (picked != null && mounted) {
+      await controller.applyFilters(
+        source: picked.source,
+        ownerId: picked.ownerId,
+        sort: picked.sort,
+      );
+    }
   }
 
   Future<void> _openCreateLead() async {
@@ -104,28 +168,26 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
     }
   }
 
-  Future<void> _openLeadDetail(CrmLead lead) async {
-    final fresh = await ref
-        .read(crmLeadsControllerProvider.notifier)
-        .fetchLeadDetail(lead.id);
-    if (!mounted) return;
-    final detail = fresh ?? lead;
-    final isConverted = detail.status.toLowerCase() == 'converted';
+  Future<void> _openLeadActions(CrmLead lead) async {
+    final isConverted = lead.status.toLowerCase() == 'converted';
     final canEdit = can(ref, 'crm_lead.edit');
     final canDelete = can(ref, 'crm_lead.delete') && !isConverted;
     final canConvert =
         can(ref, 'crm_lead.convert') && can(ref, 'lead.create') && !isConverted;
+    final hasPhone = lead.phone != null && lead.phone!.trim().isNotEmpty;
+    final canWhatsApp = hasPhone && !lead.phone!.contains('*');
 
     await showAppBottomSheet<void>(
       context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          AppSpacing.md,
-          AppSpacing.xl,
-          AppSpacing.xxl,
-        ),
-        child: SingleChildScrollView(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,261 +196,94 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
-                  AppAvatar(
-                    name: detail.name,
-                    id: detail.id.hashCode,
-                    radius: 22,
-                  ),
+                  AppAvatar(name: lead.name, id: lead.id.hashCode, radius: 18),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          detail.name,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (detail.reference != null)
-                          Text(
-                            detail.reference!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.subtitle(ctx),
-                            ),
-                          ),
-                      ],
+                    child: Text(
+                      lead.reference != null
+                          ? '${lead.name} (${lead.reference})'
+                          : lead.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  AppBadge.status(detail.status),
                 ],
               ),
-              if ((detail.phone?.trim().isNotEmpty ?? false) ||
-                  (detail.email?.trim().isNotEmpty ?? false)) ...[
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    if (detail.phone != null && detail.phone!.trim().isNotEmpty)
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.call_outlined, size: 17),
-                        label: const Text('Call'),
-                        onPressed: () => launchUrl(
-                          Uri.parse('tel:${detail.phone!.trim()}'),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                      ),
-                    if (detail.phone != null &&
-                        detail.phone!.trim().isNotEmpty &&
-                        !detail.phone!.contains('*'))
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.accent(ctx),
-                        ),
-                        icon: const Icon(Icons.chat_outlined, size: 17),
-                        label: const Text('WhatsApp'),
-                        onPressed: () {
-                          final digits =
-                              detail.phone!.replaceAll(RegExp(r'[^\d]'), '');
-                          launchUrl(
-                            Uri.parse('https://wa.me/$digits'),
-                            mode: LaunchMode.externalApplication,
-                          );
-                        },
-                      ),
-                    if (detail.email != null && detail.email!.trim().isNotEmpty)
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.email_outlined, size: 17),
-                        label: const Text('Email'),
-                        onPressed: () => launchUrl(
-                          Uri.parse('mailto:${detail.email!.trim()}'),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-              if (isConverted &&
-                  detail.convertedDealId != null &&
-                  detail.convertedDealId!.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
-                AppCard(
-                  margin: EdgeInsets.zero,
+              const SizedBox(height: AppSpacing.sm),
+              ListTile(
+                leading: const Icon(Icons.visibility_outlined),
+                title: const Text('View details'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _openLeadDetail(lead);
+                },
+              ),
+              if (hasPhone)
+                ListTile(
+                  leading: const Icon(Icons.call_outlined),
+                  title: const Text('Call'),
                   onTap: () {
                     Navigator.of(ctx).pop();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CrmDealDetailScreen(
-                          dealId: detail.convertedDealId!,
-                        ),
-                      ),
+                    launchUrl(
+                      Uri.parse('tel:${lead.phone!.trim()}'),
+                      mode: LaunchMode.externalApplication,
                     );
                   },
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.success,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'Open deal: ${detail.dealTitle ?? '#${detail.convertedDealId}'}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right_rounded),
-                    ],
-                  ),
                 ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              AppCard(
-                margin: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (detail.phone != null && detail.phone!.isNotEmpty)
-                      AppInfoRow('Phone', detail.phone!),
-                    if (detail.email != null && detail.email!.isNotEmpty)
-                      AppInfoRow('Email', detail.email!),
-                    if (detail.company != null && detail.company!.isNotEmpty)
-                      AppInfoRow('Company', detail.company!),
-                    if (detail.source != null && detail.source!.isNotEmpty)
-                      AppInfoRow('Source', detail.source!),
-                    if (detail.ownerName != null && detail.ownerName!.isNotEmpty)
-                      AppInfoRow('Owner', detail.ownerName!),
-                    AppInfoRow('Lead score', '${detail.score}/100'),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: (detail.score / 100).clamp(0.0, 1.0),
-                          minHeight: 6,
-                          color: AppColors.accent(ctx),
-                        ),
-                      ),
-                    ),
-                    if (detail.nextFollowUpAt != null &&
-                        detail.nextFollowUpAt!.isNotEmpty)
-                      AppInfoRow('Follow-up', detail.nextFollowUpAt!),
-                    if (detail.estimatedValuePaise != null &&
-                        detail.estimatedValuePaise! > 0)
-                      AppInfoRow(
-                        'Est. value',
-                        CrmFormatters.formatPaise(detail.estimatedValuePaise),
-                      ),
-                    if (detail.industry != null && detail.industry!.isNotEmpty)
-                      AppInfoRow('Industry', detail.industry!),
-                    if (detail.location != null && detail.location!.isNotEmpty)
-                      AppInfoRow('Location', detail.location!),
-                    if (detail.notes != null && detail.notes!.trim().isNotEmpty)
-                      AppInfoRow('Notes', detail.notes!.trim()),
-                  ],
-                ),
-              ),
-              if (!isConverted && canEdit) ...[
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<String>(
-                  initialValue: const [
-                    'new',
-                    'contacted',
-                    'qualified',
-                    'unqualified',
-                  ].contains(detail.status)
-                      ? detail.status
-                      : 'new',
-                  decoration: const InputDecoration(
-                    labelText: 'Update status',
-                    border: OutlineInputBorder(),
-                    isDense: true,
+              if (canWhatsApp)
+                ListTile(
+                  leading: Icon(
+                    Icons.chat_outlined,
+                    color: AppColors.accent(ctx),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'new', child: Text('New')),
-                    DropdownMenuItem(
-                      value: 'contacted',
-                      child: Text('Contacted'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'qualified',
-                      child: Text('Qualified'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'unqualified',
-                      child: Text('Unqualified'),
-                    ),
-                  ],
-                  onChanged: (newStatus) async {
-                    if (newStatus == null || newStatus == detail.status) return;
+                  title: const Text('Open WhatsApp'),
+                  onTap: () {
                     Navigator.of(ctx).pop();
-                    try {
-                      await ref
-                          .read(crmLeadsControllerProvider.notifier)
-                          .updateLead(
-                            detail.id,
-                            UpdateCrmLeadParams.statusOnly(newStatus),
-                          );
-                      if (!mounted) return;
-                      showAppSnack(context, 'Status updated');
-                    } catch (e) {
-                      if (!mounted) return;
-                      showAppSnack(context, apiErrorMessage(e), isError: true);
-                    }
+                    final digits =
+                        lead.phone!.replaceAll(RegExp(r'[^\d]'), '');
+                    launchUrl(
+                      Uri.parse('https://wa.me/$digits'),
+                      mode: LaunchMode.externalApplication,
+                    );
                   },
                 ),
-              ],
-              if (canConvert || canEdit || canDelete) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    if (canConvert)
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.accent(ctx),
-                          ),
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                          label: const Text('Convert'),
-                          onPressed: () {
-                            Navigator.of(ctx).pop();
-                            _openConvertLead(detail);
-                          },
-                        ),
-                      ),
-                    if (canConvert && canEdit)
-                      const SizedBox(width: AppSpacing.sm),
-                    if (canEdit)
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: Text(isConverted ? 'Edit notes' : 'Edit'),
-                          onPressed: () {
-                            Navigator.of(ctx).pop();
-                            _openEditLead(detail);
-                          },
-                        ),
-                      ),
-                    if (canDelete) ...[
-                      const SizedBox(width: AppSpacing.xs),
-                      IconButton(
-                        tooltip: 'Delete lead',
-                        icon: const Icon(
-                          Icons.delete_outline_rounded,
-                          color: AppColors.danger,
-                        ),
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          _confirmDeleteLead(detail);
-                        },
-                      ),
-                    ],
-                  ],
+              if (canConvert)
+                ListTile(
+                  leading: const Icon(Icons.swap_horiz_rounded),
+                  title: const Text('Convert to deal'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _openConvertLead(lead);
+                  },
                 ),
-              ],
+              if (canEdit)
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: Text(isConverted ? 'Edit notes' : 'Edit lead'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _openEditLead(lead);
+                  },
+                ),
+              if (canDelete)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.danger,
+                  ),
+                  title: const Text(
+                    'Delete lead',
+                    style: TextStyle(color: AppColors.danger),
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _confirmDeleteLead(lead);
+                  },
+                ),
             ],
           ),
         ),
@@ -396,64 +291,57 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
     );
   }
 
+  Future<void> _openLeadDetail(CrmLead lead) async {
+    final controller = ref.read(crmLeadsControllerProvider.notifier);
+    final results = await Future.wait([
+      controller.fetchLeadDetail(lead.id),
+      controller.fetchLeadDocuments(lead.id),
+    ]);
+    if (!mounted) return;
+    final detail = (results[0] as CrmLead?) ?? lead;
+    final docs = results[1] as List<CrmDocumentItem>;
+
+    await showAppBottomSheet<void>(
+      context,
+      builder: (_) => CrmLeadDetailSheet(
+        detail: detail,
+        documents: docs,
+        sourceLabel: _sourceLabel(detail.source),
+        onEdit: () => _openEditLead(detail),
+        onConvert: () => _openConvertLead(detail),
+        onDelete: () => _confirmDeleteLead(detail),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!can(ref, 'crm_lead.view')) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Leads')),
+        body: const NoAccessView(moduleName: 'Leads'),
+      );
+    }
+
     final state = ref.watch(crmLeadsControllerProvider);
     final controller = ref.read(crmLeadsControllerProvider.notifier);
+    final filterCount = state.activeFilterCount;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Leads'),
         actions: [
-          if (state.availableSources.isNotEmpty)
-            IconButton(
-              icon: Icon(
-                Icons.filter_list_rounded,
-                color: state.sourceFilter != null
-                    ? AppColors.accent(context)
-                    : null,
-              ),
-              tooltip: 'Filter by source',
-              onPressed: () async {
-                final picked = await showAppSelectSheet<String>(
-                  context,
-                  title: 'Filter by source',
-                  selectedValue: state.sourceFilter ?? '__all__',
-                  options: [
-                    const AppSelectOption(
-                      value: '__all__',
-                      label: 'All sources',
-                      icon: Icons.all_inclusive_rounded,
-                    ),
-                    ...state.availableSources.map(
-                      (src) => AppSelectOption(
-                        value: src,
-                        label: src.replaceAll('_', ' '),
-                      ),
-                    ),
-                  ],
-                );
-                if (picked != null) {
-                  controller.setSourceFilter(
-                    picked == '__all__' ? null : picked,
-                  );
-                }
-              },
-            ),
           IconButton(
-            icon: const Icon(Icons.sort_rounded),
-            tooltip: 'Sort leads',
-            onPressed: () async {
-              final picked = await showAppSelectSheet<String>(
-                context,
-                title: 'Sort leads',
-                selectedValue: state.sortBy,
-                options: _sorts
-                    .map((s) => AppSelectOption(value: s.$1, label: s.$2))
-                    .toList(),
-              );
-              if (picked != null) controller.setSortBy(picked);
-            },
+            tooltip: 'Filter & Sort',
+            onPressed: _openFilterSheet,
+            icon: Badge(
+              isLabelVisible: filterCount > 0,
+              label: Text('$filterCount'),
+              child: Icon(
+                Icons.tune_rounded,
+                color: filterCount > 0 ? AppColors.accent(context) : null,
+              ),
+            ),
           ),
         ],
       ),
@@ -480,17 +368,17 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
                 ),
                 children: [
                   SizedBox(
-                    width: 132,
+                    width: 136,
                     child: CrmKpiCard(
-                      label: 'Total',
+                      label: 'Total leads',
                       value: '${state.stats!.total}',
-                      subtitle: '+${state.stats!.createdThisMonth} mo',
+                      subtitle: '${state.stats!.createdThisMonth} new this month',
                       icon: Icons.people_outline_rounded,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   SizedBox(
-                    width: 120,
+                    width: 118,
                     child: CrmKpiCard(
                       label: 'New',
                       value: '${state.stats!.countFor('new')}',
@@ -500,7 +388,7 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   SizedBox(
-                    width: 128,
+                    width: 124,
                     child: CrmKpiCard(
                       label: 'Qualified',
                       value: '${state.stats!.countFor('qualified')}',
@@ -514,9 +402,31 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
                     child: CrmKpiCard(
                       label: 'Converted',
                       value: '${state.stats!.countFor('converted')}',
-                      subtitle: '${state.stats!.won} won • ${state.stats!.lost} lost',
+                      subtitle: '${state.stats!.convertedThisMonth} this month',
                       icon: Icons.swap_horiz_rounded,
                       color: AppColors.success,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  SizedBox(
+                    width: 132,
+                    child: CrmKpiCard(
+                      label: 'Won',
+                      value: '${state.stats!.won}',
+                      subtitle: 'Deals from leads',
+                      icon: Icons.emoji_events_outlined,
+                      color: AppColors.success,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  SizedBox(
+                    width: 132,
+                    child: CrmKpiCard(
+                      label: 'Lost',
+                      value: '${state.stats!.lost}',
+                      subtitle: 'Deals from leads',
+                      icon: Icons.cancel_outlined,
+                      color: AppColors.danger,
                     ),
                   ),
                 ],
@@ -584,17 +494,37 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
       );
     }
     if (state.leads.isEmpty) {
-      return const AppEmptyState(
+      final hasFilter = state.hasAnyFilter;
+      final canCreate = can(ref, 'crm_lead.create');
+      return AppEmptyState(
         icon: Icons.person_search_outlined,
-        title: 'No leads found',
-        message: 'Leads matching your filters will appear here.',
+        title: hasFilter ? 'No leads match these filters.' : 'No leads yet',
+        message: hasFilter
+            ? 'Try adjusting your search or filter selections.'
+            : 'Create your first lead to start tracking enquiries.',
+        action: hasFilter
+            ? OutlinedButton.icon(
+                onPressed: () {
+                  _searchController.clear();
+                  controller.resetAllFilters();
+                },
+                icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                label: const Text('Clear filters'),
+              )
+            : (canCreate
+                ? FilledButton.icon(
+                    onPressed: _openCreateLead,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Create lead'),
+                  )
+                : null),
       );
     }
 
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
-        AppSpacing.lg,
+        AppSpacing.md,
         AppSpacing.lg,
         96,
       ),
@@ -606,54 +536,12 @@ class _CrmLeadsScreenState extends ConsumerState<CrmLeadsScreen> {
           return AppLoader.footer();
         }
         final lead = state.leads[i];
-        return AppCard(
-          margin: EdgeInsets.zero,
+        return CrmLeadCard(
+          lead: lead,
+          sourceLabel: _sourceLabel(lead.source),
+          createdLabel: _formatDate(lead.createdAt),
           onTap: () => _openLeadDetail(lead),
-          child: Row(
-            children: [
-              AppAvatar(name: lead.name, id: lead.id.hashCode, radius: 22),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            lead.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        AppBadge.status(lead.status),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      [
-                        if (lead.reference != null) lead.reference!,
-                        if (lead.phone != null && lead.phone!.isNotEmpty)
-                          lead.phone!,
-                        if (lead.company != null && lead.company!.isNotEmpty)
-                          lead.company!,
-                      ].join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.subtitle(ctx),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          onMenuTap: () => _openLeadActions(lead),
         );
       },
     );

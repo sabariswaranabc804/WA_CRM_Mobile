@@ -567,22 +567,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Card(
               child: Column(
                 children: [
-                  // ListTile(
-                  //   leading: Icon(
-                  //     Icons.hub_outlined,
-                  //     color: AppColors.accent(context),
-                  //   ),
-                  //   title: const Text('CRM Workspace'),
-                  //   subtitle: const Text('Dashboard, Leads, Deals & more'),
-                  //   trailing: const Icon(Icons.chevron_right, size: 20),
-                  //   onTap: () {
-                  //     Navigator.of(context).push(
-                  //       MaterialPageRoute(
-                  //         builder: (_) => const CrmHubScreen(),
-                  //       ),
-                  //     );
-                  //   },
-                  // ),
+                  ListTile(
+                    leading: Icon(
+                      Icons.hub_outlined,
+                      color: AppColors.accent(context),
+                    ),
+                    title: const Text('CRM Workspace'),
+                    subtitle: const Text('Dashboard, Leads, Deals & more'),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CrmHubScreen(),
+                        ),
+                      );
+                    },
+                  ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(

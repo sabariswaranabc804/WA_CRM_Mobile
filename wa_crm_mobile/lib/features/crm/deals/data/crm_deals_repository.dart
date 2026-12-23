@@ -1,12 +1,16 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/network/api_client.dart';
 import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
 import 'package:wa_crm_mobile/features/crm/deals/domain/models/crm_deal_model.dart';
+import 'package:wa_crm_mobile/features/crm/deals/domain/models/crm_deal_params.dart';
 
-final crmDealsRepositoryProvider = Provider<CrmDealsRepository>((ref) {
+part 'crm_deals_repository.g.dart';
+
+@riverpod
+CrmDealsRepository crmDealsRepository(Ref ref) {
   return CrmDealsRepository(apiClient: ref.watch(apiClientProvider));
-});
+}
 
 class CrmDealsRepository {
   final ApiClient apiClient;
@@ -81,6 +85,43 @@ class CrmDealsRepository {
     );
     final list = _extractList(response, keys: const ['tasks', 'items']);
     return list.map(CrmDealTask.fromJson).toList();
+  }
+
+  Future<CrmDeal> createDeal(CreateCrmDealParams params) async {
+    final response = await apiClient.postApiConnection(
+      url: ApiEndpoints.deals,
+      params: params.toJson(),
+    );
+    return CrmDeal.fromJson(_extractDataMap(response));
+  }
+
+  Future<CrmDeal> updateDeal(String id, UpdateCrmDealParams params) async {
+    final response = await apiClient.patchApiConnection(
+      url: ApiEndpoints.deal(id),
+      params: params.toJson(),
+    );
+    return CrmDeal.fromJson(_extractDataMap(response));
+  }
+
+  Future<void> deleteDeal(String id) async {
+    await apiClient.deleteApiConnection(url: ApiEndpoints.deal(id));
+  }
+
+  Future<void> createActivity(
+    String dealId,
+    CreateDealActivityParams params,
+  ) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.dealActivities(dealId),
+      params: params.toJson(),
+    );
+  }
+
+  Future<void> createTask(String dealId, CreateDealTaskParams params) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.dealTasks(dealId),
+      params: params.toJson(),
+    );
   }
 
   Map<String, dynamic> _extractDataMap(dynamic response) {

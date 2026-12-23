@@ -25,6 +25,7 @@ class CrmLeadsController extends _$CrmLeadsController {
     Future.microtask(() {
       loadAll();
       loadLeadSettings();
+      loadOwners();
     });
     return CrmLeadsControllerState.initial();
   }
@@ -40,10 +41,51 @@ class CrmLeadsController extends _$CrmLeadsController {
     } catch (_) {}
   }
 
+  Future<void> loadOwners() async {
+    try {
+      final owners = await _repo.getOwners();
+      if (!ref.mounted) return;
+      state = state.copyWith(availableOwners: owners);
+    } catch (_) {}
+  }
+
   Future<void> setSourceFilter(String? source) async {
     final normalized = (source == null || source.isEmpty) ? null : source;
     if (state.sourceFilter == normalized) return;
     state = state.copyWith(sourceFilter: normalized);
+    await loadAll();
+  }
+
+  Future<void> setOwnerFilter(String? ownerId) async {
+    final normalized = (ownerId == null || ownerId.isEmpty) ? null : ownerId;
+    if (state.ownerFilter == normalized) return;
+    state = state.copyWith(ownerFilter: normalized);
+    await loadAll();
+  }
+
+  Future<void> applyFilters({
+    required String? source,
+    required String? ownerId,
+    required String sort,
+  }) async {
+    final normSource = (source == null || source.isEmpty) ? null : source;
+    final normOwner = (ownerId == null || ownerId.isEmpty) ? null : ownerId;
+    state = state.copyWith(
+      sourceFilter: normSource,
+      ownerFilter: normOwner,
+      sortBy: sort,
+    );
+    await loadAll();
+  }
+
+  Future<void> resetAllFilters() async {
+    state = state.copyWith(
+      statusFilter: 'all',
+      sourceFilter: null,
+      ownerFilter: null,
+      sortBy: 'created_at',
+      searchQuery: '',
+    );
     await loadAll();
   }
 
@@ -74,6 +116,7 @@ class CrmLeadsController extends _$CrmLeadsController {
           sort: state.sortBy,
           status: state.statusFilter,
           source: state.sourceFilter,
+          ownerId: state.ownerFilter,
           search: state.searchQuery,
         ),
         _repo.getStats(),
@@ -109,6 +152,7 @@ class CrmLeadsController extends _$CrmLeadsController {
         sort: state.sortBy,
         status: state.statusFilter,
         source: state.sourceFilter,
+        ownerId: state.ownerFilter,
         search: state.searchQuery,
       );
       if (!ref.mounted) return;
@@ -138,9 +182,11 @@ class CrmLeadsController extends _$CrmLeadsController {
 
   Future<List<CrmDocumentItem>> fetchLeadDocuments(String leadId) async {
     try {
-      return await ref
-          .read(crmDocumentsRepositoryProvider)
-          .getDocuments(limit: 50);
+      return await ref.read(crmDocumentsRepositoryProvider).getDocuments(
+            relatedType: 'lead',
+            relatedId: leadId,
+            limit: 50,
+          );
     } catch (_) {
       return const [];
     }

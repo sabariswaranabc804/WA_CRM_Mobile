@@ -1,12 +1,16 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/constants/api_endpoints.dart';
 import 'package:wa_crm_mobile/core/network/api_client.dart';
 import 'package:wa_crm_mobile/core/network/api_client_provider.dart';
 import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_model.dart';
+import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_params.dart';
 
-final crmActivitiesRepositoryProvider = Provider<CrmActivitiesRepository>((ref) {
+part 'crm_activities_repository.g.dart';
+
+@riverpod
+CrmActivitiesRepository crmActivitiesRepository(Ref ref) {
   return CrmActivitiesRepository(apiClient: ref.watch(apiClientProvider));
-});
+}
 
 class CrmActivitiesRepository {
   final ApiClient apiClient;
@@ -15,12 +19,23 @@ class CrmActivitiesRepository {
 
   Future<List<CrmTaskItem>> getTasks({
     String view = 'all',
+    String? type,
+    String? assignedTo,
+    String? search,
     int page = 1,
     int limit = 20,
   }) async {
     final response = await apiClient.getApiConnection(
       url: ApiEndpoints.crmTasks,
-      queryParameters: {'view': view, 'page': page, 'limit': limit},
+      queryParameters: {
+        'view': view,
+        'page': page,
+        'limit': limit,
+        if (type != null && type.isNotEmpty) 'type': type,
+        if (assignedTo != null && assignedTo.isNotEmpty)
+          'assigned_to': assignedTo,
+        if (search != null && search.trim().isNotEmpty) 'q': search.trim(),
+      },
     );
     return _extractList(response, keys: const ['items', 'tasks'])
         .map(CrmTaskItem.fromJson)
@@ -40,6 +55,27 @@ class CrmActivitiesRepository {
     return CrmTasksSummary.fromJson(data);
   }
 
+  Future<void> createTask(SaveCrmTaskParams params) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.crmTasks,
+      params: params.toJson(includeLeadId: true),
+    );
+  }
+
+  Future<void> updateTask(String id, SaveCrmTaskParams params) async {
+    await apiClient.patchApiConnection(
+      url: ApiEndpoints.crmTask(id),
+      params: params.toJson(includeLeadId: false),
+    );
+  }
+
+  Future<void> setTaskCompleted(String id, bool completed) async {
+    await apiClient.patchApiConnection(
+      url: ApiEndpoints.crmTask(id),
+      params: {'status': completed ? 'completed' : 'open'},
+    );
+  }
+
   Future<List<CrmMeetingItem>> getMeetings({required bool upcoming}) async {
     final now = DateTime.now().toUtc();
     final from = upcoming ? now : now.subtract(const Duration(days: 60));
@@ -56,18 +92,46 @@ class CrmActivitiesRepository {
         .toList();
   }
 
+  Future<void> bookMeeting(BookMeetingParams params) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.appointments,
+      params: params.toJson(),
+    );
+  }
+
+  Future<void> cancelMeeting(String id, {String reason = 'Cancelled'}) async {
+    await apiClient.deleteApiConnection(
+      url: ApiEndpoints.appointment(id),
+    );
+  }
+
   Future<List<CrmCallItem>> getCalls({
     String kind = 'all',
+    String? direction,
+    String? search,
     int page = 1,
     int limit = 20,
   }) async {
     final response = await apiClient.getApiConnection(
       url: ApiEndpoints.crmCalls,
-      queryParameters: {'kind': kind, 'page': page, 'limit': limit},
+      queryParameters: {
+        'kind': kind,
+        'page': page,
+        'limit': limit,
+        if (direction != null && direction.isNotEmpty) 'direction': direction,
+        if (search != null && search.trim().isNotEmpty) 'q': search.trim(),
+      },
     );
     return _extractList(response, keys: const ['items', 'calls'])
         .map(CrmCallItem.fromJson)
         .toList();
+  }
+
+  Future<void> logCall(LogCallParams params) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.crmCalls,
+      params: params.toJson(),
+    );
   }
 
   List<Map<String, dynamic>> _extractList(

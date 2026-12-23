@@ -42,7 +42,7 @@ final class CrmLeadsControllerProvider
 }
 
 String _$crmLeadsControllerHash() =>
-    r'6f11816469bfdb7d522153b74bcf358cf90d9ce7';
+    r'57b4180ddf79db024ce8c145efcbb056e2ba947c';
 
 abstract class _$CrmLeadsController extends $Notifier<CrmLeadsControllerState> {
   CrmLeadsControllerState build();

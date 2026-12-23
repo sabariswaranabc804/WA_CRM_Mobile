@@ -1,50 +1,21 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/crm/documents/data/crm_documents_repository.dart';
 import 'package:wa_crm_mobile/features/crm/documents/domain/models/crm_document_model.dart';
+import 'package:wa_crm_mobile/features/crm/documents/presentation/controllers/state/crm_documents_controller_state.dart';
 
-class CrmDocumentsState {
-  final List<CrmDocumentItem> documents;
-  final CrmDocumentStats? stats;
-  final String category;
-  final String searchQuery;
-  final bool isLoading;
-  final String? errorMessage;
+export 'package:wa_crm_mobile/features/crm/documents/presentation/controllers/state/crm_documents_controller_state.dart';
 
-  const CrmDocumentsState({
-    this.documents = const [],
-    this.stats,
-    this.category = 'all',
-    this.searchQuery = '',
-    this.isLoading = true,
-    this.errorMessage,
-  });
+part 'crm_documents_controller.g.dart';
 
-  CrmDocumentsState copyWith({
-    List<CrmDocumentItem>? documents,
-    CrmDocumentStats? stats,
-    String? category,
-    String? searchQuery,
-    bool? isLoading,
-    String? errorMessage,
-    bool clearError = false,
-  }) {
-    return CrmDocumentsState(
-      documents: documents ?? this.documents,
-      stats: stats ?? this.stats,
-      category: category ?? this.category,
-      searchQuery: searchQuery ?? this.searchQuery,
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-    );
-  }
-}
+@riverpod
+class CrmDocumentsController extends _$CrmDocumentsController {
+  CrmDocumentsRepository get _repo => ref.read(crmDocumentsRepositoryProvider);
 
-class CrmDocumentsController extends Notifier<CrmDocumentsState> {
   @override
-  CrmDocumentsState build() {
+  CrmDocumentsControllerState build() {
     Future.microtask(() => load());
-    return const CrmDocumentsState(isLoading: true);
+    return CrmDocumentsControllerState.initial();
   }
 
   Future<void> setCategory(String category) async {
@@ -58,23 +29,51 @@ class CrmDocumentsController extends Notifier<CrmDocumentsState> {
     await load();
   }
 
+  Future<void> applyFilters({
+    required String relatedType,
+    required String uploadedBy,
+    required String tag,
+  }) async {
+    state = state.copyWith(
+      relatedType: relatedType,
+      uploadedBy: uploadedBy,
+      selectedTag: tag,
+    );
+    await load();
+  }
+
+  Future<void> resetAllFilters() async {
+    state = state.copyWith(
+      category: 'all',
+      relatedType: 'all',
+      uploadedBy: 'all',
+      selectedTag: 'all',
+      searchQuery: '',
+    );
+    await load();
+  }
+
   Future<void> load() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final repo = ref.read(crmDocumentsRepositoryProvider);
       final results = await Future.wait([
-        repo.getDocuments(
+        _repo.getDocuments(
           category: state.category,
           search: state.searchQuery,
+          relatedType: state.relatedType,
+          uploadedBy: state.uploadedBy,
+          tag: state.selectedTag,
         ),
-        repo.getStats(),
+        _repo.getStats(),
+        _repo.getTags().catchError((_) => <String>[]),
       ]);
       if (!ref.mounted) return;
       state = state.copyWith(
         documents: results[0] as List<CrmDocumentItem>,
         stats: results[1] as CrmDocumentStats,
+        tags: results[2] as List<String>,
         isLoading: false,
-        clearError: true,
+        errorMessage: null,
       );
     } catch (e) {
       if (!ref.mounted) return;
@@ -84,9 +83,60 @@ class CrmDocumentsController extends Notifier<CrmDocumentsState> {
       );
     }
   }
-}
 
-final crmDocumentsControllerProvider =
-    NotifierProvider.autoDispose<CrmDocumentsController, CrmDocumentsState>(
-  CrmDocumentsController.new,
-);
+  Future<void> uploadDocument({
+    required String filePath,
+    required String fileName,
+    String? name,
+    required String category,
+    String? description,
+    String? tags,
+  }) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.uploadDocument(
+        filePath: filePath,
+        fileName: fileName,
+        name: name,
+        category: category,
+        description: description,
+        tags: tags,
+      );
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> updateDocument({
+    required String id,
+    required String name,
+    required String category,
+    String? tags,
+    String? description,
+  }) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.updateDocument(
+        id: id,
+        name: name,
+        category: category,
+        tags: tags,
+        description: description,
+      );
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> deleteDocument(String id) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.deleteDocument(id);
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+}

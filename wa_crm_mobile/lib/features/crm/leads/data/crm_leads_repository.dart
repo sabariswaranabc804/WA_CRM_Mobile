@@ -86,6 +86,35 @@ class CrmLeadsRepository {
     return CrmLead.fromJson(_unwrapDataMap(response));
   }
 
+  /// Fetches active team users for the Owner filter & assignment dropdown (`GET /api/v1/users`).
+  Future<List<CrmLeadOwnerOption>> getOwners() async {
+    final response = await apiClient.getApiConnection(url: ApiEndpoints.users);
+    final raw = response is Map
+        ? Map<String, dynamic>.from(response)
+        : <String, dynamic>{};
+    final dynamic dataNode = raw['data'];
+    List<dynamic> list = const [];
+    if (dataNode is List) {
+      list = dataNode;
+    } else if (dataNode is Map) {
+      final usersNode = dataNode['users'] ?? dataNode['items'];
+      if (usersNode is List) list = usersNode;
+    }
+    return list
+        .whereType<Map>()
+        .map((m) {
+          final map = Map<String, dynamic>.from(m);
+          final id = map['id']?.toString() ?? '';
+          final name = map['name']?.toString().trim() ?? '';
+          return CrmLeadOwnerOption(
+            id: id,
+            name: name.isNotEmpty ? name : 'User #$id',
+          );
+        })
+        .where((o) => o.id.isNotEmpty)
+        .toList();
+  }
+
   Future<CrmLeadMutationResult> createLead(CreateCrmLeadParams params) async {
     final response = await apiClient.postApiConnection(
       url: ApiEndpoints.crmLeads,

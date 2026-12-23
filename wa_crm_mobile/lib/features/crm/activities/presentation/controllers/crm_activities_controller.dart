@@ -1,65 +1,48 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/features/crm/activities/data/crm_activities_repository.dart';
 import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_model.dart';
+import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_params.dart';
+import 'package:wa_crm_mobile/features/crm/activities/presentation/controllers/state/crm_activities_controller_state.dart';
+import 'package:wa_crm_mobile/features/crm/deals/data/crm_deals_repository.dart';
+import 'package:wa_crm_mobile/features/crm/deals/domain/models/crm_deal_model.dart';
+import 'package:wa_crm_mobile/features/crm/leads/data/crm_leads_repository.dart';
+import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_model.dart';
 
-class CrmActivitiesState {
-  final int tabIndex; // 0: Tasks, 1: Meetings, 2: Calls
-  final String taskView;
-  final bool upcomingMeetings;
-  final List<CrmTaskItem> tasks;
-  final CrmTasksSummary? tasksSummary;
-  final List<CrmMeetingItem> meetings;
-  final List<CrmCallItem> calls;
-  final bool isLoading;
-  final String? errorMessage;
+export 'package:wa_crm_mobile/features/crm/activities/presentation/controllers/state/crm_activities_controller_state.dart';
 
-  const CrmActivitiesState({
-    this.tabIndex = 0,
-    this.taskView = 'all',
-    this.upcomingMeetings = true,
-    this.tasks = const [],
-    this.tasksSummary,
-    this.meetings = const [],
-    this.calls = const [],
-    this.isLoading = true,
-    this.errorMessage,
-  });
+part 'crm_activities_controller.g.dart';
 
-  CrmActivitiesState copyWith({
-    int? tabIndex,
-    String? taskView,
-    bool? upcomingMeetings,
-    List<CrmTaskItem>? tasks,
-    CrmTasksSummary? tasksSummary,
-    List<CrmMeetingItem>? meetings,
-    List<CrmCallItem>? calls,
-    bool? isLoading,
-    String? errorMessage,
-    bool clearError = false,
-  }) {
-    return CrmActivitiesState(
-      tabIndex: tabIndex ?? this.tabIndex,
-      taskView: taskView ?? this.taskView,
-      upcomingMeetings: upcomingMeetings ?? this.upcomingMeetings,
-      tasks: tasks ?? this.tasks,
-      tasksSummary: tasksSummary ?? this.tasksSummary,
-      meetings: meetings ?? this.meetings,
-      calls: calls ?? this.calls,
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-    );
-  }
-}
+@riverpod
+class CrmActivitiesController extends _$CrmActivitiesController {
+  CrmActivitiesRepository get _repo =>
+      ref.read(crmActivitiesRepositoryProvider);
 
-class CrmActivitiesController extends Notifier<CrmActivitiesState> {
   @override
-  CrmActivitiesState build() {
-    Future.microtask(() => loadCurrentTab());
-    return const CrmActivitiesState(isLoading: true);
+  CrmActivitiesControllerState build() {
+    Future.microtask(() {
+      loadCurrentTab();
+      loadLookups();
+    });
+    return CrmActivitiesControllerState.initial();
   }
 
-  CrmActivitiesRepository get _repo => ref.read(crmActivitiesRepositoryProvider);
+  Future<void> loadLookups() async {
+    try {
+      final results = await Future.wait([
+        ref.read(crmLeadsRepositoryProvider).getOwners(),
+        ref
+            .read(crmDealsRepositoryProvider)
+            .getDeals(pipelineId: '', status: 'open', limit: 100)
+            .catchError((_) => <CrmDeal>[]),
+      ]);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        owners: results[0] as List<CrmLeadOwnerOption>,
+        openDeals: results[1] as List<CrmDeal>,
+      );
+    } catch (_) {}
+  }
 
   Future<void> setTab(int index) async {
     if (state.tabIndex == index) return;
@@ -73,18 +56,53 @@ class CrmActivitiesController extends Notifier<CrmActivitiesState> {
     await loadCurrentTab();
   }
 
+  Future<void> setTaskTypeFilter(String? type) async {
+    final norm = (type == null || type.isEmpty) ? null : type;
+    if (state.taskTypeFilter == norm) return;
+    state = state.copyWith(taskTypeFilter: norm);
+    await loadCurrentTab();
+  }
+
+  Future<void> setTaskSearch(String query) async {
+    state = state.copyWith(taskSearch: query);
+    await loadCurrentTab();
+  }
+
   Future<void> setUpcomingMeetings(bool upcoming) async {
     if (state.upcomingMeetings == upcoming) return;
     state = state.copyWith(upcomingMeetings: upcoming);
     await loadCurrentTab();
   }
 
+  Future<void> setCallKindFilter(String kind) async {
+    if (state.callKindFilter == kind) return;
+    state = state.copyWith(callKindFilter: kind);
+    await loadCurrentTab();
+  }
+
+  Future<void> setCallDirectionFilter(String? dir) async {
+    final norm = (dir == null || dir.isEmpty) ? null : dir;
+    if (state.callDirectionFilter == norm) return;
+    state = state.copyWith(callDirectionFilter: norm);
+    await loadCurrentTab();
+  }
+
+  Future<void> setCallSearch(String query) async {
+    state = state.copyWith(callSearch: query);
+    await loadCurrentTab();
+  }
+
   Future<void> loadCurrentTab() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       if (state.tabIndex == 0) {
         final results = await Future.wait([
-          _repo.getTasks(view: state.taskView),
+          _repo.getTasks(
+            view: state.taskView,
+            type: state.taskTypeFilter,
+            assignedTo: state.taskOwnerFilter,
+            search: state.taskSearch,
+          ),
           _repo.getTasksSummary(),
         ]);
         if (!ref.mounted) return;
@@ -92,23 +110,28 @@ class CrmActivitiesController extends Notifier<CrmActivitiesState> {
           tasks: results[0] as List<CrmTaskItem>,
           tasksSummary: results[1] as CrmTasksSummary,
           isLoading: false,
-          clearError: true,
+          errorMessage: null,
         );
       } else if (state.tabIndex == 1) {
-        final meetings = await _repo.getMeetings(upcoming: state.upcomingMeetings);
+        final meetings =
+            await _repo.getMeetings(upcoming: state.upcomingMeetings);
         if (!ref.mounted) return;
         state = state.copyWith(
           meetings: meetings,
           isLoading: false,
-          clearError: true,
+          errorMessage: null,
         );
       } else {
-        final calls = await _repo.getCalls();
+        final calls = await _repo.getCalls(
+          kind: state.callKindFilter,
+          direction: state.callDirectionFilter,
+          search: state.callSearch,
+        );
         if (!ref.mounted) return;
         state = state.copyWith(
           calls: calls,
           isLoading: false,
-          clearError: true,
+          errorMessage: null,
         );
       }
     } catch (e) {
@@ -119,9 +142,64 @@ class CrmActivitiesController extends Notifier<CrmActivitiesState> {
       );
     }
   }
-}
 
-final crmActivitiesControllerProvider =
-    NotifierProvider.autoDispose<CrmActivitiesController, CrmActivitiesState>(
-  CrmActivitiesController.new,
-);
+  Future<void> createTask(SaveCrmTaskParams params) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.createTask(params);
+      await loadCurrentTab();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> updateTask(String id, SaveCrmTaskParams params) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.updateTask(id, params);
+      await loadCurrentTab();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> toggleTaskCompleted(CrmTaskItem task) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.setTaskCompleted(task.id, !task.isCompleted);
+      await loadCurrentTab();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> bookMeeting(BookMeetingParams params) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.bookMeeting(params);
+      await loadCurrentTab();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> cancelMeeting(String id) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.cancelMeeting(id);
+      await loadCurrentTab();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> logCall(LogCallParams params) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.logCall(params);
+      await loadCurrentTab();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+}

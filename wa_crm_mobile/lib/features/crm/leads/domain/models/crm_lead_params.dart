@@ -2,6 +2,7 @@ import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_model.da
 
 /// Typed request model for `POST /api/v1/crm/leads`.
 class CreateCrmLeadParams {
+  final String? contactId;
   final String name;
   final String? company;
   final String? phone;
@@ -13,10 +14,11 @@ class CreateCrmLeadParams {
   final int score;
   final int estimatedValuePaise;
   final String? nextFollowUpAt;
+  final String? ownerId;
   final String? notes;
-  final String? unqualifiedReason;
 
   const CreateCrmLeadParams({
+    this.contactId,
     required this.name,
     this.company,
     this.phone,
@@ -28,25 +30,32 @@ class CreateCrmLeadParams {
     this.score = 0,
     this.estimatedValuePaise = 0,
     this.nextFollowUpAt,
+    this.ownerId,
     this.notes,
-    this.unqualifiedReason,
   });
 
-  Map<String, dynamic> toJson() => {
-        'name': name,
-        'company': company,
-        'phone': phone,
-        'email': email,
-        'industry': industry,
-        'location': location,
-        'source': source,
-        'status': status,
-        'score': score,
-        'estimated_value_paise': estimatedValuePaise,
-        'next_follow_up_at': nextFollowUpAt,
-        'notes': notes,
-        if (status == 'unqualified') 'unqualified_reason': unqualifiedReason,
-      };
+  Map<String, dynamic> toJson() {
+    final parsedContactId =
+        contactId != null ? int.tryParse(contactId!) : null;
+    final parsedOwnerId = ownerId != null ? int.tryParse(ownerId!) : null;
+    return {
+      'contact_id': ?parsedContactId,
+      'name': name,
+      'company': company,
+      'phone': phone,
+      'email': email,
+      'industry': industry,
+      'location': location,
+      'source': source,
+      'status': status,
+      'score': score,
+      'estimated_value_paise': estimatedValuePaise,
+      'next_follow_up_at': nextFollowUpAt,
+      if (ownerId != null && ownerId!.isNotEmpty)
+        'owner_id': parsedOwnerId ?? ownerId,
+      'notes': notes,
+    };
+  }
 }
 
 /// Typed diff request model for `PATCH /api/v1/crm/leads/:id`.
@@ -82,10 +91,12 @@ class UpdateCrmLeadParams {
     if (next.nextFollowUpAt != original.nextFollowUpAt) {
       diff['next_follow_up_at'] = next.nextFollowUpAt;
     }
-    if (next.notes != original.notes) diff['notes'] = next.notes;
-    if (next.status == 'unqualified' && next.unqualifiedReason != null) {
-      diff['unqualified_reason'] = next.unqualifiedReason;
+    if ((next.ownerId ?? '') != (original.ownerId ?? '')) {
+      diff['owner_id'] = (next.ownerId == null || next.ownerId!.isEmpty)
+          ? null
+          : (int.tryParse(next.ownerId!) ?? next.ownerId);
     }
+    if (next.notes != original.notes) diff['notes'] = next.notes;
     return UpdateCrmLeadParams(diff);
   }
 

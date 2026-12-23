@@ -1,21 +1,155 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:wa_crm_mobile/core/constants/app_colors.dart';
+import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
+import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/utils/debouncer.dart';
+import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_model.dart';
 import 'package:wa_crm_mobile/features/crm/activities/presentation/controllers/crm_activities_controller.dart';
-import 'package:wa_crm_mobile/features/crm/shared/crm_kpi_card.dart';
+import 'package:wa_crm_mobile/features/crm/activities/presentation/widgets/crm_activities_tabs.dart';
+import 'package:wa_crm_mobile/features/crm/activities/presentation/widgets/crm_activity_modals.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
-class CrmActivitiesScreen extends ConsumerWidget {
+class CrmActivitiesScreen extends ConsumerStatefulWidget {
   const CrmActivitiesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CrmActivitiesScreen> createState() =>
+      _CrmActivitiesScreenState();
+}
+
+class _CrmActivitiesScreenState extends ConsumerState<CrmActivitiesScreen> {
+  final _taskSearchCtrl = TextEditingController();
+  final _callSearchCtrl = TextEditingController();
+  final _debouncer = Debouncer(kSearchDebounce);
+
+  @override
+  void dispose() {
+    _taskSearchCtrl.dispose();
+    _callSearchCtrl.dispose();
+    _debouncer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openTaskSheet({CrmTaskItem? task}) async {
+    final state = ref.read(crmActivitiesControllerProvider);
+    final ctrl = ref.read(crmActivitiesControllerProvider.notifier);
+    await showAppBottomSheet<bool>(
+      context,
+      builder: (_) => ScheduleTaskSheet(
+        task: task,
+        deals: state.openDeals,
+        owners: state.owners,
+        onSubmit: (params) => task == null
+            ? ctrl.createTask(params)
+            : ctrl.updateTask(task.id, params),
+      ),
+    );
+  }
+
+  Future<void> _openBookMeeting() async {
+    final ctrl = ref.read(crmActivitiesControllerProvider.notifier);
+    await showAppBottomSheet<bool>(
+      context,
+      builder: (_) => BookMeetingSheet(onSubmit: ctrl.bookMeeting),
+    );
+  }
+
+  Future<void> _openLogCall() async {
+    final state = ref.read(crmActivitiesControllerProvider);
+    final ctrl = ref.read(crmActivitiesControllerProvider.notifier);
+    if (state.openDeals.isEmpty) {
+      showAppSnack(context, 'Create a deal first to log a call.');
+      return;
+    }
+    await showAppBottomSheet<bool>(
+      context,
+      builder: (_) => LogCallSheet(
+        deals: state.openDeals,
+        onSubmit: ctrl.logCall,
+      ),
+    );
+  }
+
+  Future<void> _cancelMeeting(CrmMeetingItem meeting) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Cancel meeting?',
+      message: 'Cancel "${meeting.title}"?',
+      confirmLabel: 'Cancel meeting',
+      destructive: true,
+      icon: Icons.cancel_outlined,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await ref
+          .read(crmActivitiesControllerProvider.notifier)
+          .cancelMeeting(meeting.id);
+      if (mounted) showAppSnack(context, 'Meeting cancelled');
+    } catch (e) {
+      if (mounted) showAppSnack(context, apiErrorMessage(e), isError: true);
+    }
+  }
+
+  Future<void> _toggleTaskDone(CrmTaskItem task) async {
+    try {
+      await ref
+          .read(crmActivitiesControllerProvider.notifier)
+          .toggleTaskCompleted(task);
+      if (mounted) {
+        showAppSnack(
+          context,
+          task.isCompleted ? 'Task reopened' : 'Task completed',
+        );
+      }
+    } catch (e) {
+      if (mounted) showAppSnack(context, apiErrorMessage(e), isError: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!canAny(
+      ref,
+      const ['appointment.view', 'call.view', 'lead.view', 'crm.view'],
+    )) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Activities')),
+        body: const NoAccessView(moduleName: 'Activities'),
+      );
+    }
+
     final state = ref.watch(crmActivitiesControllerProvider);
-    final controller = ref.read(crmActivitiesControllerProvider.notifier);
+    final ctrl = ref.read(crmActivitiesControllerProvider.notifier);
+    final canManageTasks = can(ref, 'lead.edit');
+    final canBookMeeting = can(ref, 'appointment.create');
+    final canCancelMeeting = can(ref, 'appointment.cancel');
+    final canLogCall = canAny(ref, const ['call.place', 'lead.edit']);
+
+    Widget? fab;
+    if (state.tabIndex == 0 && canManageTasks) {
+      fab = FloatingActionButton.extended(
+        onPressed: () => _openTaskSheet(),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Schedule task'),
+      );
+    } else if (state.tabIndex == 1 && canBookMeeting) {
+      fab = FloatingActionButton.extended(
+        onPressed: _openBookMeeting,
+        icon: const Icon(Icons.event_outlined),
+        label: const Text('Book meeting'),
+      );
+    } else if (state.tabIndex == 2 && canLogCall) {
+      fab = FloatingActionButton.extended(
+        onPressed: _openLogCall,
+        icon: const Icon(Icons.add_call),
+        label: const Text('Log call'),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Activities')),
+      floatingActionButton: fab,
       body: Column(
         children: [
           Padding(
@@ -33,216 +167,52 @@ class CrmActivitiesScreen extends ConsumerWidget {
                 ButtonSegment(value: 2, label: Text('Calls')),
               ],
               selected: {state.tabIndex},
-              onSelectionChanged: (s) => controller.setTab(s.first),
+              onSelectionChanged: (s) => ctrl.setTab(s.first),
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: controller.loadCurrentTab,
-              child: _buildTabBody(context, state, controller),
-            ),
+            child: state.isLoading
+                ? const AppLoader()
+                : state.errorMessage != null
+                    ? AppErrorState(
+                        message: state.errorMessage!,
+                        onRetry: ctrl.loadCurrentTab,
+                      )
+                    : state.tabIndex == 0
+                        ? CrmTasksTab(
+                            state: state,
+                            searchController: _taskSearchCtrl,
+                            canManage: canManageTasks,
+                            onSearchChanged: (v) =>
+                                _debouncer.run(() => ctrl.setTaskSearch(v)),
+                            onViewChanged: ctrl.setTaskView,
+                            onToggleDone: _toggleTaskDone,
+                            onEdit: (t) => _openTaskSheet(task: t),
+                            onSchedule: () => _openTaskSheet(),
+                            onRefresh: ctrl.loadCurrentTab,
+                          )
+                        : state.tabIndex == 1
+                            ? CrmMeetingsTab(
+                                state: state,
+                                canBook: canBookMeeting,
+                                canCancel: canCancelMeeting,
+                                onRangeChanged: ctrl.setUpcomingMeetings,
+                                onBook: _openBookMeeting,
+                                onCancel: _cancelMeeting,
+                                onRefresh: ctrl.loadCurrentTab,
+                              )
+                            : CrmCallsTab(
+                                state: state,
+                                searchController: _callSearchCtrl,
+                                onSearchChanged: (v) => _debouncer
+                                    .run(() => ctrl.setCallSearch(v)),
+                                onKindChanged: ctrl.setCallKindFilter,
+                                onDirectionChanged: ctrl.setCallDirectionFilter,
+                                onRefresh: ctrl.loadCurrentTab,
+                              ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTabBody(
-    BuildContext context,
-    CrmActivitiesState state,
-    CrmActivitiesController controller,
-  ) {
-    if (state.isLoading) {
-      return const AppLoader();
-    }
-    if (state.errorMessage != null) {
-      return AppErrorState(
-        message: state.errorMessage!,
-        onRetry: controller.loadCurrentTab,
-      );
-    }
-
-    if (state.tabIndex == 0) {
-      final sum = state.tasksSummary;
-      return ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          if (sum != null)
-            Row(
-              children: [
-                Expanded(
-                  child: CrmKpiCard(
-                    label: 'Due today',
-                    value: '${sum.dueToday}',
-                    icon: Icons.today_rounded,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: CrmKpiCard(
-                    label: 'Overdue',
-                    value: '${sum.overdue}',
-                    icon: Icons.warning_amber_rounded,
-                    color: AppColors.danger,
-                  ),
-                ),
-              ],
-            ),
-          const SizedBox(height: AppSpacing.md),
-          if (state.tasks.isEmpty)
-            const AppEmptyState(
-              icon: Icons.task_alt_rounded,
-              title: 'No tasks',
-            )
-          else
-            ...state.tasks.map(
-              (t) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: AppCard(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              t.title,
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          AppBadge.status(t.status),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        [
-                          if (t.taskType != null) t.taskType!,
-                          if (t.leadTitle != null) t.leadTitle!,
-                          if (t.ownerName != null) t.ownerName!,
-                        ].join(' • '),
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.subtitle(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      );
-    }
-
-    if (state.tabIndex == 1) {
-      if (state.meetings.isEmpty) {
-        return const AppEmptyState(
-          icon: Icons.event_outlined,
-          title: 'No meetings found',
-        );
-      }
-      return ListView.separated(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        itemCount: state.meetings.length,
-        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-        itemBuilder: (ctx, i) {
-          final m = state.meetings[i];
-          return AppCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        m.title,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    AppBadge.status(m.status),
-                  ],
-                ),
-                if (m.contactName != null || m.startsAt != null) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    [
-                      if (m.contactName != null) m.contactName!,
-                      if (m.startsAt != null) m.startsAt!,
-                    ].join(' • '),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.subtitle(ctx),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      );
-    }
-
-    if (state.calls.isEmpty) {
-      return const AppEmptyState(
-        icon: Icons.call_outlined,
-        title: 'No calls found',
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      itemCount: state.calls.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-      itemBuilder: (ctx, i) {
-        final c = state.calls[i];
-        return AppCard(
-          margin: EdgeInsets.zero,
-          child: Row(
-            children: [
-              Icon(
-                c.direction.toLowerCase() == 'inbound'
-                    ? Icons.call_received_rounded
-                    : Icons.call_made_rounded,
-                color: AppColors.accent(ctx),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c.contactName ?? c.contactPhone ?? 'Call',
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      [
-                        c.direction.toUpperCase(),
-                        '${c.durationSeconds}s',
-                        if (c.userName != null) c.userName!,
-                      ].join(' • '),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.subtitle(ctx),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              AppBadge.status(c.status),
-            ],
-          ),
-        );
-      },
     );
   }
 }

@@ -4,11 +4,20 @@ import 'package:phone_form_field/phone_form_field.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/core/utils/formatters.dart';
+import 'package:wa_crm_mobile/features/contacts/data/contacts_repository.dart';
+import 'package:wa_crm_mobile/features/contacts/domain/models/contact.dart';
+import 'package:wa_crm_mobile/features/contacts/domain/models/contact_params.dart';
 import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_model.dart';
 import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_params.dart';
 import 'package:wa_crm_mobile/features/crm/leads/presentation/controllers/crm_leads_controller.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
+/// Create / Edit Lead modal matching the exact fields in MODULE_REPORT.md:
+/// - Create (14): Contact (optional), Name*, Company, Phone, Email, Industry,
+///   Location, Source, Status, Score (0–100), Estimated value (₹),
+///   Next follow-up, Owner, Notes.
+/// - Edit (13): Same fields except no Contact picker.
 class CrmLeadFormSheet extends ConsumerStatefulWidget {
   final CrmLead? lead;
 
@@ -29,28 +38,35 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
   late final TextEditingController _locationController;
   late final TextEditingController _scoreController;
   late final TextEditingController _valueController;
-  late final TextEditingController _reasonController;
   late final TextEditingController _notesController;
 
+  String? _selectedContactId;
+  String? _selectedContactLabel;
   late String _source;
   late String _status;
+  String? _ownerId;
   DateTime? _nextFollowUp;
   bool _saving = false;
 
   bool get isEditing => widget.lead != null;
 
   static const _fallbackSources = [
-    'manual',
     'whatsapp',
-    'website',
-    'referral',
+    'website_form',
+    'facebook_ads',
     'instagram',
-    'facebook',
-    'cold_call',
-    'email',
+    'google_ads',
+    'referral',
+    'campaign',
     'walk_in',
+    'phone',
+    'email',
+    'event',
     'import',
+    'manual',
     'other',
+    'chatbot',
+    'ctwa_ad',
   ];
 
   static const _statuses = [
@@ -78,12 +94,12 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
           ? (l.estimatedValuePaise! / 100).toStringAsFixed(0)
           : '',
     );
-    _reasonController = TextEditingController();
     _notesController = TextEditingController(text: l?.notes ?? '');
     _source = (l?.source != null && l!.source!.isNotEmpty)
         ? l.source!
         : 'manual';
     _status = (l != null && l.status != 'converted') ? l.status : 'new';
+    _ownerId = l?.ownerId;
     _nextFollowUp = l?.nextFollowUpAt != null
         ? DateTime.tryParse(l!.nextFollowUpAt!)?.toLocal()
         : null;
@@ -101,6 +117,19 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
     }
   }
 
+  String _formatSourceLabel(String key) {
+    if (key == 'ctwa_ad') return 'WhatsApp ad';
+    final cleaned = key.replaceAll('_', ' ').trim();
+    if (cleaned.isEmpty) return key;
+    return cleaned[0].toUpperCase() + cleaned.substring(1);
+  }
+
+  String _ownerLabel(List<CrmLeadOwnerOption> owners) {
+    if (_ownerId == null || _ownerId!.isEmpty) return 'Unassigned';
+    final match = owners.where((o) => o.id == _ownerId);
+    return match.isNotEmpty ? match.first.name : 'Owner #$_ownerId';
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -111,9 +140,84 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
     _locationController.dispose();
     _scoreController.dispose();
     _valueController.dispose();
-    _reasonController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickContact() async {
+    try {
+      final paged = await ref
+          .read(contactsRepositoryProvider)
+          .listContacts(const ListContactsParams(limit: 50, offset: 0));
+      if (!mounted) return;
+      final options = <AppSelectOption<Contact?>>[
+        const AppSelectOption(
+          value: null,
+          label: 'None (enter details manually)',
+          icon: Icons.person_add_outlined,
+        ),
+        ...paged.contacts.map(
+          (c) => AppSelectOption<Contact?>(
+            value: c,
+            label: c.displayName,
+            subtitle: c.phone,
+          ),
+        ),
+      ];
+      final picked = await showAppSelectSheet<Contact?>(
+        context,
+        title: 'Link existing contact',
+        selectedValue: null,
+        options: options,
+      );
+      if (!mounted) return;
+      if (picked == null) {
+        setState(() {
+          _selectedContactId = null;
+          _selectedContactLabel = null;
+        });
+        return;
+      }
+      setState(() {
+        _selectedContactId = picked.id;
+        _selectedContactLabel = '${picked.displayName} (${picked.phone})';
+        if (_nameController.text.trim().isEmpty) {
+          _nameController.text = picked.displayName;
+        }
+        if (picked.phone.trim().isNotEmpty) {
+          _phoneController.value = _parsePhone(picked.phone);
+        }
+        if (_emailController.text.trim().isEmpty &&
+            picked.email != null &&
+            picked.email!.isNotEmpty) {
+          _emailController.text = picked.email!;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnack(context, apiErrorMessage(e), isError: true);
+    }
+  }
+
+  Future<void> _pickOwner(List<CrmLeadOwnerOption> owners) async {
+    final picked = await showAppSelectSheet<String>(
+      context,
+      title: 'Assign owner',
+      selectedValue: _ownerId ?? '__unassigned__',
+      options: [
+        const AppSelectOption(
+          value: '__unassigned__',
+          label: 'Unassigned',
+          icon: Icons.person_off_outlined,
+        ),
+        ...owners.map((o) => AppSelectOption(value: o.id, label: o.name)),
+      ],
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _ownerId = picked == '__unassigned__' ? null : picked;
+      });
+    }
   }
 
   CreateCrmLeadParams? _buildParams() {
@@ -128,11 +232,6 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
     final email = _emailController.text.trim().isEmpty
         ? null
         : _emailController.text.trim();
-
-    if (phone == null && email == null) {
-      showAppSnack(context, 'Add a phone number or an email', isError: true);
-      return null;
-    }
 
     final score = int.tryParse(_scoreController.text.trim()) ?? 0;
     if (score < 0 || score > 100) {
@@ -160,6 +259,7 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
     }
 
     return CreateCrmLeadParams(
+      contactId: isEditing ? null : _selectedContactId,
       name: name,
       company: _companyController.text.trim().isEmpty
           ? null
@@ -177,13 +277,10 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
       score: score,
       estimatedValuePaise: valuePaise,
       nextFollowUpAt: _nextFollowUp?.toUtc().toIso8601String(),
+      ownerId: _ownerId,
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
-      unqualifiedReason: _status == 'unqualified' &&
-              _reasonController.text.trim().isNotEmpty
-          ? _reasonController.text.trim()
-          : null,
     );
   }
 
@@ -263,6 +360,7 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
     final sources = rawSources.contains(_source)
         ? rawSources
         : [_source, ...rawSources];
+    final owners = leadState.availableOwners;
     final title = isEditing
         ? 'Edit ${widget.lead!.reference ?? widget.lead!.name}'
         : 'Create lead';
@@ -295,25 +393,86 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Close',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
+              if (!isEditing) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppCard(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  onTap: _pickContact,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.person_search_outlined,
+                        color: AppColors.subtitle(context),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Contact (optional)',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.subtitle(context),
+                              ),
+                            ),
+                            Text(
+                              _selectedContactLabel ??
+                                  'Search existing contacts by name or phone…',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               AppInput(controller: _nameController, label: 'Name *'),
               const SizedBox(height: AppSpacing.md),
               AppInput(controller: _companyController, label: 'Company'),
               const SizedBox(height: AppSpacing.md),
-              AppPhoneInput(
-                controller: _phoneController,
-                labelText: 'Phone',
-              ),
+              AppPhoneInput(controller: _phoneController, labelText: 'Phone'),
               const SizedBox(height: AppSpacing.md),
               AppInput(
                 controller: _emailController,
                 label: 'Email',
                 keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppInput(
+                      controller: _industryController,
+                      label: 'Industry',
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: AppInput(
+                      controller: _locationController,
+                      label: 'Location',
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               Row(
@@ -331,7 +490,7 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
                             (s) => DropdownMenuItem(
                               value: s,
                               child: Text(
-                                s.replaceAll('_', ' '),
+                                _formatSourceLabel(s),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -365,13 +524,6 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
                   ),
                 ],
               ),
-              if (_status == 'unqualified') ...[
-                const SizedBox(height: AppSpacing.md),
-                AppInput(
-                  controller: _reasonController,
-                  label: 'Why unqualified?',
-                ),
-              ],
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
@@ -386,28 +538,10 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
                   Expanded(
                     child: AppInput(
                       controller: _valueController,
-                      label: 'Est. value (₹)',
+                      label: 'Estimated value (₹)',
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppInput(
-                      controller: _industryController,
-                      label: 'Industry',
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: AppInput(
-                      controller: _locationController,
-                      label: 'Location',
                     ),
                   ),
                 ],
@@ -417,10 +551,52 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
                 icon: const Icon(Icons.schedule_rounded, size: 18),
                 label: Text(
                   _nextFollowUp == null
-                      ? 'Next follow-up (optional)'
-                      : 'Follow-up: ${_nextFollowUp!.day}/${_nextFollowUp!.month}/${_nextFollowUp!.year} ${_nextFollowUp!.hour.toString().padLeft(2, '0')}:${_nextFollowUp!.minute.toString().padLeft(2, '0')}',
+                      ? 'Next follow-up'
+                      : 'Follow-up: ${fullDateTime(_nextFollowUp)}',
                 ),
                 onPressed: _pickFollowUp,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppCard(
+                margin: EdgeInsets.zero,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                onTap: () => _pickOwner(owners),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.person_outline_rounded,
+                      color: AppColors.subtitle(context),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Owner',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.subtitle(context),
+                            ),
+                          ),
+                          Text(
+                            _ownerLabel(owners),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               AppInput(
