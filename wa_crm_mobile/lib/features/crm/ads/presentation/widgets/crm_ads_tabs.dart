@@ -102,8 +102,33 @@ class CrmAdsAnalyticsTab extends StatelessWidget {
               message:
                   'Clicks appear here as soon as someone opens a chat from a Click-to-WhatsApp ad.',
             )
-          else
+          else ...[
+            AppBarChartCard(
+              title: 'Clicks, leads & purchases',
+              trailingLabel: '${a.campaigns.length} campaigns',
+              series: [
+                AppBarSeries(label: 'Clicks', color: AppColors.info),
+                AppBarSeries(label: 'Leads', color: AppColors.warning),
+                AppBarSeries(label: 'Purchases', color: AppColors.success),
+              ],
+              groups: a.campaigns
+                  .map(
+                    (c) => AppBarGroup(
+                      label: c.name,
+                      tooltipTitle:
+                          '${c.name} · ${CrmFormatters.formatPaise(c.spendPaise)}',
+                      values: [
+                        c.clicks.toDouble(),
+                        c.leads.toDouble(),
+                        c.wonLeads.toDouble(),
+                      ],
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: AppSpacing.md),
             ...a.campaigns.map((c) => _CampaignCard(campaign: c)),
+          ],
         ],
       ),
     );

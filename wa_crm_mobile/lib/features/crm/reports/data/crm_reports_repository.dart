@@ -41,4 +41,24 @@ class CrmReportsRepository {
         : raw;
     return CrmReportData.fromJson(data);
   }
+
+  Future<String> exportCsv({
+    required CrmPeriod period,
+    required CrmReportExportSection section,
+    String? pipelineId,
+    String? ownerId,
+  }) {
+    final range = period.dateRange();
+    return apiClient.getRawTextApiConnection(
+      url: ApiEndpoints.crmReportsExport,
+      queryParameters: {
+        'from': CrmFormatters.toIsoDate(range.from),
+        'to': CrmFormatters.toIsoDate(range.to),
+        'report': section.key,
+        if (pipelineId != null && pipelineId.isNotEmpty)
+          'pipeline_id': pipelineId,
+        if (ownerId != null && ownerId.isNotEmpty) 'owner_id': ownerId,
+      },
+    );
+  }
 }

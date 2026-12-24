@@ -18,6 +18,7 @@ abstract class CrmReportsControllerState with _$CrmReportsControllerState {
     @Default([]) List<CrmLeadOwnerOption> owners,
     CrmReportData? data,
     @Default(true) bool isLoading,
+    String? exportingSection,
     String? errorMessage,
   }) = _CrmReportsControllerState;
 

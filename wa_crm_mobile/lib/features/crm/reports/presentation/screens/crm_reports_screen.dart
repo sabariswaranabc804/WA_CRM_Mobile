@@ -4,7 +4,10 @@ import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/features/crm/dashboard/presentation/widgets/crm_dashboard_filter_sheet.dart';
+import 'package:wa_crm_mobile/features/crm/reports/domain/models/crm_report_model.dart';
 import 'package:wa_crm_mobile/features/crm/reports/presentation/controllers/crm_reports_controller.dart';
+import 'package:wa_crm_mobile/features/crm/reports/presentation/widgets/crm_report_export_button.dart';
+import 'package:wa_crm_mobile/features/crm/shared/crm_chart_helpers.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_formatters.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_kpi_card.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
@@ -34,6 +37,16 @@ class CrmReportsScreen extends ConsumerWidget {
         ownerId: picked.ownerId,
       );
     }
+  }
+
+  String _ownerChipLabel(CrmReportsControllerState state) {
+    final id = state.ownerId;
+    if (id == null || id.isEmpty) return '';
+    if (id == 'me') return 'Owner: Me';
+    if (id == 'unassigned') return 'Owner: Unassigned';
+    final match = state.owners.where((o) => o.id == id);
+    if (match.isNotEmpty) return 'Owner: ${match.first.name}';
+    return 'Owner filtered';
   }
 
   @override
@@ -94,6 +107,10 @@ class CrmReportsScreen extends ConsumerWidget {
       );
     }
 
+    final ownerLabel = _ownerChipLabel(state);
+    final trendBuckets = r.trend.buckets;
+    final rangeSubtitle = r.comparisonRangeLabel;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -109,8 +126,20 @@ class CrmReportsScreen extends ConsumerWidget {
             AppBadge(label: state.period.label),
             if (r.pipelineName != null && r.pipelineName!.isNotEmpty)
               AppBadge(label: r.pipelineName!),
+            if (ownerLabel.isNotEmpty) AppBadge(label: ownerLabel),
           ],
         ),
+        if (rangeSubtitle != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            rangeSubtitle,
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.subtitle(context),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
 
         // 5 KPI cards (matching web exact metrics & trend labels)
@@ -176,175 +205,256 @@ class CrmReportsScreen extends ConsumerWidget {
           ),
         ),
 
-        // Funnel
+        // 1. Deals created vs won (daily trend LineChart)
+        const SizedBox(height: AppSpacing.lg),
+        AppLineChartCard(
+          title: 'Deals created vs won',
+          headerAction: const CrmReportExportButton(
+            section: CrmReportExportSection.trend,
+          ),
+          emptyMessage: 'No deal trend data in this period.',
+          xLabels: trendBuckets.map((b) => b.shortLabel).toList(),
+          series: [
+            AppLineSeries(
+              label: 'Created',
+              color: AppColors.info,
+              values: trendBuckets.map((b) => b.created.toDouble()).toList(),
+            ),
+            AppLineSeries(
+              label: 'Won',
+              color: AppColors.success,
+              values: trendBuckets.map((b) => b.won.toDouble()).toList(),
+            ),
+          ],
+        ),
+
+        // 2. Funnel
         if (r.funnel.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Funnel${r.pipelineName != null ? ' · ${r.pipelineName}' : ''}',
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
+          AppBarChartCard(
+            title: 'Funnel${r.pipelineName != null ? ' · ${r.pipelineName}' : ''}',
+            trailingLabel: '${r.winRate.toStringAsFixed(0)}% win rate',
+            headerAction: const CrmReportExportButton(
+              section: CrmReportExportSection.funnel,
+            ),
+            emptyMessage: 'No deals created in this period.',
+            series: [
+              AppBarSeries(
+                label: 'Reached',
+                color: AppColors.accent(context),
+              ),
+            ],
+            groups: r.funnel
+                .map(
+                  (stage) => AppBarGroup(
+                    label: stage.name,
+                    tooltipTitle:
+                        '${stage.name} (${stage.pctOfFirst.toStringAsFixed(0)}%)',
+                    values: [stage.reached.toDouble()],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                ...r.funnel.map(
-                  (stage) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                stage.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${stage.reached} (${stage.pctOfFirst.toStringAsFixed(0)}%)',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.subtitle(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: (stage.pctOfFirst / 100).clamp(0.0, 1.0),
-                            minHeight: 7,
-                            color: AppColors.accent(context),
-                          ),
-                        ),
-                      ],
+                )
+                .toList(),
+            footer: r.funnelStepConversionText == null
+                ? null
+                : Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.background(context),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      r.funnelStepConversionText!,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.subtitle(context),
+                        height: 1.35,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
           ),
         ],
 
-        // Stage Times
+        // 3. Average time in stage
         if (r.stageTimes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Average time in stage',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ...r.stageTimes.map(
-                  (st) => AppInfoRow(
-                    st.name,
-                    '${st.avgHours > 0 ? '${st.avgHours.toStringAsFixed(1)}h' : '—'} / ${st.slaLabel} · ${st.moves} moves',
+          AppBarChartCard(
+            title: 'Average time in stage',
+            headerAction: const CrmReportExportButton(
+              section: CrmReportExportSection.stages,
+            ),
+            unitSuffix: 'h',
+            emptyMessage: 'No stage transitions in this period.',
+            series: [
+              AppBarSeries(label: 'Avg hours', color: AppColors.info),
+              AppBarSeries(label: 'SLA hours', color: AppColors.warning),
+            ],
+            groups: r.stageTimes
+                .map(
+                  (st) => AppBarGroup(
+                    label: st.name,
+                    tooltipTitle: '${st.name} · ${st.moves} moves',
+                    values: [
+                      st.avgHours,
+                      (st.slaHours ?? 0).toDouble(),
+                    ],
                   ),
-                ),
-              ],
+                )
+                .toList(),
+            footer: Column(
+              children: r.stageTimes
+                  .map(
+                    (st) => AppInfoRow(st.name, st.detailSummary),
+                  )
+                  .toList(),
             ),
           ),
         ],
 
-        // Owner performance
+        // 4. Owner performance
         if (r.owners.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Owner performance',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ...r.owners.map(
-                  (o) => AppInfoRow(
-                    o.ownerName,
-                    '${o.deals} deals · ${o.wonCount} won · ${CrmFormatters.formatPaise(o.wonValuePaise)}',
+          AppBarChartCard(
+            title: 'Owner performance',
+            headerAction: const CrmReportExportButton(
+              section: CrmReportExportSection.owners,
+            ),
+            series: [
+              AppBarSeries(label: 'Deals', color: AppColors.info),
+              AppBarSeries(label: 'Won', color: AppColors.success),
+            ],
+            groups: r.owners
+                .map(
+                  (o) => AppBarGroup(
+                    label: o.ownerName,
+                    tooltipTitle:
+                        '${o.ownerName} · ${CrmFormatters.formatPaise(o.wonValuePaise)}',
+                    values: [
+                      o.deals.toDouble(),
+                      o.wonCount.toDouble(),
+                    ],
                   ),
-                ),
-              ],
+                )
+                .toList(),
+            footer: Column(
+              children: r.owners
+                  .map(
+                    (o) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          AppAvatar(
+                            name: o.ownerName,
+                            id: (o.ownerId ?? o.ownerName).hashCode,
+                            radius: 15,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  o.ownerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  '${o.deals} deals · ${o.wonCount} won · ${o.winRate.toStringAsFixed(0)}% · ${o.activities} acts',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.subtitle(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            CrmFormatters.formatPaise(o.wonValuePaise),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
             ),
           ),
         ],
 
-        // By source
+        // 5. By source
         if (r.sources.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'By source',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ...r.sources.map(
-                  (s) => AppInfoRow(
-                    s.displayLabel,
-                    '${s.deals} deals · ${s.winRate.toStringAsFixed(0)}% won · ${CrmFormatters.formatPaise(s.wonValuePaise)}',
-                  ),
-                ),
-              ],
+          AppPieChartCard(
+            title: 'By source',
+            headerAction: const CrmReportExportButton(
+              section: CrmReportExportSection.sources,
             ),
+            slices: List.generate(r.sources.length, (i) {
+              final s = r.sources[i];
+              return AppPieSlice(
+                label: s.displayLabel,
+                value: s.deals.toDouble(),
+                color: CrmChartHelpers.paletteColor(i),
+                icon: CrmChartHelpers.sourceIcon(s.label),
+                subtitle:
+                    '${s.winRate.toStringAsFixed(0)}% won · ${CrmFormatters.formatPaise(s.wonValuePaise)}',
+              );
+            }),
           ),
         ],
 
-        // By channel
+        // 6. By channel
         if (r.channels.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'By channel',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ...r.channels.map(
-                  (c) => AppInfoRow(
-                    c.label == 'unknown' ? 'Not set' : c.displayLabel,
-                    '${c.deals} deals · ${c.winRate.toStringAsFixed(0)}% won · ${CrmFormatters.formatPaise(c.wonValuePaise)}',
-                  ),
-                ),
-              ],
+          AppPieChartCard(
+            title: 'By channel',
+            headerAction: const CrmReportExportButton(
+              section: CrmReportExportSection.channels,
             ),
+            slices: List.generate(r.channels.length, (i) {
+              final c = r.channels[i];
+              final label = c.label == 'unknown' ? 'Not set' : c.displayLabel;
+              return AppPieSlice(
+                label: label,
+                value: c.deals.toDouble(),
+                color: CrmChartHelpers.paletteColor(i),
+                icon: CrmChartHelpers.sourceIcon(c.label),
+                subtitle:
+                    '${c.winRate.toStringAsFixed(0)}% won · ${CrmFormatters.formatPaise(c.wonValuePaise)}',
+              );
+            }),
           ),
         ],
 
-        // Lost reasons
+        // 7. Lost reasons
         const SizedBox(height: AppSpacing.lg),
         AppCard(
           margin: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Lost reasons',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+              const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Lost reasons',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  CrmReportExportButton(
+                    section: CrmReportExportSection.lostReasons,
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.sm),
               if (r.lostReasons.isEmpty)
@@ -366,38 +476,117 @@ class CrmReportsScreen extends ConsumerWidget {
           ),
         ),
 
-        // Activity summary
+        // 8. Activity summary (no CSV export button, matching web)
         const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          margin: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        AppBarChartCard(
+          title: 'Task activity',
+          trailingLabel: '${r.totalLoggedActivities} logged',
+          emptyMessage: 'No task activity in this period.',
+          chartHeight: 190,
+          series: [
+            AppBarSeries(label: 'Tasks', color: AppColors.accent(context)),
+          ],
+          groups: [
+            AppBarGroup(
+              label: 'Created',
+              values: [r.tasksCreated.toDouble()],
+            ),
+            AppBarGroup(
+              label: 'Done',
+              tooltipTitle: 'Completed',
+              values: [r.tasksCompleted.toDouble()],
+            ),
+            AppBarGroup(
+              label: 'Due today',
+              values: [r.tasksDueToday.toDouble()],
+            ),
+            AppBarGroup(
+              label: 'Overdue',
+              values: [r.tasksOverdue.toDouble()],
+            ),
+          ],
+          footer: Row(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Activity',
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  AppBadge(label: '${r.totalLoggedActivities} logged'),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppInfoRow('Tasks created', '${r.tasksCreated}'),
-              AppInfoRow('Completed', '${r.tasksCompleted}'),
-              AppInfoRow('Due today', '${r.tasksDueToday}'),
-              AppInfoRow('Overdue', '${r.tasksOverdue}'),
-              if (r.activityByType.isNotEmpty) ...[
-                const Divider(height: AppSpacing.lg),
-                ...r.activityByType.map(
-                  (a) => AppInfoRow(a.displayLabel, '${a.count}'),
+              Expanded(
+                child: _TaskMiniTile(
+                  label: 'Created',
+                  value: r.tasksCreated,
                 ),
-              ],
+              ),
+              Expanded(
+                child: _TaskMiniTile(
+                  label: 'Done',
+                  value: r.tasksCompleted,
+                  color: AppColors.success,
+                ),
+              ),
+              Expanded(
+                child: _TaskMiniTile(
+                  label: 'Today',
+                  value: r.tasksDueToday,
+                  color: AppColors.info,
+                ),
+              ),
+              Expanded(
+                child: _TaskMiniTile(
+                  label: 'Overdue',
+                  value: r.tasksOverdue,
+                  color: AppColors.danger,
+                ),
+              ),
             ],
+          ),
+        ),
+        if (r.activityByType.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          AppPieChartCard(
+            title: 'Activity by type',
+            trailingLabel: '${r.totalLoggedActivities} logged',
+            slices: List.generate(r.activityByType.length, (i) {
+              final a = r.activityByType[i];
+              return AppPieSlice(
+                label: a.displayLabel,
+                value: a.count.toDouble(),
+                color: CrmChartHelpers.paletteColor(i),
+                icon: CrmChartHelpers.activityIcon(a.type),
+              );
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TaskMiniTile extends StatelessWidget {
+  final String label;
+  final int value;
+  final Color? color;
+
+  const _TaskMiniTile({
+    required this.label,
+    required this.value,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          '$value',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: AppColors.subtitle(context),
           ),
         ),
       ],

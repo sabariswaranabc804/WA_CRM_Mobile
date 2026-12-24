@@ -8,6 +8,7 @@ import 'package:wa_crm_mobile/features/crm/dashboard/presentation/widgets/crm_da
 import 'package:wa_crm_mobile/features/crm/deals/presentation/screens/crm_deal_detail_screen.dart';
 import 'package:wa_crm_mobile/features/crm/deals/presentation/screens/crm_deals_screen.dart';
 import 'package:wa_crm_mobile/features/crm/reports/presentation/screens/crm_reports_screen.dart';
+import 'package:wa_crm_mobile/features/crm/shared/crm_chart_helpers.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_formatters.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_kpi_card.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
@@ -174,80 +175,26 @@ class CrmDashboardScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
 
         // 1. Deal conversion funnel
-        AppCard(
-          margin: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Deal conversion funnel',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  AppBadge(label: winRateLabel),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (data.funnel.isEmpty ||
-                  data.funnel.every((s) => s.reached == 0))
-                Text(
-                  'No deals created in this period.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.subtitle(context),
-                  ),
-                )
-              else
-                ...data.funnel.map(
-                  (stage) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                stage.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${stage.reached} (${stage.pctOfFirst.toStringAsFixed(0)}%)',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.subtitle(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: (stage.pctOfFirst / 100).clamp(0.0, 1.0),
-                            minHeight: 7,
-                            color: AppColors.accent(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+        AppBarChartCard(
+          title: 'Deal conversion funnel',
+          trailingLabel: winRateLabel,
+          emptyMessage: 'No deals created in this period.',
+          series: [
+            AppBarSeries(
+              label: 'Reached',
+              color: AppColors.accent(context),
+            ),
+          ],
+          groups: data.funnel
+              .map(
+                (stage) => AppBarGroup(
+                  label: stage.name,
+                  tooltipTitle:
+                      '${stage.name} (${stage.pctOfFirst.toStringAsFixed(0)}%)',
+                  values: [stage.reached.toDouble()],
                 ),
-            ],
-          ),
+              )
+              .toList(),
         ),
 
         const SizedBox(height: AppSpacing.lg),
@@ -390,80 +337,19 @@ class CrmDashboardScreen extends ConsumerWidget {
         ],
 
         // 3. Deal sources
-        AppCard(
-          margin: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Deal sources',
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (totalSourceDeals > 0)
-                    AppBadge(label: '$totalSourceDeals deals'),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (data.sources.isEmpty)
-                Text(
-                  'No data',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.subtitle(context),
-                  ),
-                )
-              else
-                ...data.sources.map((src) {
-                  final pct = totalSourceDeals == 0
-                      ? 0.0
-                      : (src.deals / totalSourceDeals) * 100;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                src.displayLabel,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${src.deals} (${pct.toStringAsFixed(0)}%)',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.subtitle(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: (pct / 100).clamp(0.0, 1.0),
-                            minHeight: 6,
-                            color: AppColors.info,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-            ],
-          ),
+        AppPieChartCard(
+          title: 'Deal sources',
+          trailingLabel:
+              totalSourceDeals > 0 ? '$totalSourceDeals deals' : null,
+          slices: List.generate(data.sources.length, (i) {
+            final src = data.sources[i];
+            return AppPieSlice(
+              label: src.displayLabel,
+              value: src.deals.toDouble(),
+              color: CrmChartHelpers.paletteColor(i),
+              icon: CrmChartHelpers.sourceIcon(src.label),
+            );
+          }),
         ),
 
         const SizedBox(height: AppSpacing.lg),
@@ -557,45 +443,26 @@ class CrmDashboardScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
 
         // 5. Won vs lost deals
-        AppCard(
-          margin: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Won vs lost deals',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (data.wonCount == 0 && data.lostCount == 0)
-                Text(
-                  'No data',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.subtitle(context),
-                  ),
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(
-                      child: _CompactStat(
-                        label: 'Won',
-                        value: '${data.wonCount}',
-                        valueColor: AppColors.success,
-                      ),
-                    ),
-                    Expanded(
-                      child: _CompactStat(
-                        label: 'Lost',
-                        value: '${data.lostCount}',
-                        valueColor: AppColors.danger,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
+        AppPieChartCard(
+          title: 'Won vs lost deals',
+          trailingLabel: (data.wonCount + data.lostCount) > 0
+              ? '${data.wonCount + data.lostCount} closed'
+              : null,
+          chartHeight: 200,
+          slices: [
+            AppPieSlice(
+              label: 'Won',
+              value: data.wonCount.toDouble(),
+              color: AppColors.success,
+              icon: Icons.emoji_events_outlined,
+            ),
+            AppPieSlice(
+              label: 'Lost',
+              value: data.lostCount.toDouble(),
+              color: AppColors.danger,
+              icon: Icons.cancel_outlined,
+            ),
+          ],
         ),
 
         const SizedBox(height: AppSpacing.lg),
@@ -719,12 +586,10 @@ class _SectionHeader extends StatelessWidget {
 class _CompactStat extends StatelessWidget {
   final String label;
   final String value;
-  final Color? valueColor;
 
   const _CompactStat({
     required this.label,
     required this.value,
-    this.valueColor,
   });
 
   @override
@@ -741,10 +606,9 @@ class _CompactStat extends StatelessWidget {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w800,
-            color: valueColor,
           ),
         ),
       ],

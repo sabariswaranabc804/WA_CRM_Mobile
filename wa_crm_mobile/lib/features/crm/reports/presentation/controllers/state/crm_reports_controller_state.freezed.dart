@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CrmReportsControllerState {
 
- CrmPeriod get period; String? get pipelineId; String? get ownerId; List<CrmPipeline> get pipelines; List<CrmLeadOwnerOption> get owners; CrmReportData? get data; bool get isLoading; String? get errorMessage;
+ CrmPeriod get period; String? get pipelineId; String? get ownerId; List<CrmPipeline> get pipelines; List<CrmLeadOwnerOption> get owners; CrmReportData? get data; bool get isLoading; String? get exportingSection; String? get errorMessage;
 /// Create a copy of CrmReportsControllerState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $CrmReportsControllerStateCopyWith<CrmReportsControllerState> get copyWith => _$
 @override
 bool operator ==(Object other) {
   final _this = this as CrmReportsControllerState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CrmReportsControllerState&&(identical(other.period, _this.period) || other.period == _this.period)&&(identical(other.pipelineId, _this.pipelineId) || other.pipelineId == _this.pipelineId)&&(identical(other.ownerId, _this.ownerId) || other.ownerId == _this.ownerId)&&const DeepCollectionEquality().equals(other.pipelines, _this.pipelines)&&const DeepCollectionEquality().equals(other.owners, _this.owners)&&(identical(other.data, _this.data) || other.data == _this.data)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CrmReportsControllerState&&(identical(other.period, _this.period) || other.period == _this.period)&&(identical(other.pipelineId, _this.pipelineId) || other.pipelineId == _this.pipelineId)&&(identical(other.ownerId, _this.ownerId) || other.ownerId == _this.ownerId)&&const DeepCollectionEquality().equals(other.pipelines, _this.pipelines)&&const DeepCollectionEquality().equals(other.owners, _this.owners)&&(identical(other.data, _this.data) || other.data == _this.data)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.exportingSection, _this.exportingSection) || other.exportingSection == _this.exportingSection)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CrmReportsControllerState;
-  return Object.hash(runtimeType,_this.period,_this.pipelineId,_this.ownerId,const DeepCollectionEquality().hash(_this.pipelines),const DeepCollectionEquality().hash(_this.owners),_this.data,_this.isLoading,_this.errorMessage);
+  return Object.hash(runtimeType,_this.period,_this.pipelineId,_this.ownerId,const DeepCollectionEquality().hash(_this.pipelines),const DeepCollectionEquality().hash(_this.owners),_this.data,_this.isLoading,_this.exportingSection,_this.errorMessage);
 }
 
 @override
 String toString() {
   final _this = this as CrmReportsControllerState;
-  return 'CrmReportsControllerState(period: ${_this.period}, pipelineId: ${_this.pipelineId}, ownerId: ${_this.ownerId}, pipelines: ${_this.pipelines}, owners: ${_this.owners}, data: ${_this.data}, isLoading: ${_this.isLoading}, errorMessage: ${_this.errorMessage})';
+  return 'CrmReportsControllerState(period: ${_this.period}, pipelineId: ${_this.pipelineId}, ownerId: ${_this.ownerId}, pipelines: ${_this.pipelines}, owners: ${_this.owners}, data: ${_this.data}, isLoading: ${_this.isLoading}, exportingSection: ${_this.exportingSection}, errorMessage: ${_this.errorMessage})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CrmReportsControllerStateCopyWith<$Res>  {
   factory $CrmReportsControllerStateCopyWith(CrmReportsControllerState value, $Res Function(CrmReportsControllerState) _then) = _$CrmReportsControllerStateCopyWithImpl;
 @useResult
 $Res call({
- CrmPeriod period, String? pipelineId, String? ownerId, List<CrmPipeline> pipelines, List<CrmLeadOwnerOption> owners, CrmReportData? data, bool isLoading, String? errorMessage
+ CrmPeriod period, String? pipelineId, String? ownerId, List<CrmPipeline> pipelines, List<CrmLeadOwnerOption> owners, CrmReportData? data, bool isLoading, String? exportingSection, String? errorMessage
 });
 
 
@@ -68,7 +68,7 @@ class _$CrmReportsControllerStateCopyWithImpl<$Res>
 
 /// Create a copy of CrmReportsControllerState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? pipelineId = freezed,Object? ownerId = freezed,Object? pipelines = null,Object? owners = null,Object? data = freezed,Object? isLoading = null,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? pipelineId = freezed,Object? ownerId = freezed,Object? pipelines = null,Object? owners = null,Object? data = freezed,Object? isLoading = null,Object? exportingSection = freezed,Object? errorMessage = freezed,}) {
   return _then(CrmReportsControllerState(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as CrmPeriod,pipelineId: freezed == pipelineId ? _self.pipelineId : pipelineId // ignore: cast_nullable_to_non_nullable
@@ -77,7 +77,8 @@ as String?,pipelines: null == pipelines ? _self.pipelines : pipelines // ignore:
 as List<CrmPipeline>,owners: null == owners ? _self.owners : owners // ignore: cast_nullable_to_non_nullable
 as List<CrmLeadOwnerOption>,data: freezed == data ? _self.data : data // ignore: cast_nullable_to_non_nullable
 as CrmReportData?,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
-as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as bool,exportingSection: freezed == exportingSection ? _self.exportingSection : exportingSection // ignore: cast_nullable_to_non_nullable
+as String?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -163,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CrmPeriod period,  String? pipelineId,  String? ownerId,  List<CrmPipeline> pipelines,  List<CrmLeadOwnerOption> owners,  CrmReportData? data,  bool isLoading,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CrmPeriod period,  String? pipelineId,  String? ownerId,  List<CrmPipeline> pipelines,  List<CrmLeadOwnerOption> owners,  CrmReportData? data,  bool isLoading,  String? exportingSection,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CrmReportsControllerState() when $default != null:
-return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_that.owners,_that.data,_that.isLoading,_that.errorMessage);case _:
+return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_that.owners,_that.data,_that.isLoading,_that.exportingSection,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -184,10 +185,10 @@ return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CrmPeriod period,  String? pipelineId,  String? ownerId,  List<CrmPipeline> pipelines,  List<CrmLeadOwnerOption> owners,  CrmReportData? data,  bool isLoading,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CrmPeriod period,  String? pipelineId,  String? ownerId,  List<CrmPipeline> pipelines,  List<CrmLeadOwnerOption> owners,  CrmReportData? data,  bool isLoading,  String? exportingSection,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _CrmReportsControllerState():
-return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_that.owners,_that.data,_that.isLoading,_that.errorMessage);case _:
+return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_that.owners,_that.data,_that.isLoading,_that.exportingSection,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +205,10 @@ return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CrmPeriod period,  String? pipelineId,  String? ownerId,  List<CrmPipeline> pipelines,  List<CrmLeadOwnerOption> owners,  CrmReportData? data,  bool isLoading,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CrmPeriod period,  String? pipelineId,  String? ownerId,  List<CrmPipeline> pipelines,  List<CrmLeadOwnerOption> owners,  CrmReportData? data,  bool isLoading,  String? exportingSection,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _CrmReportsControllerState() when $default != null:
-return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_that.owners,_that.data,_that.isLoading,_that.errorMessage);case _:
+return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_that.owners,_that.data,_that.isLoading,_that.exportingSection,_that.errorMessage);case _:
   return null;
 
 }
@@ -219,7 +220,7 @@ return $default(_that.period,_that.pipelineId,_that.ownerId,_that.pipelines,_tha
 
 
 class _CrmReportsControllerState extends CrmReportsControllerState {
-  const _CrmReportsControllerState({this.period = CrmPeriod.thisMonth, this.pipelineId, this.ownerId,  List<CrmPipeline> pipelines = const [],  List<CrmLeadOwnerOption> owners = const [], this.data, this.isLoading = true, this.errorMessage}): _pipelines = pipelines,_owners = owners,super._();
+  const _CrmReportsControllerState({this.period = CrmPeriod.thisMonth, this.pipelineId, this.ownerId,  List<CrmPipeline> pipelines = const [],  List<CrmLeadOwnerOption> owners = const [], this.data, this.isLoading = true, this.exportingSection, this.errorMessage}): _pipelines = pipelines,_owners = owners,super._();
   
 
 @override@JsonKey() final  CrmPeriod period;
@@ -241,6 +242,7 @@ class _CrmReportsControllerState extends CrmReportsControllerState {
 
 @override final  CrmReportData? data;
 @override@JsonKey() final  bool isLoading;
+@override final  String? exportingSection;
 @override final  String? errorMessage;
 
 /// Create a copy of CrmReportsControllerState
@@ -253,18 +255,18 @@ _$CrmReportsControllerStateCopyWith<_CrmReportsControllerState> get copyWith => 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CrmReportsControllerState&&(identical(other.period, period) || other.period == period)&&(identical(other.pipelineId, pipelineId) || other.pipelineId == pipelineId)&&(identical(other.ownerId, ownerId) || other.ownerId == ownerId)&&const DeepCollectionEquality().equals(other.pipelines, _pipelines)&&const DeepCollectionEquality().equals(other.owners, _owners)&&(identical(other.data, data) || other.data == data)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CrmReportsControllerState&&(identical(other.period, period) || other.period == period)&&(identical(other.pipelineId, pipelineId) || other.pipelineId == pipelineId)&&(identical(other.ownerId, ownerId) || other.ownerId == ownerId)&&const DeepCollectionEquality().equals(other.pipelines, _pipelines)&&const DeepCollectionEquality().equals(other.owners, _owners)&&(identical(other.data, data) || other.data == data)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.exportingSection, exportingSection) || other.exportingSection == exportingSection)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,period,pipelineId,ownerId,const DeepCollectionEquality().hash(_pipelines),const DeepCollectionEquality().hash(_owners),data,isLoading,errorMessage);
+    return Object.hash(runtimeType,period,pipelineId,ownerId,const DeepCollectionEquality().hash(_pipelines),const DeepCollectionEquality().hash(_owners),data,isLoading,exportingSection,errorMessage);
 }
 
 @override
 String toString() {
-    return 'CrmReportsControllerState(period: $period, pipelineId: $pipelineId, ownerId: $ownerId, pipelines: $pipelines, owners: $owners, data: $data, isLoading: $isLoading, errorMessage: $errorMessage)';
+    return 'CrmReportsControllerState(period: $period, pipelineId: $pipelineId, ownerId: $ownerId, pipelines: $pipelines, owners: $owners, data: $data, isLoading: $isLoading, exportingSection: $exportingSection, errorMessage: $errorMessage)';
 }
 
 
@@ -275,7 +277,7 @@ abstract mixin class _$CrmReportsControllerStateCopyWith<$Res> implements $CrmRe
   factory _$CrmReportsControllerStateCopyWith(_CrmReportsControllerState value, $Res Function(_CrmReportsControllerState) _then) = __$CrmReportsControllerStateCopyWithImpl;
 @override @useResult
 $Res call({
- CrmPeriod period, String? pipelineId, String? ownerId, List<CrmPipeline> pipelines, List<CrmLeadOwnerOption> owners, CrmReportData? data, bool isLoading, String? errorMessage
+ CrmPeriod period, String? pipelineId, String? ownerId, List<CrmPipeline> pipelines, List<CrmLeadOwnerOption> owners, CrmReportData? data, bool isLoading, String? exportingSection, String? errorMessage
 });
 
 
@@ -292,7 +294,7 @@ class __$CrmReportsControllerStateCopyWithImpl<$Res>
 
 /// Create a copy of CrmReportsControllerState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? pipelineId = freezed,Object? ownerId = freezed,Object? pipelines = null,Object? owners = null,Object? data = freezed,Object? isLoading = null,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? pipelineId = freezed,Object? ownerId = freezed,Object? pipelines = null,Object? owners = null,Object? data = freezed,Object? isLoading = null,Object? exportingSection = freezed,Object? errorMessage = freezed,}) {
   return _then(_CrmReportsControllerState(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as CrmPeriod,pipelineId: freezed == pipelineId ? _self.pipelineId : pipelineId // ignore: cast_nullable_to_non_nullable
@@ -301,7 +303,8 @@ as String?,pipelines: null == pipelines ? _self._pipelines : pipelines // ignore
 as List<CrmPipeline>,owners: null == owners ? _self._owners : owners // ignore: cast_nullable_to_non_nullable
 as List<CrmLeadOwnerOption>,data: freezed == data ? _self.data : data // ignore: cast_nullable_to_non_nullable
 as CrmReportData?,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
-as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as bool,exportingSection: freezed == exportingSection ? _self.exportingSection : exportingSection // ignore: cast_nullable_to_non_nullable
+as String?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

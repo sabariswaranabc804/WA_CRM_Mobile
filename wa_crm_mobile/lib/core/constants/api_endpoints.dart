@@ -92,6 +92,7 @@ class ApiEndpoints {
   static const String crmDocumentsStats = '/crm/documents/stats';
   static const String crmDocumentsTags = '/crm/documents/tags';
   static const String crmReports = '/crm/reports';
+  static const String crmReportsExport = '/crm/reports/export';
   static const String crmTasks = '/crm/activities/tasks';
   static const String crmTasksSummary = '/crm/activities/tasks/summary';
   static const String crmCalls = '/crm/activities/calls';

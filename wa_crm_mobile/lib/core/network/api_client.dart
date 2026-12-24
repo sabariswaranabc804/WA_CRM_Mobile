@@ -51,6 +51,28 @@ class ApiClient {
     }
   }
 
+  Future<String> getRawTextApiConnection({
+    required String url,
+    dynamic queryParameters,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final response = await _dio.get<String>(
+        url,
+        queryParameters: queryParameters,
+        options: Options(
+          responseType: ResponseType.plain,
+          extra: {
+            'requiresAuth': requiresAuth,
+          },
+        ),
+      );
+      return response.data ?? '';
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<dynamic> postApiConnection({
     required String url,
     required dynamic params,

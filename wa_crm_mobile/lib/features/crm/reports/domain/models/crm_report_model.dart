@@ -1,8 +1,29 @@
+import 'package:intl/intl.dart';
 import 'package:wa_crm_mobile/core/utils/json_utils.dart';
 import 'package:wa_crm_mobile/features/crm/dashboard/domain/models/crm_dashboard_model.dart';
 
+/// Supported CSV export sections for `GET /api/v1/crm/reports/export`.
+enum CrmReportExportSection {
+  trend('trend', 'Trend'),
+  funnel('funnel', 'Funnel'),
+  stages('stages', 'Stages'),
+  owners('owners', 'Owners'),
+  sources('sources', 'Sources'),
+  channels('channels', 'Channels'),
+  lostReasons('lost_reasons', 'Lost reasons');
+
+  final String key;
+  final String label;
+
+  const CrmReportExportSection(this.key, this.label);
+}
+
 /// Complete CRM Report payload from `GET /api/v1/crm/reports`.
 class CrmReportData {
+  final String? periodFrom;
+  final String? periodTo;
+  final String? previousPeriodFrom;
+  final String? previousPeriodTo;
   final String? pipelineName;
   final CrmKpiMetric newDealsMetric;
   final CrmKpiMetric wonDealsMetric;
@@ -20,8 +41,13 @@ class CrmReportData {
   final int tasksDueToday;
   final int tasksOverdue;
   final List<CrmActivityTypeStat> activityByType;
+  final CrmReportTrend trend;
 
   const CrmReportData({
+    this.periodFrom,
+    this.periodTo,
+    this.previousPeriodFrom,
+    this.previousPeriodTo,
     this.pipelineName,
     this.newDealsMetric = const CrmKpiMetric(),
     this.wonDealsMetric = const CrmKpiMetric(),
@@ -39,6 +65,7 @@ class CrmReportData {
     this.tasksDueToday = 0,
     this.tasksOverdue = 0,
     this.activityByType = const [],
+    this.trend = const CrmReportTrend(),
   });
 
   int get newDeals => newDealsMetric.intValue;
@@ -49,13 +76,39 @@ class CrmReportData {
   int get totalLoggedActivities =>
       activityByType.fold<int>(0, (sum, a) => sum + a.count);
 
+  /// e.g. `1 Dec – 24 Dec vs 7 Nov – 30 Nov`
+  String? get comparisonRangeLabel {
+    final cur = _formatRange(periodFrom, periodTo);
+    final prev = _formatRange(previousPeriodFrom, previousPeriodTo);
+    if (cur == null) return null;
+    if (prev == null) return cur;
+    return '$cur vs $prev';
+  }
+
+  /// e.g. `Contacted 100% → Eligibility / KYC 0%`
+  String? get funnelStepConversionText {
+    if (funnel.length < 2) return null;
+    final steps = funnel.skip(1).map((s) {
+      final pct = s.stepConversion.toStringAsFixed(0);
+      return '${s.name} $pct%';
+    }).join(' → ');
+    return 'Step conversion: $steps';
+  }
+
   factory CrmReportData.fromJson(Map<String, dynamic> json) {
+    final period = _asMap(json['period']);
+    final prevPeriod = _asMap(json['previous_period']);
     final kpis = _asMap(json['kpis']);
     final pipeline = _asMap(json['pipeline']);
     final activities = _asMap(json['activities']);
     final tasks = _asMap(activities['tasks']);
+    final trendMap = _asMap(json['trend']);
 
     return CrmReportData(
+      periodFrom: period['from']?.toString(),
+      periodTo: period['to']?.toString(),
+      previousPeriodFrom: prevPeriod['from']?.toString(),
+      previousPeriodTo: prevPeriod['to']?.toString(),
       pipelineName: pipeline['name']?.toString(),
       newDealsMetric: CrmKpiMetric.fromDynamic(kpis['new_deals']),
       wonDealsMetric: CrmKpiMetric.fromDynamic(kpis['won_deals']),
@@ -78,8 +131,58 @@ class CrmReportData {
       activityByType: _asMapList(activities['by_type'])
           .map(CrmActivityTypeStat.fromJson)
           .toList(),
+      trend: CrmReportTrend.fromJson(trendMap),
     );
   }
+}
+
+class CrmReportTrend {
+  final String granularity;
+  final List<CrmTrendBucket> buckets;
+
+  const CrmReportTrend({
+    this.granularity = 'day',
+    this.buckets = const [],
+  });
+
+  bool get hasActivity =>
+      buckets.any((b) => b.created > 0 || b.won > 0);
+
+  factory CrmReportTrend.fromJson(Map<String, dynamic> json) {
+    return CrmReportTrend(
+      granularity: json['granularity']?.toString() ?? 'day',
+      buckets: _asMapList(json['buckets'])
+          .map(CrmTrendBucket.fromJson)
+          .toList(),
+    );
+  }
+}
+
+class CrmTrendBucket {
+  final String bucket;
+  final int created;
+  final int won;
+  final int wonValuePaise;
+
+  const CrmTrendBucket({
+    required this.bucket,
+    this.created = 0,
+    this.won = 0,
+    this.wonValuePaise = 0,
+  });
+
+  String get shortLabel {
+    final dt = DateTime.tryParse(bucket);
+    if (dt == null) return bucket;
+    return DateFormat('d MMM').format(dt);
+  }
+
+  factory CrmTrendBucket.fromJson(Map<String, dynamic> json) => CrmTrendBucket(
+        bucket: json['bucket']?.toString() ?? '',
+        created: asInt(json['created']),
+        won: asInt(json['won']),
+        wonValuePaise: asInt(json['won_value_paise']),
+      );
 }
 
 class CrmStageTimeStat {
@@ -99,6 +202,12 @@ class CrmStageTimeStat {
     if (slaHours == null || slaHours! <= 0) return 'No SLA';
     if (slaHours! >= 24 && slaHours! % 24 == 0) return 'SLA ${slaHours! ~/ 24}d';
     return 'SLA ${slaHours}h';
+  }
+
+  String get detailSummary {
+    final avgText = avgHours > 0 ? '${avgHours.toStringAsFixed(1)}h' : '—';
+    final slaPart = (slaHours != null && slaHours! > 0) ? ' / $slaLabel' : '';
+    return '$avgText$slaPart · $moves moves';
   }
 
   factory CrmStageTimeStat.fromJson(Map<String, dynamic> json) {
@@ -123,7 +232,10 @@ class CrmActivityTypeStat {
   String get displayLabel {
     final cleaned = type.replaceAll('_', ' ').trim();
     if (cleaned.isEmpty) return 'Other';
-    return cleaned[0].toUpperCase() + cleaned.substring(1);
+    return cleaned
+        .split(' ')
+        .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
   }
 
   factory CrmActivityTypeStat.fromJson(Map<String, dynamic> json) =>
@@ -131,6 +243,15 @@ class CrmActivityTypeStat {
         type: json['type']?.toString() ?? 'other',
         count: asInt(json['count']),
       );
+}
+
+String? _formatRange(String? fromRaw, String? toRaw) {
+  if (fromRaw == null || toRaw == null) return null;
+  final from = DateTime.tryParse(fromRaw);
+  final to = DateTime.tryParse(toRaw);
+  if (from == null || to == null) return null;
+  final fmt = DateFormat('d MMM');
+  return '${fmt.format(from)} – ${fmt.format(to)}';
 }
 
 Map<String, dynamic> _asMap(dynamic value) {
