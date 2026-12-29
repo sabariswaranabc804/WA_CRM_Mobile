@@ -42,7 +42,7 @@ Follow: `Screen → @riverpod Controller → @riverpod Repository → ApiClient`
 
 ## 5. Verification Checklist (After Every Change)
 Run from `wa_crm_mobile/`:
-1. `dart run build_runner build` (full run — do NOT use `--build-filter`).
+1. `dart run build_runner build` (full run — do NOT use `-      -build-filter`).
 2. `flutter analyze <changed paths>` — must be **0 errors, 0 warnings**.
 3. `flutter test <relevant test paths>` — all tests must pass.
 4. Confirm every non-generated `.dart` file touched is **< 800 lines**.
