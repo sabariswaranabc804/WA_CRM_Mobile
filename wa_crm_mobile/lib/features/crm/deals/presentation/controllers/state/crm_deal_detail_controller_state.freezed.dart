@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CrmDealDetailControllerState {
 
- CrmDeal? get deal; CrmPipeline? get pipeline; List<CrmLeadOwnerOption> get owners; List<CrmDealActivity> get activities; List<CrmDealTask> get tasks; List<CrmDocumentItem> get documents; bool get isLoading; bool get isMutating; String? get errorMessage;
+ CrmDeal? get deal; CrmPipeline? get pipeline; List<CrmLeadOwnerOption> get owners; List<CrmDealActivity> get activities; List<CrmDealTask> get tasks; List<CrmMeetingItem> get meetings; List<CrmDocumentItem> get documents; bool get isLoading; bool get isMutating; String? get errorMessage;
 /// Create a copy of CrmDealDetailControllerState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $CrmDealDetailControllerStateCopyWith<CrmDealDetailControllerState> get copyWith
 @override
 bool operator ==(Object other) {
   final _this = this as CrmDealDetailControllerState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CrmDealDetailControllerState&&(identical(other.deal, _this.deal) || other.deal == _this.deal)&&(identical(other.pipeline, _this.pipeline) || other.pipeline == _this.pipeline)&&const DeepCollectionEquality().equals(other.owners, _this.owners)&&const DeepCollectionEquality().equals(other.activities, _this.activities)&&const DeepCollectionEquality().equals(other.tasks, _this.tasks)&&const DeepCollectionEquality().equals(other.documents, _this.documents)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.isMutating, _this.isMutating) || other.isMutating == _this.isMutating)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CrmDealDetailControllerState&&(identical(other.deal, _this.deal) || other.deal == _this.deal)&&(identical(other.pipeline, _this.pipeline) || other.pipeline == _this.pipeline)&&const DeepCollectionEquality().equals(other.owners, _this.owners)&&const DeepCollectionEquality().equals(other.activities, _this.activities)&&const DeepCollectionEquality().equals(other.tasks, _this.tasks)&&const DeepCollectionEquality().equals(other.meetings, _this.meetings)&&const DeepCollectionEquality().equals(other.documents, _this.documents)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.isMutating, _this.isMutating) || other.isMutating == _this.isMutating)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CrmDealDetailControllerState;
-  return Object.hash(runtimeType,_this.deal,_this.pipeline,const DeepCollectionEquality().hash(_this.owners),const DeepCollectionEquality().hash(_this.activities),const DeepCollectionEquality().hash(_this.tasks),const DeepCollectionEquality().hash(_this.documents),_this.isLoading,_this.isMutating,_this.errorMessage);
+  return Object.hash(runtimeType,_this.deal,_this.pipeline,const DeepCollectionEquality().hash(_this.owners),const DeepCollectionEquality().hash(_this.activities),const DeepCollectionEquality().hash(_this.tasks),const DeepCollectionEquality().hash(_this.meetings),const DeepCollectionEquality().hash(_this.documents),_this.isLoading,_this.isMutating,_this.errorMessage);
 }
 
 @override
 String toString() {
   final _this = this as CrmDealDetailControllerState;
-  return 'CrmDealDetailControllerState(deal: ${_this.deal}, pipeline: ${_this.pipeline}, owners: ${_this.owners}, activities: ${_this.activities}, tasks: ${_this.tasks}, documents: ${_this.documents}, isLoading: ${_this.isLoading}, isMutating: ${_this.isMutating}, errorMessage: ${_this.errorMessage})';
+  return 'CrmDealDetailControllerState(deal: ${_this.deal}, pipeline: ${_this.pipeline}, owners: ${_this.owners}, activities: ${_this.activities}, tasks: ${_this.tasks}, meetings: ${_this.meetings}, documents: ${_this.documents}, isLoading: ${_this.isLoading}, isMutating: ${_this.isMutating}, errorMessage: ${_this.errorMessage})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CrmDealDetailControllerStateCopyWith<$Res>  {
   factory $CrmDealDetailControllerStateCopyWith(CrmDealDetailControllerState value, $Res Function(CrmDealDetailControllerState) _then) = _$CrmDealDetailControllerStateCopyWithImpl;
 @useResult
 $Res call({
- CrmDeal? deal, CrmPipeline? pipeline, List<CrmLeadOwnerOption> owners, List<CrmDealActivity> activities, List<CrmDealTask> tasks, List<CrmDocumentItem> documents, bool isLoading, bool isMutating, String? errorMessage
+ CrmDeal? deal, CrmPipeline? pipeline, List<CrmLeadOwnerOption> owners, List<CrmDealActivity> activities, List<CrmDealTask> tasks, List<CrmMeetingItem> meetings, List<CrmDocumentItem> documents, bool isLoading, bool isMutating, String? errorMessage
 });
 
 
@@ -68,14 +68,15 @@ class _$CrmDealDetailControllerStateCopyWithImpl<$Res>
 
 /// Create a copy of CrmDealDetailControllerState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? deal = freezed,Object? pipeline = freezed,Object? owners = null,Object? activities = null,Object? tasks = null,Object? documents = null,Object? isLoading = null,Object? isMutating = null,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? deal = freezed,Object? pipeline = freezed,Object? owners = null,Object? activities = null,Object? tasks = null,Object? meetings = null,Object? documents = null,Object? isLoading = null,Object? isMutating = null,Object? errorMessage = freezed,}) {
   return _then(CrmDealDetailControllerState(
 deal: freezed == deal ? _self.deal : deal // ignore: cast_nullable_to_non_nullable
 as CrmDeal?,pipeline: freezed == pipeline ? _self.pipeline : pipeline // ignore: cast_nullable_to_non_nullable
 as CrmPipeline?,owners: null == owners ? _self.owners : owners // ignore: cast_nullable_to_non_nullable
 as List<CrmLeadOwnerOption>,activities: null == activities ? _self.activities : activities // ignore: cast_nullable_to_non_nullable
 as List<CrmDealActivity>,tasks: null == tasks ? _self.tasks : tasks // ignore: cast_nullable_to_non_nullable
-as List<CrmDealTask>,documents: null == documents ? _self.documents : documents // ignore: cast_nullable_to_non_nullable
+as List<CrmDealTask>,meetings: null == meetings ? _self.meetings : meetings // ignore: cast_nullable_to_non_nullable
+as List<CrmMeetingItem>,documents: null == documents ? _self.documents : documents // ignore: cast_nullable_to_non_nullable
 as List<CrmDocumentItem>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,isMutating: null == isMutating ? _self.isMutating : isMutating // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
@@ -164,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CrmDeal? deal,  CrmPipeline? pipeline,  List<CrmLeadOwnerOption> owners,  List<CrmDealActivity> activities,  List<CrmDealTask> tasks,  List<CrmDocumentItem> documents,  bool isLoading,  bool isMutating,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CrmDeal? deal,  CrmPipeline? pipeline,  List<CrmLeadOwnerOption> owners,  List<CrmDealActivity> activities,  List<CrmDealTask> tasks,  List<CrmMeetingItem> meetings,  List<CrmDocumentItem> documents,  bool isLoading,  bool isMutating,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CrmDealDetailControllerState() when $default != null:
-return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.tasks,_that.documents,_that.isLoading,_that.isMutating,_that.errorMessage);case _:
+return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.tasks,_that.meetings,_that.documents,_that.isLoading,_that.isMutating,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -185,10 +186,10 @@ return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.ta
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CrmDeal? deal,  CrmPipeline? pipeline,  List<CrmLeadOwnerOption> owners,  List<CrmDealActivity> activities,  List<CrmDealTask> tasks,  List<CrmDocumentItem> documents,  bool isLoading,  bool isMutating,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CrmDeal? deal,  CrmPipeline? pipeline,  List<CrmLeadOwnerOption> owners,  List<CrmDealActivity> activities,  List<CrmDealTask> tasks,  List<CrmMeetingItem> meetings,  List<CrmDocumentItem> documents,  bool isLoading,  bool isMutating,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _CrmDealDetailControllerState():
-return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.tasks,_that.documents,_that.isLoading,_that.isMutating,_that.errorMessage);case _:
+return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.tasks,_that.meetings,_that.documents,_that.isLoading,_that.isMutating,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +206,10 @@ return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.ta
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CrmDeal? deal,  CrmPipeline? pipeline,  List<CrmLeadOwnerOption> owners,  List<CrmDealActivity> activities,  List<CrmDealTask> tasks,  List<CrmDocumentItem> documents,  bool isLoading,  bool isMutating,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CrmDeal? deal,  CrmPipeline? pipeline,  List<CrmLeadOwnerOption> owners,  List<CrmDealActivity> activities,  List<CrmDealTask> tasks,  List<CrmMeetingItem> meetings,  List<CrmDocumentItem> documents,  bool isLoading,  bool isMutating,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _CrmDealDetailControllerState() when $default != null:
-return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.tasks,_that.documents,_that.isLoading,_that.isMutating,_that.errorMessage);case _:
+return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.tasks,_that.meetings,_that.documents,_that.isLoading,_that.isMutating,_that.errorMessage);case _:
   return null;
 
 }
@@ -220,7 +221,7 @@ return $default(_that.deal,_that.pipeline,_that.owners,_that.activities,_that.ta
 
 
 class _CrmDealDetailControllerState extends CrmDealDetailControllerState {
-  const _CrmDealDetailControllerState({this.deal, this.pipeline,  List<CrmLeadOwnerOption> owners = const [],  List<CrmDealActivity> activities = const [],  List<CrmDealTask> tasks = const [],  List<CrmDocumentItem> documents = const [], this.isLoading = true, this.isMutating = false, this.errorMessage}): _owners = owners,_activities = activities,_tasks = tasks,_documents = documents,super._();
+  const _CrmDealDetailControllerState({this.deal, this.pipeline,  List<CrmLeadOwnerOption> owners = const [],  List<CrmDealActivity> activities = const [],  List<CrmDealTask> tasks = const [],  List<CrmMeetingItem> meetings = const [],  List<CrmDocumentItem> documents = const [], this.isLoading = true, this.isMutating = false, this.errorMessage}): _owners = owners,_activities = activities,_tasks = tasks,_meetings = meetings,_documents = documents,super._();
   
 
 @override final  CrmDeal? deal;
@@ -246,6 +247,13 @@ class _CrmDealDetailControllerState extends CrmDealDetailControllerState {
   return EqualUnmodifiableListView(_tasks);
 }
 
+ final  List<CrmMeetingItem> _meetings;
+@override@JsonKey() List<CrmMeetingItem> get meetings {
+  if (_meetings is EqualUnmodifiableListView) return _meetings;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_meetings);
+}
+
  final  List<CrmDocumentItem> _documents;
 @override@JsonKey() List<CrmDocumentItem> get documents {
   if (_documents is EqualUnmodifiableListView) return _documents;
@@ -267,18 +275,18 @@ _$CrmDealDetailControllerStateCopyWith<_CrmDealDetailControllerState> get copyWi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CrmDealDetailControllerState&&(identical(other.deal, deal) || other.deal == deal)&&(identical(other.pipeline, pipeline) || other.pipeline == pipeline)&&const DeepCollectionEquality().equals(other.owners, _owners)&&const DeepCollectionEquality().equals(other.activities, _activities)&&const DeepCollectionEquality().equals(other.tasks, _tasks)&&const DeepCollectionEquality().equals(other.documents, _documents)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.isMutating, isMutating) || other.isMutating == isMutating)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CrmDealDetailControllerState&&(identical(other.deal, deal) || other.deal == deal)&&(identical(other.pipeline, pipeline) || other.pipeline == pipeline)&&const DeepCollectionEquality().equals(other.owners, _owners)&&const DeepCollectionEquality().equals(other.activities, _activities)&&const DeepCollectionEquality().equals(other.tasks, _tasks)&&const DeepCollectionEquality().equals(other.meetings, _meetings)&&const DeepCollectionEquality().equals(other.documents, _documents)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.isMutating, isMutating) || other.isMutating == isMutating)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,deal,pipeline,const DeepCollectionEquality().hash(_owners),const DeepCollectionEquality().hash(_activities),const DeepCollectionEquality().hash(_tasks),const DeepCollectionEquality().hash(_documents),isLoading,isMutating,errorMessage);
+    return Object.hash(runtimeType,deal,pipeline,const DeepCollectionEquality().hash(_owners),const DeepCollectionEquality().hash(_activities),const DeepCollectionEquality().hash(_tasks),const DeepCollectionEquality().hash(_meetings),const DeepCollectionEquality().hash(_documents),isLoading,isMutating,errorMessage);
 }
 
 @override
 String toString() {
-    return 'CrmDealDetailControllerState(deal: $deal, pipeline: $pipeline, owners: $owners, activities: $activities, tasks: $tasks, documents: $documents, isLoading: $isLoading, isMutating: $isMutating, errorMessage: $errorMessage)';
+    return 'CrmDealDetailControllerState(deal: $deal, pipeline: $pipeline, owners: $owners, activities: $activities, tasks: $tasks, meetings: $meetings, documents: $documents, isLoading: $isLoading, isMutating: $isMutating, errorMessage: $errorMessage)';
 }
 
 
@@ -289,7 +297,7 @@ abstract mixin class _$CrmDealDetailControllerStateCopyWith<$Res> implements $Cr
   factory _$CrmDealDetailControllerStateCopyWith(_CrmDealDetailControllerState value, $Res Function(_CrmDealDetailControllerState) _then) = __$CrmDealDetailControllerStateCopyWithImpl;
 @override @useResult
 $Res call({
- CrmDeal? deal, CrmPipeline? pipeline, List<CrmLeadOwnerOption> owners, List<CrmDealActivity> activities, List<CrmDealTask> tasks, List<CrmDocumentItem> documents, bool isLoading, bool isMutating, String? errorMessage
+ CrmDeal? deal, CrmPipeline? pipeline, List<CrmLeadOwnerOption> owners, List<CrmDealActivity> activities, List<CrmDealTask> tasks, List<CrmMeetingItem> meetings, List<CrmDocumentItem> documents, bool isLoading, bool isMutating, String? errorMessage
 });
 
 
@@ -306,14 +314,15 @@ class __$CrmDealDetailControllerStateCopyWithImpl<$Res>
 
 /// Create a copy of CrmDealDetailControllerState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? deal = freezed,Object? pipeline = freezed,Object? owners = null,Object? activities = null,Object? tasks = null,Object? documents = null,Object? isLoading = null,Object? isMutating = null,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? deal = freezed,Object? pipeline = freezed,Object? owners = null,Object? activities = null,Object? tasks = null,Object? meetings = null,Object? documents = null,Object? isLoading = null,Object? isMutating = null,Object? errorMessage = freezed,}) {
   return _then(_CrmDealDetailControllerState(
 deal: freezed == deal ? _self.deal : deal // ignore: cast_nullable_to_non_nullable
 as CrmDeal?,pipeline: freezed == pipeline ? _self.pipeline : pipeline // ignore: cast_nullable_to_non_nullable
 as CrmPipeline?,owners: null == owners ? _self._owners : owners // ignore: cast_nullable_to_non_nullable
 as List<CrmLeadOwnerOption>,activities: null == activities ? _self._activities : activities // ignore: cast_nullable_to_non_nullable
 as List<CrmDealActivity>,tasks: null == tasks ? _self._tasks : tasks // ignore: cast_nullable_to_non_nullable
-as List<CrmDealTask>,documents: null == documents ? _self._documents : documents // ignore: cast_nullable_to_non_nullable
+as List<CrmDealTask>,meetings: null == meetings ? _self._meetings : meetings // ignore: cast_nullable_to_non_nullable
+as List<CrmMeetingItem>,documents: null == documents ? _self._documents : documents // ignore: cast_nullable_to_non_nullable
 as List<CrmDocumentItem>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,isMutating: null == isMutating ? _self.isMutating : isMutating // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/auth/permission_guard.dart';
+import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/utils/debouncer.dart';
 import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_model.dart';
 import 'package:wa_crm_mobile/features/crm/activities/presentation/controllers/crm_activities_controller.dart';
 import 'package:wa_crm_mobile/features/crm/activities/presentation/widgets/crm_activities_tabs.dart';
+import 'package:wa_crm_mobile/features/crm/activities/presentation/widgets/crm_activity_filter_sheets.dart';
 import 'package:wa_crm_mobile/features/crm/activities/presentation/widgets/crm_activity_modals.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
@@ -107,6 +109,40 @@ class _CrmActivitiesScreenState extends ConsumerState<CrmActivitiesScreen> {
     }
   }
 
+  Future<void> _openTaskFilters() async {
+    final state = ref.read(crmActivitiesControllerProvider);
+    final ctrl = ref.read(crmActivitiesControllerProvider.notifier);
+    final picked = await showAppBottomSheet<TasksFilterSelection>(
+      context,
+      builder: (_) => CrmTasksFilterSheet(
+        initialType: state.taskTypeFilter,
+        initialOwnerId: state.taskOwnerFilter,
+        owners: state.owners,
+      ),
+    );
+    if (picked != null && mounted) {
+      await ctrl.applyTaskFilters(type: picked.type, ownerId: picked.ownerId);
+    }
+  }
+
+  Future<void> _openCallFilters() async {
+    final state = ref.read(crmActivitiesControllerProvider);
+    final ctrl = ref.read(crmActivitiesControllerProvider.notifier);
+    final picked = await showAppBottomSheet<CallsFilterSelection>(
+      context,
+      builder: (_) => CrmCallsFilterSheet(
+        initialKind: state.callKindFilter,
+        initialDirection: state.callDirectionFilter,
+      ),
+    );
+    if (picked != null && mounted) {
+      await ctrl.applyCallFilters(
+        kind: picked.kind,
+        direction: picked.direction,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!canAny(
@@ -147,8 +183,36 @@ class _CrmActivitiesScreenState extends ConsumerState<CrmActivitiesScreen> {
       );
     }
 
+    final taskFilterCount = (state.taskTypeFilter != null ? 1 : 0) +
+        (state.taskOwnerFilter != null ? 1 : 0);
+    final callFilterCount = (state.callKindFilter != 'all' ? 1 : 0) +
+        (state.callDirectionFilter != null ? 1 : 0);
+    final activeFilterCount =
+        state.tabIndex == 0 ? taskFilterCount : callFilterCount;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Activities')),
+      appBar: AppBar(
+        title: const Text('Activities'),
+        actions: [
+          if (state.tabIndex == 0 || state.tabIndex == 2)
+            IconButton(
+              tooltip: state.tabIndex == 0 ? 'Filter tasks' : 'Filter calls',
+              onPressed: state.tabIndex == 0
+                  ? _openTaskFilters
+                  : _openCallFilters,
+              icon: Badge(
+                isLabelVisible: activeFilterCount > 0,
+                label: Text('$activeFilterCount'),
+                child: Icon(
+                  Icons.tune_rounded,
+                  color: activeFilterCount > 0
+                      ? AppColors.accent(context)
+                      : null,
+                ),
+              ),
+            ),
+        ],
+      ),
       floatingActionButton: fab,
       body: Column(
         children: [

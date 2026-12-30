@@ -64,7 +64,7 @@ final class CrmDealDetailControllerProvider
 }
 
 String _$crmDealDetailControllerHash() =>
-    r'f2e0432f8bb927964210b88c9cabe11da609386e';
+    r'6d18a6cd97383cc9796a4fb02ffc5c14cb843b44';
 
 final class CrmDealDetailControllerFamily extends $Family
     with

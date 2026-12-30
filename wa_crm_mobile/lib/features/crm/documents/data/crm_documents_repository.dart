@@ -102,6 +102,7 @@ class CrmDocumentsRepository {
     String? tags,
     String? relatedType,
     String? relatedId,
+    bool shareLinked = false,
   }) async {
     final map = <String, dynamic>{
       'file': await MultipartFile.fromFile(filePath, filename: fileName),
@@ -113,10 +114,21 @@ class CrmDocumentsRepository {
       if (relatedType != null && relatedType.isNotEmpty)
         'related_type': relatedType,
       if (relatedId != null && relatedId.isNotEmpty) 'related_id': relatedId,
+      if (shareLinked) 'share_linked': 'true',
     };
     await apiClient.postMultipartApiConnection(
       url: ApiEndpoints.crmDocuments,
       formData: FormData.fromMap(map),
+    );
+  }
+
+  Future<List<int>> fetchDocumentBytes(
+    String id, {
+    bool inline = false,
+  }) {
+    return apiClient.getBytesApiConnection(
+      url: '${ApiEndpoints.crmDocument(id)}/file',
+      queryParameters: inline ? {'inline': '1'} : null,
     );
   }
 

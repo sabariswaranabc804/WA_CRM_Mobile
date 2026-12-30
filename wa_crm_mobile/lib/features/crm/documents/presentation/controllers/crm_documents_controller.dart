@@ -91,6 +91,9 @@ class CrmDocumentsController extends _$CrmDocumentsController {
     required String category,
     String? description,
     String? tags,
+    String? relatedType,
+    String? relatedId,
+    bool shareLinked = false,
   }) async {
     state = state.copyWith(isMutating: true);
     try {
@@ -101,6 +104,9 @@ class CrmDocumentsController extends _$CrmDocumentsController {
         category: category,
         description: description,
         tags: tags,
+        relatedType: relatedType,
+        relatedId: relatedId,
+        shareLinked: shareLinked,
       );
       await load();
     } finally {

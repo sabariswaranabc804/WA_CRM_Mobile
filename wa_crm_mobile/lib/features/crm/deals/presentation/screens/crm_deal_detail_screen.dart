@@ -6,10 +6,15 @@ import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
+import 'package:wa_crm_mobile/features/crm/activities/presentation/widgets/crm_activity_modals.dart';
 import 'package:wa_crm_mobile/features/crm/deals/domain/models/crm_deal_model.dart';
 import 'package:wa_crm_mobile/features/crm/deals/presentation/controllers/crm_deal_detail_controller.dart';
+import 'package:wa_crm_mobile/features/crm/deals/presentation/widgets/crm_deal_detail_cards.dart';
 import 'package:wa_crm_mobile/features/crm/deals/presentation/widgets/crm_deal_detail_sections.dart';
 import 'package:wa_crm_mobile/features/crm/deals/presentation/widgets/crm_deal_form_sheet.dart';
+import 'package:wa_crm_mobile/features/crm/documents/data/crm_documents_repository.dart';
+import 'package:wa_crm_mobile/features/crm/documents/presentation/widgets/crm_document_file_actions.dart';
+import 'package:wa_crm_mobile/features/crm/documents/presentation/widgets/crm_document_modals.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_formatters.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
@@ -389,6 +394,10 @@ class CrmDealDetailScreen extends ConsumerWidget {
             children: [
               AppInfoRow('Value', CrmFormatters.formatPaise(deal.valuePaise)),
               AppInfoRow('Stage', deal.stageName ?? '—'),
+              if (state.pipeline != null && deal.stageId != null)
+                ...state.pipeline!.stages
+                    .where((s) => s.id == deal.stageId)
+                    .map((s) => AppInfoRow('Probability', '${s.probability}%')),
               AppInfoRow('Pipeline', deal.pipelineName ?? '—'),
               AppInfoRow('Owner', deal.ownerName ?? 'Unassigned'),
               AppInfoRow(
@@ -408,24 +417,11 @@ class CrmDealDetailScreen extends ConsumerWidget {
           ),
         ),
 
-        // Dynamic Attributes
-        if (deal.attributes.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.lg),
-          _sectionTitle(context, 'ADDITIONAL DETAILS'),
-          const SizedBox(height: AppSpacing.xs),
-          AppCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: deal.attributes.entries
-                  .where((e) => e.value != null && '${e.value}'.isNotEmpty)
-                  .map(
-                    (e) => AppInfoRow(e.key.replaceAll('_', ' '), '${e.value}'),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
+        // Finance & Insurance Details (exact 4 web fields + any extra attributes)
+        const SizedBox(height: AppSpacing.lg),
+        _sectionTitle(context, 'FINANCE & INSURANCE DETAILS'),
+        const SizedBox(height: AppSpacing.xs),
+        CrmDealFinanceCard(attributes: deal.attributes),
 
         // Activity Logger
         if (canEdit) ...[
@@ -444,6 +440,25 @@ class CrmDealDetailScreen extends ConsumerWidget {
                 }
               }
             },
+          ),
+        ],
+
+        // Meetings (permission-gated)
+        if (can(ref, 'appointment.view') || can(ref, 'appointment.create')) ...[
+          const SizedBox(height: AppSpacing.lg),
+          CrmDealMeetingsCard(
+            meetings: state.meetings,
+            canBook: can(ref, 'appointment.create'),
+            onBook: () => showAppBottomSheet<bool>(
+              context,
+              builder: (_) => BookMeetingSheet(
+                leadId: dealId,
+                onSubmit: (params) async {
+                  await controller.bookMeeting(params);
+                  if (context.mounted) showAppSnack(context, 'Meeting booked');
+                },
+              ),
+            ),
           ),
         ],
 
@@ -490,7 +505,59 @@ class CrmDealDetailScreen extends ConsumerWidget {
         // Documents (permission-gated)
         if (canViewDocs) ...[
           const SizedBox(height: AppSpacing.lg),
-          _sectionTitle(context, 'DOCUMENTS (${state.documents.length})'),
+          Row(
+            children: [
+              Expanded(
+                child: _sectionTitle(
+                  context,
+                  'DOCUMENTS (${state.documents.length})',
+                ),
+              ),
+              if (can(ref, 'crm_document.upload'))
+                TextButton.icon(
+                  icon: const Icon(Icons.upload_file_rounded, size: 16),
+                  label: const Text('Upload'),
+                  onPressed: () async {
+                    final uploaded = await showAppBottomSheet<bool>(
+                      context,
+                      builder: (_) => CrmDocumentFormSheet(
+                        relatedLabel: deal.displayTitle,
+                        shareLinkedLabel: 'Also show on the lead',
+                        shareLinkedHelper:
+                            'Appears on the lead this deal was converted from.',
+                        onUpload: ({
+                          required String filePath,
+                          required String fileName,
+                          String? name,
+                          required String category,
+                          String? description,
+                          String? tags,
+                          String? relatedType,
+                          String? relatedId,
+                          bool shareLinked = false,
+                        }) =>
+                            ref
+                                .read(crmDocumentsRepositoryProvider)
+                                .uploadDocument(
+                                  filePath: filePath,
+                                  fileName: fileName,
+                                  name: name,
+                                  category: category,
+                                  description: description,
+                                  tags: tags,
+                                  relatedType: 'deal',
+                                  relatedId: dealId,
+                                  shareLinked: shareLinked,
+                                ),
+                      ),
+                    );
+                    if (uploaded == true) {
+                      await controller.load();
+                    }
+                  },
+                ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.xs),
           AppCard(
             margin: EdgeInsets.zero,
@@ -508,6 +575,8 @@ class CrmDealDetailScreen extends ConsumerWidget {
                           (d) => ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
+                            onTap: () =>
+                                CrmDocumentFileActions.view(context, ref, d),
                             leading: const Icon(
                               Icons.description_outlined,
                               size: 18,
@@ -519,6 +588,20 @@ class CrmDealDetailScreen extends ConsumerWidget {
                             ),
                             subtitle:
                                 d.category != null ? Text(d.category!) : null,
+                            trailing: IconButton(
+                              tooltip: 'Download ${d.name}',
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.download_outlined,
+                                size: 18,
+                              ),
+                              onPressed: () =>
+                                  CrmDocumentFileActions.download(
+                                context,
+                                ref,
+                                d,
+                              ),
+                            ),
                           ),
                         )
                         .toList(),
@@ -530,53 +613,7 @@ class CrmDealDetailScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         _sectionTitle(context, 'TIMELINE (${state.activities.length})'),
         const SizedBox(height: AppSpacing.xs),
-        AppCard(
-          margin: EdgeInsets.zero,
-          child: state.activities.isEmpty
-              ? Text(
-                  'No activity yet.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.subtitle(context),
-                  ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: state.activities
-                      .map(
-                        (a) => Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                [
-                                  a.type.replaceAll('_', ' ').toUpperCase(),
-                                  if (a.userName != null &&
-                                      a.userName!.isNotEmpty)
-                                    a.userName!,
-                                  if (a.createdAt != null &&
-                                      a.createdAt!.isNotEmpty)
-                                    _formatDate(a.createdAt),
-                                ].join(' • '),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.accent(context),
-                                ),
-                              ),
-                              if (a.body != null && a.body!.isNotEmpty)
-                                Text(
-                                  a.body!,
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                            ],
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-        ),
+        CrmDealTimelineCard(activities: state.activities),
       ],
     );
   }

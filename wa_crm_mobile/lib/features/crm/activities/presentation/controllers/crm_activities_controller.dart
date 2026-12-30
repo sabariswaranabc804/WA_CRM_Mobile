@@ -68,6 +68,29 @@ class CrmActivitiesController extends _$CrmActivitiesController {
     await loadCurrentTab();
   }
 
+  Future<void> applyTaskFilters({
+    required String? type,
+    required String? ownerId,
+  }) async {
+    state = state.copyWith(
+      taskTypeFilter: (type == null || type.isEmpty) ? null : type,
+      taskOwnerFilter: (ownerId == null || ownerId.isEmpty) ? null : ownerId,
+    );
+    await loadCurrentTab();
+  }
+
+  Future<void> applyCallFilters({
+    required String kind,
+    required String? direction,
+  }) async {
+    state = state.copyWith(
+      callKindFilter: kind.isEmpty ? 'all' : kind,
+      callDirectionFilter:
+          (direction == null || direction.isEmpty) ? null : direction,
+    );
+    await loadCurrentTab();
+  }
+
   Future<void> setUpcomingMeetings(bool upcoming) async {
     if (state.upcomingMeetings == upcoming) return;
     state = state.copyWith(upcomingMeetings: upcoming);

@@ -73,6 +73,28 @@ class ApiClient {
     }
   }
 
+  Future<List<int>> getBytesApiConnection({
+    required String url,
+    dynamic queryParameters,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        url,
+        queryParameters: queryParameters,
+        options: Options(
+          responseType: ResponseType.bytes,
+          extra: {
+            'requiresAuth': requiresAuth,
+          },
+        ),
+      );
+      return response.data ?? const <int>[];
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<dynamic> postApiConnection({
     required String url,
     required dynamic params,

@@ -103,6 +103,44 @@ class CrmDealsRepository {
     return CrmDeal.fromJson(_extractDataMap(response));
   }
 
+  /// Dedicated stage transition endpoint (`POST /api/v1/leads/:id/stage`).
+  /// Fixes `"At least one field to update"` caused by sending `stage_id` via PATCH.
+  Future<CrmDeal> moveStage(String id, String stageId) async {
+    final response = await apiClient.postApiConnection(
+      url: ApiEndpoints.dealStage(id),
+      params: {'stage_id': int.tryParse(stageId) ?? stageId},
+    );
+    return CrmDeal.fromJson(_extractDataMap(response));
+  }
+
+  /// Dedicated owner assignment endpoint (`POST /api/v1/leads/:id/assign`).
+  Future<void> assignOwner(String id, String? ownerId) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.dealAssign(id),
+      params: {
+        'owner_id': (ownerId == null || ownerId.isEmpty)
+            ? null
+            : (int.tryParse(ownerId) ?? ownerId),
+      },
+    );
+  }
+
+  /// Dedicated close endpoint (`POST /api/v1/leads/:id/close`) for Won / Lost.
+  Future<void> closeDeal(
+    String id, {
+    required String status,
+    String? lostReason,
+  }) async {
+    await apiClient.postApiConnection(
+      url: ApiEndpoints.dealClose(id),
+      params: {
+        'status': status,
+        if (lostReason != null && lostReason.trim().isNotEmpty)
+          'lost_reason': lostReason.trim(),
+      },
+    );
+  }
+
   Future<void> deleteDeal(String id) async {
     await apiClient.deleteApiConnection(url: ApiEndpoints.deal(id));
   }

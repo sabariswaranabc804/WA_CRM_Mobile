@@ -7,6 +7,7 @@ import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/utils/debouncer.dart';
 import 'package:wa_crm_mobile/features/crm/documents/domain/models/crm_document_model.dart';
 import 'package:wa_crm_mobile/features/crm/documents/presentation/controllers/crm_documents_controller.dart';
+import 'package:wa_crm_mobile/features/crm/documents/presentation/widgets/crm_document_file_actions.dart';
 import 'package:wa_crm_mobile/features/crm/documents/presentation/widgets/crm_document_modals.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_kpi_card.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
@@ -22,13 +23,23 @@ class _CrmDocumentsScreenState extends ConsumerState<CrmDocumentsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final Debouncer _debouncer = Debouncer(kSearchDebounce);
 
-  static const _categories = [
+  static const _baseCategories = [
     'all',
     'contract',
     'proposal',
     'invoice',
     'agreement',
   ];
+
+  List<String> _buildCategories(CrmDocumentsControllerState state) {
+    final list = <String>[..._baseCategories];
+    final extra = state.stats?.byCategory.keys ?? const <String>[];
+    for (final cat in extra) {
+      final lower = cat.toLowerCase();
+      if (!list.contains(lower)) list.add(lower);
+    }
+    return list;
+  }
 
   @override
   void dispose() {
@@ -241,21 +252,27 @@ class _CrmDocumentsScreenState extends ConsumerState<CrmDocumentsScreen> {
           ),
           SizedBox(
             height: 44,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              scrollDirection: Axis.horizontal,
-              itemCount: _categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-              itemBuilder: (_, i) {
-                final cat = _categories[i];
-                final count = cat == 'all'
-                    ? state.stats?.total
-                    : state.stats?.countFor(cat);
-                final label = cat[0].toUpperCase() + cat.substring(1);
-                return ChoiceChip(
-                  label: Text(count == null ? label : '$label ($count)'),
-                  selected: state.category == cat,
-                  onSelected: (_) => controller.setCategory(cat),
+            child: Builder(
+              builder: (_) {
+                final categories = _buildCategories(state);
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: categories.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: AppSpacing.sm),
+                  itemBuilder: (_, i) {
+                    final cat = categories[i];
+                    final count = cat == 'all'
+                        ? state.stats?.total
+                        : state.stats?.countFor(cat);
+                    final label = cat[0].toUpperCase() + cat.substring(1);
+                    return ChoiceChip(
+                      label: Text(count == null ? label : '$label ($count)'),
+                      selected: state.category == cat,
+                      onSelected: (_) => controller.setCategory(cat),
+                    );
+                  },
                 );
               },
             ),
@@ -333,6 +350,7 @@ class _CrmDocumentsScreenState extends ConsumerState<CrmDocumentsScreen> {
         final d = state.documents[i];
         return AppCard(
           margin: EdgeInsets.zero,
+          onTap: () => CrmDocumentFileActions.view(ctx, ref, d),
           child: Row(
             children: [
               Icon(Icons.description_outlined, color: AppColors.accent(ctx)),
@@ -352,9 +370,13 @@ class _CrmDocumentsScreenState extends ConsumerState<CrmDocumentsScreen> {
                     ),
                     Text(
                       [
+                        d.relatedLabel?.isNotEmpty == true
+                            ? d.relatedLabel!
+                            : (d.relatedType?.isNotEmpty == true
+                                ? d.relatedType!
+                                : 'Not linked'),
                         if (d.category != null) d.category!.toUpperCase(),
                         d.formattedSize,
-                        if (d.relatedType != null) d.relatedType!,
                         if (d.uploadedByName != null) d.uploadedByName!,
                       ].join(' • '),
                       maxLines: 1,
@@ -366,6 +388,18 @@ class _CrmDocumentsScreenState extends ConsumerState<CrmDocumentsScreen> {
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                tooltip: 'View ${d.name}',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.visibility_outlined, size: 19),
+                onPressed: () => CrmDocumentFileActions.view(ctx, ref, d),
+              ),
+              IconButton(
+                tooltip: 'Download ${d.name}',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.download_outlined, size: 19),
+                onPressed: () => CrmDocumentFileActions.download(ctx, ref, d),
               ),
               if (canUpload)
                 IconButton(

@@ -33,7 +33,7 @@ class CrmActivitiesRepository {
         'limit': limit,
         if (type != null && type.isNotEmpty) 'type': type,
         if (assignedTo != null && assignedTo.isNotEmpty)
-          'assigned_to': assignedTo,
+          'assignee_id': assignedTo,
         if (search != null && search.trim().isNotEmpty) 'q': search.trim(),
       },
     );
@@ -86,6 +86,16 @@ class CrmActivitiesRepository {
         'from': from.toIso8601String(),
         'to': to.toIso8601String(),
       },
+    );
+    return _extractList(response, keys: const ['appointments', 'items'])
+        .map(CrmMeetingItem.fromJson)
+        .toList();
+  }
+
+  Future<List<CrmMeetingItem>> getMeetingsForDeal(String dealId) async {
+    final response = await apiClient.getApiConnection(
+      url: ApiEndpoints.appointments,
+      queryParameters: {'lead_id': dealId},
     );
     return _extractList(response, keys: const ['appointments', 'items'])
         .map(CrmMeetingItem.fromJson)

@@ -1,5 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/features/crm/activities/data/crm_activities_repository.dart';
+import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_model.dart';
+import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_params.dart';
 import 'package:wa_crm_mobile/features/crm/deals/data/crm_deals_repository.dart';
 import 'package:wa_crm_mobile/features/crm/deals/domain/models/crm_deal_model.dart';
 import 'package:wa_crm_mobile/features/crm/deals/domain/models/crm_deal_params.dart';
@@ -16,6 +19,8 @@ part 'crm_deal_detail_controller.g.dart';
 @riverpod
 class CrmDealDetailController extends _$CrmDealDetailController {
   CrmDealsRepository get _repo => ref.read(crmDealsRepositoryProvider);
+  CrmActivitiesRepository get _actRepo =>
+      ref.read(crmActivitiesRepositoryProvider);
 
   @override
   CrmDealDetailControllerState build(String dealId) {
@@ -37,6 +42,9 @@ class CrmDealDetailController extends _$CrmDealDetailController {
             .catchError((_) => <CrmDocumentItem>[]),
         _repo.getPipelines().catchError((_) => <CrmPipeline>[]),
         ownersRepo.getOwners().catchError((_) => <CrmLeadOwnerOption>[]),
+        _actRepo
+            .getMeetingsForDeal(dealId)
+            .catchError((_) => <CrmMeetingItem>[]),
       ]);
       if (!ref.mounted) return;
       final deal = results[0] as CrmDeal;
@@ -54,6 +62,7 @@ class CrmDealDetailController extends _$CrmDealDetailController {
         tasks: results[2] as List<CrmDealTask>,
         documents: results[3] as List<CrmDocumentItem>,
         owners: results[5] as List<CrmLeadOwnerOption>,
+        meetings: results[6] as List<CrmMeetingItem>,
         isLoading: false,
         errorMessage: null,
       );
@@ -76,16 +85,45 @@ class CrmDealDetailController extends _$CrmDealDetailController {
     }
   }
 
-  Future<void> moveStage(String stageId) =>
-      updateDeal(UpdateCrmDealParams.moveStage(stageId));
+  Future<void> moveStage(String stageId) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.moveStage(dealId, stageId);
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
 
-  Future<void> assignOwner(String? ownerId) =>
-      updateDeal(UpdateCrmDealParams.assignOwner(ownerId));
+  Future<void> assignOwner(String? ownerId) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.assignOwner(dealId, ownerId);
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
 
-  Future<void> markWon() => updateDeal(UpdateCrmDealParams.markWon());
+  Future<void> markWon() async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.closeDeal(dealId, status: 'won');
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
 
-  Future<void> markLost({String? reason}) =>
-      updateDeal(UpdateCrmDealParams.markLost(reason: reason));
+  Future<void> markLost({String? reason}) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.closeDeal(dealId, status: 'lost', lostReason: reason);
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
 
   Future<void> deleteDeal() async {
     state = state.copyWith(isMutating: true);
@@ -110,6 +148,16 @@ class CrmDealDetailController extends _$CrmDealDetailController {
     state = state.copyWith(isMutating: true);
     try {
       await _repo.createTask(dealId, params);
+      await load();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> bookMeeting(BookMeetingParams params) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _actRepo.bookMeeting(params);
       await load();
     } finally {
       if (ref.mounted) state = state.copyWith(isMutating: false);

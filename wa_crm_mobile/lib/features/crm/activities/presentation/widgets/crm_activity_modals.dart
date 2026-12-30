@@ -274,9 +274,14 @@ class _ScheduleTaskSheetState extends State<ScheduleTaskSheet> {
 
 /// Book a Meeting modal matching `ACTIVITIES_MODULE_REPORT.md`.
 class BookMeetingSheet extends StatefulWidget {
+  final String? leadId;
   final Future<void> Function(BookMeetingParams params) onSubmit;
 
-  const BookMeetingSheet({super.key, required this.onSubmit});
+  const BookMeetingSheet({
+    super.key,
+    this.leadId,
+    required this.onSubmit,
+  });
 
   @override
   State<BookMeetingSheet> createState() => _BookMeetingSheetState();
@@ -345,6 +350,7 @@ class _BookMeetingSheetState extends State<BookMeetingSheet> {
           inviteeTimezone: _tzCtrl.text.trim().isEmpty
               ? 'Asia/Kolkata'
               : _tzCtrl.text.trim(),
+          leadId: widget.leadId,
         ),
       );
       if (!mounted) return;

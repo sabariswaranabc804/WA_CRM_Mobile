@@ -547,14 +547,30 @@ class _CrmLeadFormSheetState extends ConsumerState<CrmLeadFormSheet> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.schedule_rounded, size: 18),
-                label: Text(
-                  _nextFollowUp == null
-                      ? 'Next follow-up'
-                      : 'Follow-up: ${fullDateTime(_nextFollowUp)}',
-                ),
-                onPressed: _pickFollowUp,
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule_rounded, size: 18),
+                      label: Text(
+                        _nextFollowUp == null
+                            ? 'Next follow-up'
+                            : 'Follow-up: ${fullDateTime(_nextFollowUp)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onPressed: _pickFollowUp,
+                    ),
+                  ),
+                  if (_nextFollowUp != null) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    IconButton(
+                      tooltip: 'Clear follow-up',
+                      icon: const Icon(Icons.close_rounded, size: 19),
+                      onPressed: () => setState(() => _nextFollowUp = null),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               AppCard(

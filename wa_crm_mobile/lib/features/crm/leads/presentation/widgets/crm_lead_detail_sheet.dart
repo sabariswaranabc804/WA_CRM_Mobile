@@ -7,7 +7,10 @@ import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
 import 'package:wa_crm_mobile/features/crm/deals/presentation/screens/crm_deal_detail_screen.dart';
+import 'package:wa_crm_mobile/features/crm/documents/data/crm_documents_repository.dart';
 import 'package:wa_crm_mobile/features/crm/documents/domain/models/crm_document_model.dart';
+import 'package:wa_crm_mobile/features/crm/documents/presentation/widgets/crm_document_file_actions.dart';
+import 'package:wa_crm_mobile/features/crm/documents/presentation/widgets/crm_document_modals.dart';
 import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_model.dart';
 import 'package:wa_crm_mobile/features/crm/leads/domain/models/crm_lead_params.dart';
 import 'package:wa_crm_mobile/features/crm/leads/presentation/controllers/crm_leads_controller.dart';
@@ -37,6 +40,48 @@ class CrmLeadDetailSheet extends ConsumerWidget {
     if (raw == null || raw.isEmpty) return '';
     final dt = DateTime.tryParse(raw)?.toLocal();
     return dt == null ? raw : fullDateTime(dt);
+  }
+
+  Future<void> _pickQuickFollowUp(BuildContext context, WidgetRef ref) async {
+    final now = DateTime.now();
+    final initial = (detail.nextFollowUpAt != null
+            ? DateTime.tryParse(detail.nextFollowUpAt!)?.toLocal()
+            : null) ??
+        now.add(const Duration(days: 1));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: now,
+      lastDate: DateTime(now.year + 3),
+    );
+    if (date == null || !context.mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !context.mounted) return;
+    final picked = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    try {
+      await ref.read(crmLeadsControllerProvider.notifier).updateLead(
+            detail.id,
+            UpdateCrmLeadParams.nextFollowUpOnly(
+              picked.toUtc().toIso8601String(),
+            ),
+          );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Next follow-up updated')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    }
   }
 
   @override
@@ -256,6 +301,20 @@ class CrmLeadDetailSheet extends ConsumerWidget {
                           ? _formatDate(detail.nextFollowUpAt)
                           : 'None scheduled',
                     ),
+                    if (!isConverted && canEdit)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.schedule_rounded, size: 15),
+                          label: Text(
+                            detail.nextFollowUpAt?.isNotEmpty == true
+                                ? 'Reschedule'
+                                : 'Schedule follow-up',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          onPressed: () => _pickQuickFollowUp(context, ref),
+                        ),
+                      ),
                     if (detail.notes != null && detail.notes!.trim().isNotEmpty)
                       AppInfoRow('Notes', detail.notes!.trim()),
                   ],
@@ -305,7 +364,55 @@ class CrmLeadDetailSheet extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              _sectionTitle(context, 'DOCUMENTS'),
+              Row(
+                children: [
+                  Expanded(child: _sectionTitle(context, 'DOCUMENTS')),
+                  if (can(ref, 'crm_document.upload'))
+                    TextButton.icon(
+                      icon: const Icon(Icons.upload_file_rounded, size: 16),
+                      label: const Text('Upload'),
+                      onPressed: () async {
+                        final uploaded = await showAppBottomSheet<bool>(
+                          context,
+                          builder: (_) => CrmDocumentFormSheet(
+                            relatedLabel:
+                                '${detail.reference != null ? '${detail.reference} · ' : ''}${detail.name}',
+                            shareLinkedLabel: 'Also show on the deal',
+                            shareLinkedHelper:
+                                'Appears on the deal this lead is converted into, including a later conversion.',
+                            onUpload: ({
+                              required String filePath,
+                              required String fileName,
+                              String? name,
+                              required String category,
+                              String? description,
+                              String? tags,
+                              String? relatedType,
+                              String? relatedId,
+                              bool shareLinked = false,
+                            }) =>
+                                ref
+                                    .read(crmDocumentsRepositoryProvider)
+                                    .uploadDocument(
+                                      filePath: filePath,
+                                      fileName: fileName,
+                                      name: name,
+                                      category: category,
+                                      description: description,
+                                      tags: tags,
+                                      relatedType: 'lead',
+                                      relatedId: detail.id,
+                                      shareLinked: shareLinked,
+                                    ),
+                          ),
+                        );
+                        if (uploaded == true && context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                    ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.xs),
               AppCard(
                 margin: EdgeInsets.zero,
@@ -323,6 +430,8 @@ class CrmLeadDetailSheet extends ConsumerWidget {
                               (d) => ListTile(
                                 dense: true,
                                 contentPadding: EdgeInsets.zero,
+                                onTap: () =>
+                                    CrmDocumentFileActions.view(context, ref, d),
                                 leading: const Icon(
                                   Icons.description_outlined,
                                   size: 18,
@@ -335,6 +444,20 @@ class CrmLeadDetailSheet extends ConsumerWidget {
                                 subtitle: d.category != null
                                     ? Text(d.category!)
                                     : null,
+                                trailing: IconButton(
+                                  tooltip: 'Download ${d.name}',
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(
+                                    Icons.download_outlined,
+                                    size: 18,
+                                  ),
+                                  onPressed: () =>
+                                      CrmDocumentFileActions.download(
+                                    context,
+                                    ref,
+                                    d,
+                                  ),
+                                ),
                               ),
                             )
                             .toList(),

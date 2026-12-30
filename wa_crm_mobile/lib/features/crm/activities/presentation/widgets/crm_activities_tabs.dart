@@ -4,6 +4,7 @@ import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/utils/formatters.dart';
 import 'package:wa_crm_mobile/features/crm/activities/domain/models/crm_activity_model.dart';
 import 'package:wa_crm_mobile/features/crm/activities/presentation/controllers/crm_activities_controller.dart';
+import 'package:wa_crm_mobile/features/crm/deals/presentation/screens/crm_deal_detail_screen.dart';
 import 'package:wa_crm_mobile/features/crm/shared/crm_kpi_card.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
@@ -115,6 +116,62 @@ class CrmTasksTab extends StatelessWidget {
                 ],
               ),
             ),
+          if (sum != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              margin: EdgeInsets.zero,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'PENDING SUMMARY',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: AppColors.subtitle(context),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _PendingChip(
+                          label: 'Today',
+                          count: sum.dueToday,
+                          onTap: () => onViewChanged('today'),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: _PendingChip(
+                          label: 'This week',
+                          count: sum.thisWeek,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: _PendingChip(
+                          label: 'This month',
+                          count: sum.thisMonth,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: _PendingChip(
+                          label: 'Overdue',
+                          count: sum.overdue,
+                          countColor: AppColors.danger,
+                          onTap: () => onViewChanged('overdue'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           AppInput(
             controller: searchController,
@@ -384,40 +441,36 @@ class CrmCallsTab extends StatelessWidget {
             onChanged: onSearchChanged,
           ),
         ),
-        SizedBox(
-          height: 40,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final k in const [
-                ('all', 'All calls'),
-                ('whatsapp', 'WhatsApp calls'),
-                ('logged', 'Logged calls'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: ChoiceChip(
-                    label: Text(k.$2),
-                    selected: state.callKindFilter == k.$1,
-                    onSelected: (_) => onKindChanged(k.$1),
-                  ),
-                ),
-              for (final d in const [
-                ('inbound', 'Inbound'),
-                ('outbound', 'Outbound'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: ChoiceChip(
-                    label: Text(d.$2),
-                    selected: state.callDirectionFilter == d.$1,
-                    onSelected: (sel) => onDirectionChanged(sel ? d.$1 : null),
-                  ),
-                ),
-            ],
+        if (state.callKindFilter != 'all' || state.callDirectionFilter != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.xs,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  if (state.callKindFilter != 'all')
+                    AppBadge(
+                      label: state.callKindFilter == 'whatsapp'
+                          ? 'WhatsApp calls'
+                          : 'Logged calls',
+                    ),
+                  if (state.callDirectionFilter != null)
+                    AppBadge(
+                      label: state.callDirectionFilter == 'inbound'
+                          ? 'Inbound'
+                          : 'Outbound',
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: onRefresh,
@@ -439,8 +492,19 @@ class CrmCallsTab extends StatelessWidget {
                     itemBuilder: (ctx, i) {
                       final c = state.calls[i];
                       final isIn = c.direction.toLowerCase() == 'inbound';
+                      final hasDeal =
+                          c.leadId != null && c.leadId!.isNotEmpty;
                       return AppCard(
                         margin: EdgeInsets.zero,
+                        onTap: hasDeal
+                            ? () => Navigator.of(ctx).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => CrmDealDetailScreen(
+                                      dealId: c.leadId!,
+                                    ),
+                                  ),
+                                )
+                            : null,
                         child: Row(
                           children: [
                             Icon(
@@ -495,6 +559,59 @@ class CrmCallsTab extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PendingChip extends StatelessWidget {
+  final String label;
+  final int count;
+  final Color? countColor;
+  final VoidCallback? onTap;
+
+  const _PendingChip({
+    required this.label,
+    required this.count,
+    this.countColor,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      decoration: BoxDecoration(
+        color: AppColors.background(context),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              color: countColor,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: AppColors.subtitle(context),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      onTap: onTap,
+      child: content,
     );
   }
 }

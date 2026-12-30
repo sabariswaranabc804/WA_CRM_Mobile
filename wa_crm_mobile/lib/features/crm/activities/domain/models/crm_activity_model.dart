@@ -129,6 +129,7 @@ class CrmCallItem {
   final String? contactName;
   final String? contactPhone;
   final String? userName;
+  final String? leadId;
   final String? leadTitle;
   final String? occurredAt;
   final String? outcome;
@@ -143,6 +144,7 @@ class CrmCallItem {
     this.contactName,
     this.contactPhone,
     this.userName,
+    this.leadId,
     this.leadTitle,
     this.occurredAt,
     this.outcome,
@@ -161,6 +163,7 @@ class CrmCallItem {
       contactName: json['contact_name']?.toString(),
       contactPhone: json['contact_phone']?.toString(),
       userName: json['user_name']?.toString(),
+      leadId: json['lead_id']?.toString(),
       leadTitle: json['lead_title']?.toString(),
       occurredAt: json['occurred_at']?.toString(),
       outcome: json['outcome']?.toString(),

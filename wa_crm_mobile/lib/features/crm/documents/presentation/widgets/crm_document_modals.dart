@@ -1,9 +1,14 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wa_crm_mobile/core/constants/app_colors.dart';
 import 'package:wa_crm_mobile/core/constants/app_spacing.dart';
 import 'package:wa_crm_mobile/core/network/api_exception.dart';
+import 'package:wa_crm_mobile/features/crm/deals/data/crm_deals_repository.dart';
 import 'package:wa_crm_mobile/features/crm/documents/domain/models/crm_document_model.dart';
+import 'package:wa_crm_mobile/features/crm/leads/data/crm_leads_repository.dart';
 import 'package:wa_crm_mobile/shared/widgets/widgets.dart';
 
 const kDocTypes = <(String, String)>[
@@ -181,8 +186,11 @@ class _CrmDocumentsFilterSheetState extends State<CrmDocumentsFilterSheet> {
 }
 
 /// Upload / Edit CRM document modal matching `DOCUMENTS_MODULE_REPORT.md`.
-class CrmDocumentFormSheet extends StatefulWidget {
+class CrmDocumentFormSheet extends ConsumerStatefulWidget {
   final CrmDocumentItem? document;
+  final String? relatedLabel;
+  final String? shareLinkedLabel;
+  final String? shareLinkedHelper;
   final Future<void> Function({
     required String filePath,
     required String fileName,
@@ -190,6 +198,9 @@ class CrmDocumentFormSheet extends StatefulWidget {
     required String category,
     String? description,
     String? tags,
+    String? relatedType,
+    String? relatedId,
+    bool shareLinked,
   })? onUpload;
   final Future<void> Function({
     required String name,
@@ -201,22 +212,32 @@ class CrmDocumentFormSheet extends StatefulWidget {
   const CrmDocumentFormSheet({
     super.key,
     this.document,
+    this.relatedLabel,
+    this.shareLinkedLabel,
+    this.shareLinkedHelper,
     this.onUpload,
     this.onUpdate,
   });
 
   @override
-  State<CrmDocumentFormSheet> createState() => _CrmDocumentFormSheetState();
+  ConsumerState<CrmDocumentFormSheet> createState() =>
+      _CrmDocumentFormSheetState();
 }
 
-class _CrmDocumentFormSheetState extends State<CrmDocumentFormSheet> {
+class _CrmDocumentFormSheetState extends ConsumerState<CrmDocumentFormSheet> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _tagsCtrl;
   late final TextEditingController _descCtrl;
   late String _category;
   String? _filePath;
   String? _fileName;
+  String _relatedType = ''; // '' | 'deal' | 'lead'
+  String? _relatedId;
+  String? _relatedRecordLabel;
+  bool _shareLinked = false;
   bool _saving = false;
+
+  static const _maxBytes = 20 * 1024 * 1024;
 
   bool get isEditing => widget.document != null;
 
@@ -252,6 +273,16 @@ class _CrmDocumentFormSheetState extends State<CrmDocumentFormSheet> {
       allowedExtensions: _allowedExts,
     );
     if (picked == null || picked.path == null || !mounted) return;
+    final size = await File(picked.path!).length();
+    if (!mounted) return;
+    if (size > _maxBytes) {
+      showAppSnack(
+        context,
+        'File exceeds the 20 MB upload limit.',
+        isError: true,
+      );
+      return;
+    }
     setState(() {
       _filePath = picked.path;
       _fileName = picked.name;
@@ -259,6 +290,68 @@ class _CrmDocumentFormSheetState extends State<CrmDocumentFormSheet> {
         _nameCtrl.text = picked.name;
       }
     });
+  }
+
+  Future<void> _pickRelatedRecord() async {
+    try {
+      if (_relatedType == 'deal') {
+        final deals = await ref
+            .read(crmDealsRepositoryProvider)
+            .getDeals(pipelineId: '', limit: 100);
+        if (!mounted) return;
+        final picked = await showAppSelectSheet<String>(
+          context,
+          title: 'Select deal',
+          selectedValue: _relatedId ?? '',
+          options: deals
+              .map(
+                (d) => AppSelectOption(
+                  value: d.id,
+                  label: d.displayTitle,
+                  subtitle: d.contactName,
+                ),
+              )
+              .toList(),
+        );
+        if (picked != null && mounted) {
+          final match = deals.where((d) => d.id == picked);
+          setState(() {
+            _relatedId = picked;
+            _relatedRecordLabel =
+                match.isNotEmpty ? match.first.displayTitle : 'Deal #$picked';
+          });
+        }
+      } else if (_relatedType == 'lead') {
+        final page = await ref
+            .read(crmLeadsRepositoryProvider)
+            .getLeads(limit: 100);
+        if (!mounted) return;
+        final picked = await showAppSelectSheet<String>(
+          context,
+          title: 'Select lead',
+          selectedValue: _relatedId ?? '',
+          options: page.items
+              .map(
+                (l) => AppSelectOption(
+                  value: l.id,
+                  label: l.name,
+                  subtitle: l.reference,
+                ),
+              )
+              .toList(),
+        );
+        if (picked != null && mounted) {
+          final match = page.items.where((l) => l.id == picked);
+          setState(() {
+            _relatedId = picked;
+            _relatedRecordLabel =
+                match.isNotEmpty ? match.first.name : 'Lead #$picked';
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) showAppSnack(context, apiErrorMessage(e), isError: true);
+    }
   }
 
   Future<void> _submit() async {
@@ -287,6 +380,9 @@ class _CrmDocumentFormSheetState extends State<CrmDocumentFormSheet> {
           category: _category,
           tags: _tagsCtrl.text,
           description: _descCtrl.text,
+          relatedType: _relatedType.isEmpty ? null : _relatedType,
+          relatedId: _relatedId,
+          shareLinked: _shareLinked,
         );
         if (!mounted) return;
         showAppSnack(context, 'Document uploaded');
@@ -353,6 +449,84 @@ class _CrmDocumentFormSheetState extends State<CrmDocumentFormSheet> {
               },
             ),
             const SizedBox(height: AppSpacing.sm),
+            if (!isEditing &&
+                widget.relatedLabel != null &&
+                widget.relatedLabel!.isNotEmpty) ...[
+              InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Related to',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                child: Text(widget.relatedLabel!),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ] else if (!isEditing) ...[
+              DropdownButtonFormField<String>(
+                initialValue: _relatedType,
+                decoration: const InputDecoration(
+                  labelText: 'Related to',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text('Nothing (shared document)'),
+                  ),
+                  DropdownMenuItem(value: 'deal', child: Text('A deal')),
+                  DropdownMenuItem(value: 'lead', child: Text('A lead')),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    _relatedType = v;
+                    _relatedId = null;
+                    _relatedRecordLabel = null;
+                    _shareLinked = false;
+                  });
+                },
+              ),
+              if (_relatedType.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.link_rounded, size: 18),
+                  label: Text(
+                    _relatedRecordLabel ??
+                        (_relatedType == 'deal'
+                            ? 'Choose a deal…'
+                            : 'Choose a lead…'),
+                  ),
+                  onPressed: _pickRelatedRecord,
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (!isEditing &&
+                (widget.shareLinkedLabel != null ||
+                    (_relatedType.isNotEmpty && _relatedId != null))) ...[
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _shareLinked,
+                onChanged: (v) => setState(() => _shareLinked = v ?? false),
+                title: Text(
+                  widget.shareLinkedLabel ??
+                      (_relatedType == 'deal'
+                          ? 'Also show on the lead'
+                          : 'Also show on the deal'),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: widget.shareLinkedHelper == null
+                    ? null
+                    : Text(
+                        widget.shareLinkedHelper!,
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+              ),
+            ],
             AppInput(
               controller: _tagsCtrl,
               label: 'Tags',

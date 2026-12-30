@@ -86,6 +86,26 @@ class CrmAdsRepository {
     return CrmAdCampaign.fromJson(_unwrapMap(response));
   }
 
+  Future<void> deleteCampaign(String id) async {
+    await apiClient.deleteApiConnection(url: '${ApiEndpoints.adsCampaigns}/$id');
+  }
+
+  Future<void> recordSpend({
+    required String campaignId,
+    required String spendDate,
+    required double spend,
+    int? impressions,
+  }) async {
+    await apiClient.postApiConnection(
+      url: '${ApiEndpoints.adsCampaigns}/$campaignId/spend',
+      params: {
+        'spend_date': spendDate,
+        'spend': spend,
+        'impressions': impressions,
+      },
+    );
+  }
+
   Map<String, dynamic> _unwrapMap(dynamic response) {
     final raw = response is Map
         ? Map<String, dynamic>.from(response)

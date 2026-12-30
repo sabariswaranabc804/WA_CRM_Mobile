@@ -42,7 +42,7 @@ final class CrmReportsControllerProvider
 }
 
 String _$crmReportsControllerHash() =>
-    r'889210cc47bd155dcbe7d275fffb3950b6e16eb1';
+    r'8e8d9cbeb6ad195a0df170da46d67be7338dcb10';
 
 abstract class _$CrmReportsController
     extends $Notifier<CrmReportsControllerState> {

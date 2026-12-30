@@ -37,6 +37,17 @@ class CrmAdsController extends _$CrmAdsController {
     await loadConversations();
   }
 
+  Future<void> applyConversationFilters({
+    required String leadStatus,
+    required String campaignId,
+  }) async {
+    state = state.copyWith(
+      leadStatusFilter: leadStatus,
+      campaignFilter: campaignId,
+    );
+    await loadConversations();
+  }
+
   Future<void> setSearchQuery(String query) async {
     state = state.copyWith(searchQuery: query);
     await loadConversations();
@@ -106,6 +117,36 @@ class CrmAdsController extends _$CrmAdsController {
       final created = await _repo.createCampaign(params);
       await loadAll();
       return created;
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> deleteCampaign(String id) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.deleteCampaign(id);
+      await loadAll();
+    } finally {
+      if (ref.mounted) state = state.copyWith(isMutating: false);
+    }
+  }
+
+  Future<void> recordSpend({
+    required String campaignId,
+    required String spendDate,
+    required double spend,
+    int? impressions,
+  }) async {
+    state = state.copyWith(isMutating: true);
+    try {
+      await _repo.recordSpend(
+        campaignId: campaignId,
+        spendDate: spendDate,
+        spend: spend,
+        impressions: impressions,
+      );
+      await loadAll();
     } finally {
       if (ref.mounted) state = state.copyWith(isMutating: false);
     }

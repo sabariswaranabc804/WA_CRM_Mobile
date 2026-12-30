@@ -67,6 +67,9 @@ class UpdateCrmLeadParams {
   factory UpdateCrmLeadParams.statusOnly(String status) =>
       UpdateCrmLeadParams({'status': status});
 
+  factory UpdateCrmLeadParams.nextFollowUpOnly(String? nextFollowUpAt) =>
+      UpdateCrmLeadParams({'next_follow_up_at': nextFollowUpAt});
+
   factory UpdateCrmLeadParams.diff({
     required CrmLead original,
     required CreateCrmLeadParams next,

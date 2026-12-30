@@ -104,6 +104,9 @@ class ApiEndpoints {
   static const String dealsStats = '/leads/stats';
   static const String dealsWorkload = '/leads/workload';
   static String deal(Object id) => '/leads/$id';
+  static String dealStage(Object id) => '/leads/$id/stage';
+  static String dealAssign(Object id) => '/leads/$id/assign';
+  static String dealClose(Object id) => '/leads/$id/close';
   static String dealActivities(Object id) => '/leads/$id/activities';
   static String dealTasks(Object id) => '/leads/$id/tasks';
   static const String pipelines = '/pipelines';

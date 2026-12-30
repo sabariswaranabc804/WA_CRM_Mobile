@@ -43,7 +43,7 @@ final class CrmDocumentsControllerProvider
 }
 
 String _$crmDocumentsControllerHash() =>
-    r'b08a94ff8aeee8ac2a37ade74e6ddd530516c1d4';
+    r'68ed49ddd8a65a9503ee562123666c2770e60482';
 
 abstract class _$CrmDocumentsController
     extends $Notifier<CrmDocumentsControllerState> {

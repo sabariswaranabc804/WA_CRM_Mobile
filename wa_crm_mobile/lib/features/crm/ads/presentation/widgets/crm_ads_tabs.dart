@@ -140,7 +140,6 @@ class CrmAdsConversationsTab extends StatelessWidget {
   final CrmAdsControllerState state;
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
-  final ValueChanged<String> onLeadStatusChanged;
   final VoidCallback onResetFilters;
   final Future<void> Function() onRefresh;
 
@@ -149,18 +148,24 @@ class CrmAdsConversationsTab extends StatelessWidget {
     required this.state,
     required this.searchController,
     required this.onSearchChanged,
-    required this.onLeadStatusChanged,
     required this.onResetFilters,
     required this.onRefresh,
   });
 
-  static const _outcomes = <(String, String)>[
-    ('all', 'Any outcome'),
-    ('open', 'Lead open'),
-    ('won', 'Lead won'),
-    ('lost', 'Lead lost'),
-    ('none', 'No lead created'),
-  ];
+  String _outcomeLabel(String key) {
+    return switch (key) {
+      'open' => 'Lead open',
+      'won' => 'Lead won',
+      'lost' => 'Lead lost',
+      'none' => 'No lead created',
+      _ => 'Any outcome',
+    };
+  }
+
+  String _campaignName(String id) {
+    final match = state.campaigns.where((c) => c.id == id);
+    return match.isNotEmpty ? match.first.name : 'Campaign';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,23 +185,28 @@ class CrmAdsConversationsTab extends StatelessWidget {
             onChanged: onSearchChanged,
           ),
         ),
-        SizedBox(
-          height: 44,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            scrollDirection: Axis.horizontal,
-            itemCount: _outcomes.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-            itemBuilder: (_, i) {
-              final (key, label) = _outcomes[i];
-              return ChoiceChip(
-                label: Text(label),
-                selected: state.leadStatusFilter == key,
-                onSelected: (_) => onLeadStatusChanged(key),
-              );
-            },
+        if (state.leadStatusFilter != 'all' || state.campaignFilter != 'all')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.xs,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  if (state.leadStatusFilter != 'all')
+                    AppBadge(label: _outcomeLabel(state.leadStatusFilter)),
+                  if (state.campaignFilter != 'all')
+                    AppBadge(label: _campaignName(state.campaignFilter)),
+                ],
+              ),
+            ),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -297,6 +307,7 @@ class CrmAdsCampaignsTab extends StatelessWidget {
   final List<CrmAdCampaign> campaigns;
   final bool canManage;
   final VoidCallback onCreateCampaign;
+  final ValueChanged<CrmAdCampaign>? onDeleteCampaign;
   final Future<void> Function() onRefresh;
 
   const CrmAdsCampaignsTab({
@@ -304,6 +315,7 @@ class CrmAdsCampaignsTab extends StatelessWidget {
     required this.campaigns,
     required this.canManage,
     required this.onCreateCampaign,
+    this.onDeleteCampaign,
     required this.onRefresh,
   });
 
@@ -338,7 +350,12 @@ class CrmAdsCampaignsTab extends StatelessWidget {
               ),
               itemCount: campaigns.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (_, i) => _CampaignCard(campaign: campaigns[i]),
+              itemBuilder: (_, i) => _CampaignCard(
+                campaign: campaigns[i],
+                onDelete: canManage && onDeleteCampaign != null
+                    ? () => onDeleteCampaign!(campaigns[i])
+                    : null,
+              ),
             ),
     );
   }
@@ -346,8 +363,9 @@ class CrmAdsCampaignsTab extends StatelessWidget {
 
 class _CampaignCard extends StatelessWidget {
   final CrmAdCampaign campaign;
+  final VoidCallback? onDelete;
 
-  const _CampaignCard({required this.campaign});
+  const _CampaignCard({required this.campaign, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -372,6 +390,17 @@ class _CampaignCard extends StatelessWidget {
                   ),
                 ),
                 AppBadge.status(campaign.status),
+                if (onDelete != null)
+                  IconButton(
+                    tooltip: 'Delete campaign',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 19,
+                      color: AppColors.danger,
+                    ),
+                    onPressed: onDelete,
+                  ),
               ],
             ),
             const SizedBox(height: 6),
